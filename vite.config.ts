@@ -1,15 +1,48 @@
 /// <reference types="vitest/config" />
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { formatVersionLabel, shortCommit, type BuildInfo } from './src/domain/version';
 
-// T-1-03 only: T-1-04 replaces __APP_VERSION__ with __BUILD_INFO__ (ADR-005).
-const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
+/** Full SHA of HEAD, or undefined when git is not available (ADR-005). */
+function gitHead(): string | undefined {
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return undefined;
+  }
+}
+
+function readBuildInfo(): BuildInfo {
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
+  return {
+    version: pkg.version,
+    builtAt: process.env.FLASHCARDO_BUILT_AT ?? new Date().toISOString(),
+    commit: shortCommit(process.env.FLASHCARDO_COMMIT ?? process.env.GITHUB_SHA ?? gitHead()),
+  };
+}
+
+/** Emits dist/version.json = { version, builtAt, commit, label } (ADR-005). */
+const versionJson = (info: BuildInfo): Plugin => ({
+  name: 'flashcardo-version-json',
+  apply: 'build',
+  generateBundle() {
+    this.emitFile({
+      type: 'asset',
+      fileName: 'version.json',
+      source: JSON.stringify({ ...info, label: formatVersionLabel(info) }, null, 2) + '\n',
+    });
+  },
+});
+
+// Computed once per config load, so the page and version.json always agree.
+const buildInfo = readBuildInfo();
 
 export default defineConfig({
   base: '/flashcardo/',
-  plugins: [react()],
-  define: { __APP_VERSION__: JSON.stringify(version) },
+  plugins: [react(), versionJson(buildInfo)],
+  define: { __BUILD_INFO__: JSON.stringify(buildInfo) },
   build: { sourcemap: false },
   test: {
     include: ['tests/unit/**/*.test.{ts,tsx}'],
@@ -20,6 +53,7 @@ export default defineConfig({
       include: ['src/**', 'tools/lib/**'],
       exclude: ['src/main.tsx', 'src/vite-env.d.ts', 'src/domain/types.ts'],
       reporter: ['text', 'html', 'json-summary'],
+      thresholds: { 'src/domain/**': { statements: 95, branches: 95, functions: 95, lines: 95 } },
     },
   },
 });

@@ -3,8 +3,9 @@
  * Run with: tsx tests/e2e/build-e2e.ts
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { formatVersionLabel, type BuildInfo } from '../../src/domain/version';
 
 type BuildName = 'a' | 'b';
 
@@ -14,7 +15,8 @@ const BUILD_ENV: Readonly<Record<BuildName, { FLASHCARDO_COMMIT: string; FLASHCA
 };
 
 const names: readonly BuildName[] = ['a', 'b'];
-const builds: Partial<Record<BuildName, { commit: string; builtAt: string }>> = {};
+const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
+const builds: Partial<Record<BuildName, BuildInfo & { label: string }>> = {};
 
 for (const name of names) {
   const env = BUILD_ENV[name];
@@ -23,7 +25,8 @@ for (const name of names) {
     [resolve('node_modules/vite/bin/vite.js'), 'build', '--outDir', `dist-e2e/${name}`, '--emptyOutDir'],
     { stdio: 'inherit', env: { ...process.env, ...env } },
   );
-  builds[name] = { commit: env.FLASHCARDO_COMMIT, builtAt: env.FLASHCARDO_BUILT_AT };
+  const info: BuildInfo = { version, builtAt: env.FLASHCARDO_BUILT_AT, commit: env.FLASHCARDO_COMMIT };
+  builds[name] = { ...info, label: formatVersionLabel(info) };
 }
 
 mkdirSync('dist-e2e', { recursive: true });
