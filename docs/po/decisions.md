@@ -46,3 +46,6 @@ Asked by the orchestrator with AskUserQuestion, in 4 batches. "Option n" refers 
 ## 2026-12-18 — Phase 1: repository created (completes Q-21)
 - The user created the public repository https://github.com/alexandre-charreton/flashcardo (GitHub username `alexandre-charreton`).
 - App address: https://alexandre-charreton.github.io/flashcardo/
+
+## 2026-12-18 — Phase 1: Q-24 (raised in the T-1-07 review)
+- Q-24 No "Update available" banner after a forced reload → option 1: **accepted**. In the two rare cases — (a) Ctrl+Shift+R on the PC's only app window, (b) a new version published during the first seconds of the very first open on a device — no banner appears; the app keeps running the version shown, never reloads on its own, and runs the new version at the next open.

@@ -172,7 +172,7 @@ Options: 1) After each ticket the PO accepts, Claude commits and pushes right aw
 
 ## Phase 1, review of T-1-07 (2026-12-18)
 
-### Q-24 [open] No "Update available" banner after a forced reload
+### Q-24 [answered 2026-12-18, see decisions.md] No "Update available" banner after a forced reload
 Question: Normally, when a new version is published while the app is open, an "Update available" banner appears within a minute and the new version only starts when you tap "Update" or reopen the app. In two rare cases on the PC, the banner does not appear: (a) you force-reload the app's only window with Ctrl+Shift+R, or (b) a new version is published during the few seconds of the very first time you open the app on a device. In both cases nothing breaks: the app keeps running the version you see, never reloads on its own, and the next time you open it, it runs the new version. Is that acceptable?
 Why it matters: Fixing it would make updating less safe (the app could switch version in the middle of a session) for a case a learner almost never hits. Accepting it adds one "out of scope" line to the update requirements.
 Options: 1) Yes, accept it: in those two cases the new version simply starts at the next open (Recommended) 2) No, the banner must also appear in those cases, even if it costs more work

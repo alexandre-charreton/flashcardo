@@ -32,6 +32,9 @@ Change log
   US-1.4.4 (no banner again on foreground return in the same session after "Later"), US-1.5.1 (label includes the 7-character
   commit id), US-1.7.2 (applies from the push that adds the checks), US-1.7.3 (demo → auto, proven by the workflow
   structure), US-1.7.6 (deployment timing once it exists; the single PO-approved demo release commit). No R-rule changed.
+- v1.0, Phase 1 T-1-07 review (2026-12-18, `docs/reviews/R-T-1-07.md`) — answer Q-24 integrated: US-1.4 gains an
+  "Out of scope" line (no banner after a forced reload of the only window, or for a deployment during a device's first
+  seconds; the new version starts at the next open). No criterion id added, removed or retagged. No R-rule changed.
 
 ## 1. Vision
 An interactive Japanese learning and spaced-repetition app, similar to Memrise around 2015: you learn a few new
@@ -411,6 +414,10 @@ choose when it takes over, so that deploying is smooth (D4) and a later Learning
    error.
 8. (demo) Given a version with a different version label is pushed, then criteria 2 and 3 are observed on the Android phone
    and on the PC.
+   Out of scope [decided Q-24]: in two cases, a new version deployed while the app is open shows no "Update available"
+   banner and starts at the next open instead: (a) after a forced reload of the app's only window (Ctrl+Shift+R on the
+   PC), (b) when the version is deployed during the first seconds of a device's very first open. Criteria 4 and 5 still
+   hold in both cases.
 
 **US-1.5 See which version runs.** As the learner, I want to see the version I am running, so that I can tell whether an
 update arrived and report problems precisely.
