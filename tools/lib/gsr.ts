@@ -84,9 +84,14 @@ export function evalQuiz(code: string): QuizConfig {
 
 export function readPage(lesson: number, slug: string, path: string): GsrPage {
   const html = readFileSync(path, 'utf8');
-  const title = (/<title>([^<]*)<\/title>/.exec(html)?.[1] ?? '').replace(/\s*-\s*Le[çc]on \d+.*$/, '').replace(/\s*\|.*$/, '');
+  const title = (/<title>([^<]*)<\/title>/.exec(html)?.[1] ?? '')
+    .replace(/\s*-\s*Le[çc]on \d+.*$/, '')
+    .replace(/\s*\|.*$/, '');
   // the inline (no src) script block that calls generateQuiz; some pages wrap it in an IIFE
-  const source = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? '').find((s) => s.includes('Genki.generateQuiz(')) ?? '';
+  const source =
+    [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+      .map((m) => m[1] ?? '')
+      .find((s) => s.includes('Genki.generateQuiz(')) ?? '';
   let quiz: QuizConfig | null = null;
   let evalError: string | null = null;
   if (source) {

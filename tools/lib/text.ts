@@ -69,8 +69,16 @@ export function scriptOf(s: string): Script {
 export function guessLatinLanguage(s: string): 'en' | 'fr' | 'none' | 'unclear' {
   const t = ` ${stripHtml(s).toLowerCase()} `;
   if (!RE_LATIN.test(t)) return 'none';
-  const fr = (t.match(/[éèêàçùœ]| le | la | les | des | du | une | est | et | pour | avec | qui | que | dans | sur | vous | votre | suivant/g) ?? []).length;
-  const en = (t.match(/ the | and | of | is | are | what | who | where | when | which | how | why | to | you | your | following | read | answer | write /g) ?? []).length;
+  const fr = (
+    t.match(
+      /[éèêàçùœ]| le | la | les | des | du | une | est | et | pour | avec | qui | que | dans | sur | vous | votre | suivant/g,
+    ) ?? []
+  ).length;
+  const en = (
+    t.match(
+      / the | and | of | is | are | what | who | where | when | which | how | why | to | you | your | following | read | answer | write /g,
+    ) ?? []
+  ).length;
   if (fr === 0 && en === 0) return 'unclear';
   if (fr > en) return 'fr';
   if (en > fr) return 'en';
@@ -81,12 +89,19 @@ export function guessLatinLanguage(s: string): 'en' | 'fr' | 'none' | 'unclear' 
  * Votes French vs English over many short glosses (single words are rarely decisive on their own).
  * Returns the number of values with French-only markers and with English-only markers.
  */
-export function frEnVote(values: string[]): { fr: number; en: number; verdict: 'French' | 'English' | 'mixed' | 'unknown' } {
+export function frEnVote(values: string[]): {
+  fr: number;
+  en: number;
+  verdict: 'French' | 'English' | 'mixed' | 'unknown';
+} {
   let fr = 0;
   let en = 0;
   for (const v of values) {
     const t = ` ${stripHtml(v).toLowerCase()} `;
-    const isFr = /[éèêëàâîïôûùçœ]|\s(le|la|les|un|une|des|du|de|et|pour|avec|qui|se|être|faire|aller|quelque|chose|quelqu'un)\s|\s[ldsn]'/.test(t) || /^\s*\w+(er|ir)\s*$/.test(t);
+    const isFr =
+      /[éèêëàâîïôûùçœ]|\s(le|la|les|un|une|des|du|de|et|pour|avec|qui|se|être|faire|aller|quelque|chose|quelqu'un)\s|\s[ldsn]'/.test(
+        t,
+      ) || /^\s*\w+(er|ir)\s*$/.test(t);
     const isEn = /\s(to|the|of|and|for|with|someone|something|be|do|go|a|an|is)\s|\.\.\.|ing\s/.test(t);
     if (isFr && !isEn) fr++;
     if (isEn && !isFr) en++;
@@ -105,7 +120,9 @@ export function countBy<T>(items: Iterable<T>, key: (t: T) => string): Map<strin
 }
 
 export function sortedEntries(m: Map<string, number>, by: 'key' | 'count' = 'count'): [string, number][] {
-  return [...m.entries()].sort((a, b) => (by === 'count' ? b[1] - a[1] || a[0].localeCompare(b[0]) : a[0].localeCompare(b[0], 'en', { numeric: true })));
+  return [...m.entries()].sort((a, b) =>
+    by === 'count' ? b[1] - a[1] || a[0].localeCompare(b[0]) : a[0].localeCompare(b[0], 'en', { numeric: true }),
+  );
 }
 
 export function mdTable(header: string[], body: (string | number)[][]): string {

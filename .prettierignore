@@ -1,0 +1,11 @@
+node_modules/
+content-src/
+dist/
+dist-e2e/
+coverage/
+playwright-report/
+test-results/
+docs/
+.claude/
+*.md
+package-lock.json

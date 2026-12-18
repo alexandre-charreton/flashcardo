@@ -238,7 +238,7 @@ export async function readApkg(path: string): Promise<ApkgContents> {
     const stored = files[COLLECTION_FILES[kind]];
     if (!stored) continue;
     const bytes: Uint8Array = kind === 'anki21b' || isZstd(stored) ? zstdDecompress(stored) : stored;
-    const db = new SQL.Database(bytes as Uint8Array<ArrayBuffer>); // sql.js types demand a non-shared buffer; fflate/fzstd never return shared ones
+    const db = new SQL.Database(bytes);
     dbs.set(kind, db);
     collections.push({
       kind,

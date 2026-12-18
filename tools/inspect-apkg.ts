@@ -51,7 +51,10 @@ function parseArgs(argv: string[]): { input: string; out: string } {
 const LESSON_TAG = /^genki-L(\d+)$/;
 
 function lessonOf(n: NoteRow): number[] {
-  return n.tags.map((t) => LESSON_TAG.exec(t)?.[1]).filter((x): x is string => x !== undefined).map(Number);
+  return n.tags
+    .map((t) => LESSON_TAG.exec(t)?.[1])
+    .filter((x): x is string => x !== undefined)
+    .map(Number);
 }
 
 function field(nt: NoteType, n: NoteRow, name: string): string {
@@ -74,7 +77,10 @@ function fieldRefs(tmpl: string, fieldNames: string[]): string[] {
 function normalisePart(raw: string): { pos: string; transitivity: '' | 'transitive' | 'intransitive' } {
   const t = stripHtml(raw).toLowerCase().replace(/\s+/g, ' ').trim();
   const transitivity = /\bintransitive\b/.test(t) ? 'intransitive' : /\btransitive\b/.test(t) ? 'transitive' : '';
-  const pos = t.replace(/\(\s*(in)?transitive\s*\)?/g, '').replace(/\)/g, '').trim();
+  const pos = t
+    .replace(/\(\s*(in)?transitive\s*\)?/g, '')
+    .replace(/\)/g, '')
+    .trim();
   return { pos, transitivity };
 }
 
@@ -196,7 +202,12 @@ function analyse(apkg: ApkgContents): Analysis {
   const nt = apkg.noteTypes.find((t) => t.id === mainId);
   if (!nt) throw new Error('No note type found');
   const notes = apkg.notes.filter((n) => n.noteTypeId === mainId);
-  const shapes = nt.fields.map((f) => shapeOf(f.name, notes.map((n) => n.fields[f.ord] ?? '')));
+  const shapes = nt.fields.map((f) =>
+    shapeOf(
+      f.name,
+      notes.map((n) => n.fields[f.ord] ?? ''),
+    ),
+  );
   const lessons = new Map<number, NoteRow[]>();
   let noLesson = 0;
   let multiLesson = 0;
@@ -224,7 +235,10 @@ function render(a: Analysis): string {
   const deckName = new Map(apkg.decks.map((d) => [d.id, d.name]));
   const parts = notes.map((n) => ({ n, ...normalisePart(f(n, 'Part')) }));
   const posCounts = countBy(parts, (x) => (CLOSED_POS.has(x.pos) ? x.pos || '(empty)' : '(other free-text label)'));
-  const transCounts = countBy(parts.filter((x) => x.transitivity), (x) => x.transitivity);
+  const transCounts = countBy(
+    parts.filter((x) => x.transitivity),
+    (x) => x.transitivity,
+  );
   const freeTextParts = parts.filter((x) => !CLOSED_POS.has(x.pos));
   const withKanjiForm = notes.filter((n) => stripHtml(f(n, 'UKanji')) !== '');
   const jpIsKanaOnly = notes.filter((n) => !RE_KANJI.test(stripHtml(f(n, 'Japanese'))));
@@ -251,18 +265,26 @@ function render(a: Analysis): string {
     const byId = [...items].sort((x, y) => x.n.id - y.n.id).map((x) => x.idx);
     const monotone = byId.every((v, i) => i === 0 || v > (byId[i - 1] ?? 0));
     if (monotone) idOrderLessons++;
-    orderRows.push([l, idxs.length, uniq ? 'yes' : 'no', max, missing.length ? missing.join(', ') : '-', monotone ? 'yes' : 'no']);
+    orderRows.push([
+      l,
+      idxs.length,
+      uniq ? 'yes' : 'no',
+      max,
+      missing.length ? missing.join(', ') : '-',
+      monotone ? 'yes' : 'no',
+    ]);
   }
 
   // decks per lesson (volume split)
   const firstCardDeck = new Map<number, string>();
-  for (const c of apkg.cards) if (c.ord === 0 && !firstCardDeck.has(c.noteId)) firstCardDeck.set(c.noteId, deckName.get(c.deckId) ?? c.deckId);
+  for (const c of apkg.cards)
+    if (c.ord === 0 && !firstCardDeck.has(c.noteId)) firstCardDeck.set(c.noteId, deckName.get(c.deckId) ?? c.deckId);
   const volumeOf = (n: NoteRow): string => (firstCardDeck.get(n.id) ?? '').split('::').pop() ?? '';
   const volumeMismatch = notes.filter((n) => {
     const l = lessonOf(n)[0];
     const v = volumeOf(n);
     if (l === undefined || !v) return false;
-    return (l <= 12) !== /1$/.test(v);
+    return l <= 12 !== /1$/.test(v);
   }).length;
 
   // POS tag vs Part field consistency
@@ -283,8 +305,12 @@ function render(a: Analysis): string {
   const jpLatin = jp.filter((s) => RE_LATIN.test(s)).length;
   const jpBlank = jp.filter((s) => /_{2,}/.test(s)).length;
   const jpKata = jp.filter((s) => RE_KATAKANA.test(s)).length;
-  const ukEqualsJp = notes.filter((n) => stripHtml(f(n, 'UKanji')) !== '' && stripHtml(f(n, 'UKanji')) === stripHtml(f(n, 'Japanese'))).length;
-  const ukKanaMixed = withKanjiForm.filter((n) => RE_HIRAGANA.test(stripHtml(f(n, 'UKanji'))) || RE_KATAKANA.test(stripHtml(f(n, 'UKanji')))).length;
+  const ukEqualsJp = notes.filter(
+    (n) => stripHtml(f(n, 'UKanji')) !== '' && stripHtml(f(n, 'UKanji')) === stripHtml(f(n, 'Japanese')),
+  ).length;
+  const ukKanaMixed = withKanjiForm.filter(
+    (n) => RE_HIRAGANA.test(stripHtml(f(n, 'UKanji'))) || RE_KATAKANA.test(stripHtml(f(n, 'UKanji'))),
+  ).length;
   const ukNoKanji = withKanjiForm.filter((n) => !RE_KANJI.test(stripHtml(f(n, 'UKanji')))).length;
 
   // English gloss shapes
@@ -301,7 +327,12 @@ function render(a: Analysis): string {
 
   // Conjugation
   const conj = notes.map((n) => f(n, 'Conjugation')).filter((s) => s.trim() !== '');
-  const conjTwo = conj.filter((s) => stripHtml(s).split(/[\s\u3000]+/).filter(Boolean).length === 2).length;
+  const conjTwo = conj.filter(
+    (s) =>
+      stripHtml(s)
+        .split(/[\s\u3000]+/)
+        .filter(Boolean).length === 2,
+  ).length;
   const conjByPos = countBy(
     parts.filter((x) => f(x.n, 'Conjugation').trim() !== ''),
     (x) => x.pos || '(empty)',
@@ -326,7 +357,9 @@ function render(a: Analysis): string {
 
   // Kanji inventory (from written forms only — there are no per-kanji notes)
   const kanjiFirstLesson = new Map<string, number>();
-  for (const l of lessonNums) for (const n of a.lessons.get(l) ?? []) for (const k of kanjiOf(stripHtml(f(n, 'UKanji')))) if (!kanjiFirstLesson.has(k)) kanjiFirstLesson.set(k, l);
+  for (const l of lessonNums)
+    for (const n of a.lessons.get(l) ?? [])
+      for (const k of kanjiOf(stripHtml(f(n, 'UKanji')))) if (!kanjiFirstLesson.has(k)) kanjiFirstLesson.set(k, l);
   const sentenceKanji = new Set(jpsNonEmpty.flatMap((s) => kanjiOf(stripHtml(s))));
   const looksLikeKanjiNotes = notes.filter((n) => {
     const w = stripHtml(f(n, 'UKanji') || f(n, 'Japanese'));
@@ -337,17 +370,23 @@ function render(a: Analysis): string {
   // Expressions vs vocab candidates
   const emptyPart = parts.filter((x) => x.pos === '');
   const emptyAffix = emptyPart.filter((x) => /^[～〜]|[～〜]$/.test(stripHtml(f(x.n, 'Japanese')))).length;
-  const emptyFrame = emptyPart.filter((x) => /[（(]～|～[をにがは]|_{2,}|＋/.test(stripHtml(f(x.n, 'Japanese')))).length;
+  const emptyFrame = emptyPart.filter((x) =>
+    /[（(]～|～[をにがは]|_{2,}|＋/.test(stripHtml(f(x.n, 'Japanese'))),
+  ).length;
   const emptyPartByLesson = countBy(emptyPart, (x) => String(lessonOf(x.n)[0] ?? '-'));
 
   // Duplicates
   const keyJpKanji = countBy(notes, (n) => `${stripHtml(f(n, 'Japanese'))}\u0000${stripHtml(f(n, 'UKanji'))}`);
   const dupJpKanji = [...keyJpKanji.entries()].filter(([, c]) => c > 1);
   const dupLessonPairs = dupJpKanji.map(([k]) => {
-    const ls = notes.filter((n) => `${stripHtml(f(n, 'Japanese'))}\u0000${stripHtml(f(n, 'UKanji'))}` === k).map((n) => `L${lessonOf(n)[0] ?? '?'}`);
+    const ls = notes
+      .filter((n) => `${stripHtml(f(n, 'Japanese'))}\u0000${stripHtml(f(n, 'UKanji'))}` === k)
+      .map((n) => `L${lessonOf(n)[0] ?? '?'}`);
     return ls.join(' + ');
   });
-  const dupEn = [...countBy(notes, (n) => stripHtml(f(n, 'English')).toLowerCase()).entries()].filter(([, c]) => c > 1).length;
+  const dupEn = [...countBy(notes, (n) => stripHtml(f(n, 'English')).toLowerCase()).entries()].filter(
+    ([, c]) => c > 1,
+  ).length;
   const dupFirstField = [...countBy(notes, (n) => n.fields[0] ?? '').entries()].filter(([, c]) => c > 1).length;
   const keyJpOnly = countBy(notes, (n) => stripHtml(f(n, 'Japanese')));
   const homographKana = [...keyJpOnly.entries()].filter(([, c]) => c > 1).length;
@@ -371,7 +410,12 @@ function render(a: Analysis): string {
     '',
     '## 1. Key facts',
     '',
-    `- **Container:** zip with \`${apkg.collections.map((c) => `collection.${c.kind}`).join('`, `')}\`; the real data is in **\`collection.${apkg.activeCollection}\`** (SQLite, schema version ${apkg.schemaVersion}, legacy JSON-in-\`col\` layout). ${apkg.collections.filter((c) => c.isDummy).map((c) => `\`collection.${c.kind}\``).join(', ') || 'No collection'} is a dummy ("please update Anki"). No \`collection.anki21b\` (zstd) is present.`,
+    `- **Container:** zip with \`${apkg.collections.map((c) => `collection.${c.kind}`).join('`, `')}\`; the real data is in **\`collection.${apkg.activeCollection}\`** (SQLite, schema version ${apkg.schemaVersion}, legacy JSON-in-\`col\` layout). ${
+      apkg.collections
+        .filter((c) => c.isDummy)
+        .map((c) => `\`collection.${c.kind}\``)
+        .join(', ') || 'No collection'
+    } is a dummy ("please update Anki"). No \`collection.anki21b\` (zstd) is present.`,
     `- **Note types:** ${apkg.noteTypes.length} — \`${nt.name}\` with ${nt.fields.length} fields and ${nt.templates.length} card templates. ${N} notes, ${apkg.cards.length} cards.`,
     `- **Lessons:** every note carries exactly one \`genki-LNN\` tag (L00–L23); notes without a lesson: ${a.noLesson}; with several: ${a.multiLesson}. The audio file name encodes the same lesson in ${audioLessonAgree}/${N} notes and gives a per-lesson index (Genki list order).`,
     `- **Content kind:** vocabulary and set phrases from the main lesson vocabulary lists (the "会話・文法" side of Genki). **No grammar notes. No per-kanji notes** (no on/kun fields; ${looksLikeKanjiNotes} notes whose written form happens to be a single kanji are ordinary words).`,
@@ -420,7 +464,12 @@ function render(a: Analysis): string {
     '',
     mdTable(
       ['Note type', 'Kind', 'Notes', 'Fields (in order)'],
-      apkg.noteTypes.map((t) => [t.name, t.kind === 1 ? 'cloze' : 'standard', apkg.notes.filter((n) => n.noteTypeId === t.id).length, t.fields.map((x) => x.name).join(', ')]),
+      apkg.noteTypes.map((t) => [
+        t.name,
+        t.kind === 1 ? 'cloze' : 'standard',
+        apkg.notes.filter((n) => n.noteTypeId === t.id).length,
+        t.fields.map((x) => x.name).join(', '),
+      ]),
     ),
     '',
     `Templates of \`${nt.name}\` (front/back = the fields each side references):`,
@@ -438,7 +487,14 @@ function render(a: Analysis): string {
           JpSentence: 'example sentence JP → EN',
           EnSentence: 'example sentence EN → JP',
         };
-        return [t.ord, t.name, q.join(', '), ans.join(', '), purpose[t.name] ?? '(see template)', apkg.cards.filter((c) => c.ord === t.ord).length];
+        return [
+          t.ord,
+          t.name,
+          q.join(', '),
+          ans.join(', '),
+          purpose[t.name] ?? '(see template)',
+          apkg.cards.filter((c) => c.ord === t.ord).length,
+        ];
       }),
     ),
     '',
@@ -463,7 +519,13 @@ function render(a: Analysis): string {
     '',
     mdTable(
       ['Tag', 'Notes', 'Meaning'],
-      sortedEntries(countBy(notes.flatMap((n) => n.tags), (t) => t), 'key').map(([t, c]) => [
+      sortedEntries(
+        countBy(
+          notes.flatMap((n) => n.tags),
+          (t) => t,
+        ),
+        'key',
+      ).map(([t, c]) => [
         t,
         c,
         LESSON_TAG.test(t)
@@ -483,7 +545,17 @@ function render(a: Analysis): string {
     '## 7. Lessons',
     '',
     mdTable(
-      ['Lesson', 'Notes', 'With kanji form', 'Kana-only', 'Nouns', 'Verbs', 'Adjectives', 'Other / empty POS', 'Volume deck'],
+      [
+        'Lesson',
+        'Notes',
+        'With kanji form',
+        'Kana-only',
+        'Nouns',
+        'Verbs',
+        'Adjectives',
+        'Other / empty POS',
+        'Volume deck',
+      ],
       lessonNums.map((l) => {
         const ns = a.lessons.get(l) ?? [];
         const ps = ns.map((n) => normalisePart(f(n, 'Part')).pos);
@@ -507,19 +579,36 @@ function render(a: Analysis): string {
     '',
     `The word-audio file name holds the entry's index in the lesson list. ${contiguousLessons}/${lessonNums.length} lessons have unique, gap-free indices 1..n; in ${idOrderLessons}/${lessonNums.length} lessons the note-id (creation) order follows the audio index exactly.`,
     '',
-    mdTable(['Lesson', 'Indexed notes', 'Unique', 'Max index', 'Missing indices', 'Note-id order = index order'], orderRows),
+    mdTable(
+      ['Lesson', 'Indexed notes', 'Unique', 'Max index', 'Missing indices', 'Note-id order = index order'],
+      orderRows,
+    ),
     '',
     '→ A stable **Genki order** key is `(lesson, audioIndex)`; fall back to note id where the index is missing or duplicated.',
     '',
     '## 8. Field shapes (all notes)',
     '',
     mdTable(
-      ['Field', 'Non-empty', 'HTML', 'Tags seen', '&nbsp;', 'Kanji', 'Hiragana', 'Katakana', 'Latin', 'Avg len', 'Max len'],
+      [
+        'Field',
+        'Non-empty',
+        'HTML',
+        'Tags seen',
+        '&nbsp;',
+        'Kanji',
+        'Hiragana',
+        'Katakana',
+        'Latin',
+        'Avg len',
+        'Max len',
+      ],
       a.shapes.map((s) => [
         s.name,
         s.nonEmpty,
         s.withHtml,
-        sortedEntries(s.tags).map(([t, c]) => `${t}×${c}`).join(' ') || '-',
+        sortedEntries(s.tags)
+          .map(([t, c]) => `${t}×${c}`)
+          .join(' ') || '-',
         s.nbsp,
         s.kanji,
         s.hiragana,
@@ -531,8 +620,30 @@ function render(a: Analysis): string {
     ),
     '',
     mdTable(
-      ['Field', '`;`', '`,`/`、`', '`/`/`／`', 'parens', '`～`', 'line breaks', 'leading/trailing space', '[sound:]', '<img>'],
-      a.shapes.map((s) => [s.name, s.semicolon, s.comma, s.slash, s.parens, s.tilde, s.multiline, s.edgeSpace, s.sound, s.img]),
+      [
+        'Field',
+        '`;`',
+        '`,`/`、`',
+        '`/`/`／`',
+        'parens',
+        '`～`',
+        'line breaks',
+        'leading/trailing space',
+        '[sound:]',
+        '<img>',
+      ],
+      a.shapes.map((s) => [
+        s.name,
+        s.semicolon,
+        s.comma,
+        s.slash,
+        s.parens,
+        s.tilde,
+        s.multiline,
+        s.edgeSpace,
+        s.sound,
+        s.img,
+      ]),
     ),
     '',
     '### 8.1 Field-by-field description',
@@ -556,19 +667,44 @@ function render(a: Analysis): string {
   }
   if (hasField('Part')) {
     p(
-      `- **Part** (part of speech). A small closed vocabulary with inconsistent spelling (case, \`&nbsp;\`, trailing spaces) and transitivity in parentheses, partly wrapped in the same \`<ruby class="intransitive">\` hack. After normalisation: ${sortedEntries(posCounts).map(([k, c]) => `${k} ${c}`).join(', ')}. Transitivity annotated on ${[...transCounts.values()].reduce((x, y) => x + y, 0)} verbs (${sortedEntries(transCounts).map(([k, c]) => `${k} ${c}`).join(', ')}). ${freeTextParts.length} notes have a free-text description of a conjugated form instead of a POS.`,
+      `- **Part** (part of speech). A small closed vocabulary with inconsistent spelling (case, \`&nbsp;\`, trailing spaces) and transitivity in parentheses, partly wrapped in the same \`<ruby class="intransitive">\` hack. After normalisation: ${sortedEntries(
+        posCounts,
+      )
+        .map(([k, c]) => `${k} ${c}`)
+        .join(
+          ', ',
+        )}. Transitivity annotated on ${[...transCounts.values()].reduce((x, y) => x + y, 0)} verbs (${sortedEntries(
+        transCounts,
+      )
+        .map(([k, c]) => `${k} ${c}`)
+        .join(
+          ', ',
+        )}). ${freeTextParts.length} notes have a free-text description of a conjugated form instead of a POS.`,
     );
   }
   if (hasField('Conjugation')) {
     p(
-      `- **Conjugation**: ${conj.length} non-empty (of ${verbs.length} verbs), by POS: ${sortedEntries(conjByPos).map(([k, c]) => `${k} ${c}`).join(', ')}. ${conjTwo} hold exactly two forms separated by ideographic spaces — the **te-form and the negative short form**, written with kanji (synthetic shape: "<te-form>　　<nai-form>"); ${conjTable} wrap them in an HTML \`<table>\`. By lesson: ${sortedEntries(conjByLesson, 'key').map(([k, c]) => `${k}: ${c}`).join(', ')} — mostly Genki I. Useful as display info, not as an item source.`,
+      `- **Conjugation**: ${conj.length} non-empty (of ${verbs.length} verbs), by POS: ${sortedEntries(conjByPos)
+        .map(([k, c]) => `${k} ${c}`)
+        .join(
+          ', ',
+        )}. ${conjTwo} hold exactly two forms separated by ideographic spaces — the **te-form and the negative short form**, written with kanji (synthetic shape: "<te-form>\u3000\u3000<nai-form>"); ${conjTable} wrap them in an HTML \`<table>\`. By lesson: ${sortedEntries(
+        conjByLesson,
+        'key',
+      )
+        .map(([k, c]) => `${k}: ${c}`)
+        .join(', ')} — mostly Genki I. Useful as display info, not as an item source.`,
     );
   }
   if (hasField('Picture')) {
-    p(`- **Picture**: one \`<img src="….webp">\` per note (${a.shapes.find((s) => s.name === 'Picture')?.img ?? 0}/${N}). Not used in v1.`);
+    p(
+      `- **Picture**: one \`<img src="….webp">\` per note (${a.shapes.find((s) => s.name === 'Picture')?.img ?? 0}/${N}). Not used in v1.`,
+    );
   }
   if (hasField('Audio')) {
-    p(`- **Audio**: one \`[sound:mds_….mp3]\` per note (${a.shapes.find((s) => s.name === 'Audio')?.sound ?? 0}/${N}); the file name encodes lesson and list index (see §7.1). Not played in v1, but used for ordering.`);
+    p(
+      `- **Audio**: one \`[sound:mds_….mp3]\` per note (${a.shapes.find((s) => s.name === 'Audio')?.sound ?? 0}/${N}); the file name encodes lesson and list index (see §7.1). Not played in v1, but used for ordering.`,
+    );
   }
   if (hasField('JpSentence')) {
     p(
@@ -577,7 +713,9 @@ function render(a: Analysis): string {
     );
   }
   if (hasField('Note')) {
-    p(`- **Note**: free-text English usage note (sometimes with \`<br>\` and \`<ruby>\`), ${a.shapes.find((s) => s.name === 'Note')?.nonEmpty ?? 0}/${N} non-empty. Written by the deck author (not from the book).`);
+    p(
+      `- **Note**: free-text English usage note (sometimes with \`<br>\` and \`<ruby>\`), ${a.shapes.find((s) => s.name === 'Note')?.nonEmpty ?? 0}/${N} non-empty. Written by the deck author (not from the book).`,
+    );
   }
 
   p(
@@ -585,7 +723,14 @@ function render(a: Analysis): string {
     '## 9. Vocabulary vs expressions vs grammar',
     '',
     `- **Vocabulary:** notes whose \`Part\` is a word class (noun, verbs, adjectives, adverb, conjunction, particle…): ${parts.filter((x) => x.pos !== '' && x.pos !== 'simple phrase').length}.`,
-    `- **Expressions:** \`Part\` = "simple phrase" (${posCounts.get('simple phrase') ?? 0}, mostly L0 greetings) plus most of the ${emptyPart.length} notes with an **empty** \`Part\`. Empty-\`Part\` notes by lesson: ${sortedEntries(emptyPartByLesson, 'key').map(([k, c]) => `L${k}: ${c}`).join(', ')}. Among them ${emptyAffix} are affixes/counters starting or ending with \`～\` and ${emptyFrame} are frames with a slot (\`（～を）\`, \`____\`, \`＋ …\`). The rest are set phrases, interjections, question words, pronouns, time words, etc.`,
+    `- **Expressions:** \`Part\` = "simple phrase" (${posCounts.get('simple phrase') ?? 0}, mostly L0 greetings) plus most of the ${emptyPart.length} notes with an **empty** \`Part\`. Empty-\`Part\` notes by lesson: ${sortedEntries(
+      emptyPartByLesson,
+      'key',
+    )
+      .map(([k, c]) => `L${k}: ${c}`)
+      .join(
+        ', ',
+      )}. Among them ${emptyAffix} are affixes/counters starting or ending with \`～\` and ${emptyFrame} are frames with a slot (\`（～を）\`, \`____\`, \`＋ …\`). The rest are set phrases, interjections, question words, pronouns, time words, etc.`,
     '- There is **no field or tag that says "expression"**: a reliable vocab/expression split needs a heuristic (empty or "simple phrase" `Part` → expression candidate) plus a manual override file. GSR does not help here: its dictionary (`jisho.js`) labels all deck words as the main list `会L<n>`; its `会L<n>(e)` label is Genki\'s separate "Useful Expressions" list, which is **not** in the deck (gsr-report §8.2).',
     '- **Grammar:** the deck contains **no grammar items** at all. Grammar must come from another source (GSR grammar exercises, gsr-report §9) or be dropped/deferred.',
     '',
@@ -624,7 +769,7 @@ function render(a: Analysis): string {
     `5. **Duplicates** (${dupJpKanji.length} re-introduced words): keep both as separate items (one per lesson/sense) or merge into one item with the earliest lesson?`,
     "6. **Written form shown in questions (Q8).** The deck's kanji spellings are not tied to kanji study. Show `UKanji` only when all its kanji are already learned in the Kanjis category, otherwise kana? (This is PLAN.md Q8's default, now confirmed feasible: computable per item.)",
     '7. **Example sentences and pictures.** Available for almost every word. Use example sentences on Learn cards (text only, no audio)? Pictures are media (163 MB) — keep out of the content pack?',
-    `8. **Intransitive/transitive marking.** The deck flags it for ${transTotal} verbs. Show it in the meaning (e.g. \"(intr.)\") so that distractors like 'to open' vs 'to be opened' are distinguishable?`,
+    `8. **Intransitive/transitive marking.** The deck flags it for ${transTotal} verbs. Show it in the meaning (e.g. "(intr.)") so that distractors like 'to open' vs 'to be opened' are distinguishable?`,
     '',
     '### Effect on PLAN.md §5 questions',
     '',

@@ -58,7 +58,8 @@ function family(p: GsrPage): string {
     if (/^(Hiragana|Katakana)/.test(p.title)) return 'kana-literacy';
     return 'kanji-other';
   }
-  if (/^vocab/.test(p.slug)) return /Useful Expressions|Expressions utiles/.test(p.title) ? 'vocab-expressions' : 'vocab';
+  if (/^vocab/.test(p.slug))
+    return /Useful Expressions|Expressions utiles/.test(p.title) ? 'vocab-expressions' : 'vocab';
   if (/^grammar/.test(p.slug)) return 'grammar';
   if (/^workbook/.test(p.slug)) return 'workbook';
   if (/^culture/.test(p.slug)) return 'culture';
@@ -79,6 +80,7 @@ const quizletString = (p: GsrPage): string => {
 
 const infoString = (p: GsrPage): string => {
   const i = p.quiz?.info;
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string -- keeps the Phase 0 report output byte-identical (objects print as before)
   return Array.isArray(i) ? i.map(String).join(' ') : String(i ?? '');
 };
 
@@ -130,15 +132,16 @@ function analyseReading(p: GsrPage): ReadingInfo {
   const passageHtml = blocks.join('\n').replace(/\{[^{}]*\}/g, '');
   const glossary = blocksWithClass(html, 'vocab-key')
     .flatMap((b) => b.split(/<br\s*\/?>|<\/div>/))
-    .map((line) => stripHtml(line).split(/[\u3000]| {2,}/)[0]?.trim() ?? '')
+    .map(
+      (line) =>
+        stripHtml(line)
+          .split(/[\u3000]| {2,}/)[0]
+          ?.trim() ?? '',
+    )
     .filter((w) => RE_JAPANESE.test(w));
   const blanks = blanksOf(html);
   const answerKinds = countBy(blanks, (b) => choiceKind(b[0] ?? ''));
-  const outside = stripHtml(
-    html
-      .replace(/\{[^{}]*\}/g, ' ')
-      .replace(/<rt>[\s\S]*?<\/rt>/g, ''),
-  )
+  const outside = stripHtml(html.replace(/\{[^{}]*\}/g, ' ').replace(/<rt>[\s\S]*?<\/rt>/g, ''))
     .replace(/[\u3040-\u30ff\u3400-\u9fff々ー]/g, ' ')
     .trim();
   return {
@@ -173,7 +176,10 @@ function formsOf(raw: string): string[] {
   if (!t) return [];
   const out = new Set<string>();
   for (const alt of t.split(/[／/]/)) {
-    const noTilde = alt.replace(/[～〜~]/g, '').replace(/＋.*$/, '').replace(/_+/g, '');
+    const noTilde = alt
+      .replace(/[～〜~]/g, '')
+      .replace(/＋.*$/, '')
+      .replace(/_+/g, '');
     out.add(noTilde.replace(/[（(][^）)]*[）)]/g, '')); // without optional part
     out.add(noTilde.replace(/[（()）]/g, '')); // with optional part
     const s = noTilde.replace(/[（(][^）)]*[）)]/g, '');
@@ -210,7 +216,12 @@ function jishoLabels(l: string): { section: string; lesson: number; part: string
     .map((x) => x.trim())
     .map((x) => {
       const m = /^(会|読|ワークブック読|ワークブック)L?(\d+)?(?:\((\w)\)|-(.+))?$/.exec(x);
-      if (!m) return { section: x === '会G' ? '会' : 'other', lesson: x === '会G' ? 0 : -1, part: x === '会G' ? 'greetings' : x };
+      if (!m)
+        return {
+          section: x === '会G' ? '会' : 'other',
+          lesson: x === '会G' ? 0 : -1,
+          part: x === '会G' ? 'greetings' : x,
+        };
       return { section: m[1] ?? '', lesson: m[2] ? Number(m[2]) : -1, part: m[3] ? `(${m[3]})` : (m[4] ?? '') };
     });
 }
@@ -262,7 +273,8 @@ async function main(): Promise<void> {
     target.set(p.lesson, m);
   }
   const kanjiLessonOf = new Map<string, number>();
-  for (const l of lessons) for (const k of kanjiReadings.get(l)?.keys() ?? []) if (!kanjiLessonOf.has(k)) kanjiLessonOf.set(k, l);
+  for (const l of lessons)
+    for (const k of kanjiReadings.get(l)?.keys() ?? []) if (!kanjiLessonOf.has(k)) kanjiLessonOf.set(k, l);
   const allKanji = [...kanjiLessonOf.keys()];
   const readingShapes = { both: 0, onOnly: 0, kunOnly: 0, multiOn: 0, multiKun: 0 };
   for (const m of kanjiReadings.values())
@@ -274,13 +286,17 @@ async function main(): Promise<void> {
       if (/、/.test(on)) readingShapes.multiOn++;
       if (/、/.test(kun)) readingShapes.multiKun++;
     }
-  const meaningLangByLesson = lessons.filter((l) => kanjiMeanings.has(l)).map((l) => ({ l, ...frEnVote([...(kanjiMeanings.get(l)?.values() ?? [])]) }));
+  const meaningLangByLesson = lessons
+    .filter((l) => kanjiMeanings.has(l))
+    .map((l) => ({ l, ...frEnVote([...(kanjiMeanings.get(l)?.values() ?? [])]) }));
   const kanjiMismatch = lessons.filter((l) => {
     const a = [...(kanjiReadings.get(l)?.keys() ?? [])].sort().join('');
     const b = [...(kanjiMeanings.get(l)?.keys() ?? [])].sort().join('');
     return a !== b;
   });
-  const kanjiOkurigana = [...kanjiReadings.values()].flatMap((m) => [...m.values()]).filter((v) => /[（(]/.test(v)).length;
+  const kanjiOkurigana = [...kanjiReadings.values()]
+    .flatMap((m) => [...m.values()])
+    .filter((v) => /[（(]/.test(v)).length;
 
   // vocab pages
   const vocabEntries = new Map<number, { key: string; def: string }[]>();
@@ -292,20 +308,28 @@ async function main(): Promise<void> {
     for (const [k, v] of Object.entries(q as Record<string, string>)) list.push({ key: k, def: String(v) });
     vocabEntries.set(p.lesson, list);
   }
-  const vocabLangByLesson = lessons.filter((l) => vocabEntries.has(l)).map((l) => ({ l, ...frEnVote((vocabEntries.get(l) ?? []).map((e) => e.def)) }));
-  const expressionEntries = pages.filter((p) => famOf(p) === 'vocab-expressions' && p.quiz?.format === 'vocab').reduce((s, p) => s + Object.keys((p.quiz?.quizlet ?? {}) as object).length, 0);
+  const vocabLangByLesson = lessons
+    .filter((l) => vocabEntries.has(l))
+    .map((l) => ({ l, ...frEnVote((vocabEntries.get(l) ?? []).map((e) => e.def)) }));
+  const expressionEntries = pages
+    .filter((p) => famOf(p) === 'vocab-expressions' && p.quiz?.format === 'vocab')
+    .reduce((s, p) => s + Object.keys(p.quiz?.quizlet ?? {}).length, 0);
 
   // deck ↔ GSR vocab / jisho cross-checks
   const dw = apkg ? deckWords(apkg) : [];
   const gsrVocabForms = new Map<number, Set<string>>();
-  for (const [l, es] of vocabEntries) gsrVocabForms.set(l, new Set(es.flatMap((e) => e.key.split('|').flatMap(formsOf))));
+  for (const [l, es] of vocabEntries)
+    gsrVocabForms.set(l, new Set(es.flatMap((e) => e.key.split('|').flatMap(formsOf))));
   const deckInGsrSameLesson = dw.filter((w) => w.forms.some((f) => gsrVocabForms.get(w.lesson)?.has(f))).length;
-  const deckInGsrAnyLesson = dw.filter((w) => w.forms.some((f) => [...gsrVocabForms.values()].some((s) => s.has(f)))).length;
+  const deckInGsrAnyLesson = dw.filter((w) =>
+    w.forms.some((f) => [...gsrVocabForms.values()].some((s) => s.has(f))),
+  ).length;
 
   const jishoParsed = jisho.map((e) => ({ e, labels: jishoLabels(e.l), forms: e.ja.split('|').flatMap(formsOf) }));
   const labelFamily = countBy(
     jishoParsed.flatMap((x) => x.labels),
-    (lb) => `${lb.section}${lb.lesson >= 0 ? 'L<n>' : ''}${lb.part ? (lb.part.startsWith('(') ? lb.part : `-${lb.part.replace(/\d+/g, '<n>')}`) : ''}`,
+    (lb) =>
+      `${lb.section}${lb.lesson >= 0 ? 'L<n>' : ''}${lb.part ? (lb.part.startsWith('(') ? lb.part : `-${lb.part.replace(/\d+/g, '<n>')}`) : ''}`,
   );
   const jishoConv = new Map<number, Set<string>>();
   const jishoConvE = new Map<number, Set<string>>();
@@ -313,23 +337,37 @@ async function main(): Promise<void> {
   const jishoKanjiTable = new Map<number, Set<string>>();
   for (const x of jishoParsed)
     for (const lb of x.labels) {
-      const target = lb.section === '会' ? (lb.part === '(e)' ? jishoConvE : jishoConv) : lb.section === '読' && /^(I|II|III)$/.test(lb.part) ? jishoRead : lb.section === '読' && lb.part === '漢字表' ? jishoKanjiTable : null;
+      const target =
+        lb.section === '会'
+          ? lb.part === '(e)'
+            ? jishoConvE
+            : jishoConv
+          : lb.section === '読' && /^(I|II|III)$/.test(lb.part)
+            ? jishoRead
+            : lb.section === '読' && lb.part === '漢字表'
+              ? jishoKanjiTable
+              : null;
       if (!target || lb.lesson < 0) continue;
       const s = target.get(lb.lesson) ?? new Set<string>();
       for (const f of x.forms) s.add(f);
       target.set(lb.lesson, s);
     }
-  const deckInJishoSame = dw.filter((w) => w.forms.some((f) => jishoConv.get(w.lesson)?.has(f) || jishoConvE.get(w.lesson)?.has(f))).length;
-  const deckInJishoE = dw.filter((w) => w.forms.some((f) => jishoConvE.get(w.lesson)?.has(f)) && !w.forms.some((f) => jishoConv.get(w.lesson)?.has(f))).length;
+  const deckInJishoSame = dw.filter((w) =>
+    w.forms.some((f) => jishoConv.get(w.lesson)?.has(f) || jishoConvE.get(w.lesson)?.has(f)),
+  ).length;
   const jishoEnLang = frEnVote(jisho.map((e) => e.en));
   const deckInJishoEAny = dw.filter((w) => w.forms.some((f) => jishoConvE.get(w.lesson)?.has(f))).length;
-  const jishoEOnly = jishoParsed.filter((x) => x.labels.some((lb) => lb.part === '(e)') && !dw.some((w) => w.forms.some((f) => x.forms.includes(f)))).length;
+  const jishoEOnly = jishoParsed.filter(
+    (x) => x.labels.some((lb) => lb.part === '(e)') && !dw.some((w) => w.forms.some((f) => x.forms.includes(f))),
+  ).length;
   const jishoETotal = jishoParsed.filter((x) => x.labels.some((lb) => lb.part === '(e)')).length;
   const deckKanji = new Set(dw.flatMap((w) => w.kanji));
   const deckKanjiInCurr = [...deckKanji].filter((k) => kanjiLessonOf.has(k)).length;
   const deckWithKanji = dw.filter((w) => w.kanji.length > 0);
   const deckAllCurr = deckWithKanji.filter((w) => w.kanji.every((k) => kanjiLessonOf.has(k))).length;
-  const deckTaughtByOwnLesson = deckWithKanji.filter((w) => w.kanji.every((k) => (kanjiLessonOf.get(k) ?? 99) <= w.lesson)).length;
+  const deckTaughtByOwnLesson = deckWithKanji.filter((w) =>
+    w.kanji.every((k) => (kanjiLessonOf.get(k) ?? 99) <= w.lesson),
+  ).length;
   const curriculumInDeck = allKanji.filter((k) => deckKanji.has(k)).length;
   const jishoReadCount = lessons.map((l) => jishoRead.get(l)?.size ?? 0);
 
@@ -343,7 +381,8 @@ async function main(): Promise<void> {
       const q = p.quiz?.quizlet;
       if (Array.isArray(q)) {
         for (const variant of q) {
-          if (Array.isArray(variant)) mcq += variant.filter((x) => typeof x === 'object' && x !== null && 'answers' in x).length;
+          if (Array.isArray(variant))
+            mcq += variant.filter((x) => typeof x === 'object' && x !== null && 'answers' in x).length;
           else if (typeof variant === 'string') fill += blanksOf(variant).length;
         }
         if (!Array.isArray(q[0])) mcq += q.filter((x) => typeof x === 'object' && x !== null && 'answers' in x).length;
@@ -351,7 +390,9 @@ async function main(): Promise<void> {
     }
     return { l, pages: gp.length, mcq, fill, getAlts: gp.filter((p) => p.usesGetAlts).length };
   });
-  const griIds = new Set(grammarPages.flatMap((p) => [...p.source.matchAll(/!GRI\|[^|]*\|([a-z0-9-]+)/g)].map((m) => m[1] ?? '')));
+  const griIds = new Set(
+    grammarPages.flatMap((p) => [...p.source.matchAll(/!GRI\|[^|]*\|([a-z0-9-]+)/g)].map((m) => m[1] ?? '')),
+  );
   const gIndexIds = (() => {
     const p = join(root, 'appendix/grammar-index/index.html');
     if (!existsSync(p)) return [] as string[];
@@ -378,7 +419,9 @@ async function main(): Promise<void> {
       const deckUpTo = new Set(dw.filter((w) => w.lesson <= L).flatMap((w) => w.forms));
       const deckAll = new Set(dw.flatMap((w) => w.forms));
       const gloss = new Set(r.glossaryWords.flatMap(formsOf));
-      const readVocab = new Set(lessons.filter((l) => l <= L).flatMap((l) => [...(jishoRead.get(l) ?? []), ...(jishoKanjiTable.get(l) ?? [])]));
+      const readVocab = new Set(
+        lessons.filter((l) => l <= L).flatMap((l) => [...(jishoRead.get(l) ?? []), ...(jishoKanjiTable.get(l) ?? [])]),
+      );
       const text = stripHtml(r.passageHtml);
       const tokens = tokenizer.tokenize(text);
       const lemmas = new Map<string, string[]>();
@@ -417,8 +460,12 @@ async function main(): Promise<void> {
       const untaught = [...new Set(r.kanjiOutside.filter((k) => !taughtUpTo.has(k)))];
       const rubySet = new Set(r.kanjiInside);
       if (debug) {
-        const um = [...lemmas.entries()].filter(([, keys]) => !hit(keys, deckUpTo) && !hit(keys, gloss) && !hit(keys, readVocab)).map(([k]) => k);
-        console.log(`[debug] L${L} ${r.page.slug} unmatched: ${um.join(' ')} | untaught bare kanji: ${untaught.join('')}`);
+        const um = [...lemmas.entries()]
+          .filter(([, keys]) => !hit(keys, deckUpTo) && !hit(keys, gloss) && !hit(keys, readVocab))
+          .map(([k]) => k);
+        console.log(
+          `[debug] L${L} ${r.page.slug} unmatched: ${um.join(' ')} | untaught bare kanji: ${untaught.join('')}`,
+        );
       }
       coverage.set(r, {
         lemmas: lemmas.size,
@@ -483,7 +530,13 @@ async function main(): Promise<void> {
     '',
     `- Every exercise page is \`lessons-3rd/lesson-<N>/<slug>/index.html\` with one inline script calling \`Genki.generateQuiz({...})\` (a JS object literal; ${pages.filter((p) => /\(function/.test(p.source)).length} pages wrap it in an IIFE). All ${pages.length} pages evaluate in a sandbox with a stub \`Genki\` (${pages.filter((p) => p.evalError).length} failures).`,
     `- **${readings.length} reading pages** (title "Reading Exercice: …", slug \`literacy-<n>\`) in **${readingLessons.length} lessons: ${readingLessons.map((l) => `L${l}`).join(', ')}**. Lesson 0 has none. ${readings.filter((r) => r.page.lesson <= 2).length} of them (L1–L2) are kana-only.`,
-    `- All reading pages are **type \`fill\`** (typed answers, no MCQ). ${totalBlanks} blanks in total; answer kinds: ${sortedEntries(answerKindsAll).map(([k, v]) => `${k} ${v}`).join(', ')}. So **${pct(jpBlanks, totalBlanks)} expect Japanese** (often a whole sentence: ${lenBuckets[2][1]} of ${jpLens.length} Japanese answers are 16+ characters), **${pct(letterBlanks, totalBlanks)} a letter** (picture/option choice typed as a letter), and only **${pct(englishBlanks, totalBlanks)} English** free text (${readings.filter((r) => (r.answerKinds.get('english (latin)') ?? 0) > 0).length} pages; ${readings.filter((r) => r.selfCheckNote).length} page explicitly says to self-check). Questions/instructions are English.`,
+    `- All reading pages are **type \`fill\`** (typed answers, no MCQ). ${totalBlanks} blanks in total; answer kinds: ${sortedEntries(
+      answerKindsAll,
+    )
+      .map(([k, v]) => `${k} ${v}`)
+      .join(
+        ', ',
+      )}. So **${pct(jpBlanks, totalBlanks)} expect Japanese** (often a whole sentence: ${lenBuckets[2][1]} of ${jpLens.length} Japanese answers are 16+ characters), **${pct(letterBlanks, totalBlanks)} a letter** (picture/option choice typed as a letter), and only **${pct(englishBlanks, totalBlanks)} English** free text (${readings.filter((r) => (r.answerKinds.get('english (latin)') ?? 0) > 0).length} pages; ${readings.filter((r) => r.selfCheckNote).length} page explicitly says to self-check). Questions/instructions are English.`,
     `- Furigana is \`<ruby>base<rt>reading</rt></ruby>\` (word-level). In passages, ruby marks kanji the learner is not expected to know, usually **on the first occurrence only**: ${zeroBareKanji}/${readings.length} pages print only taught kanji bare; in the other ${untaughtPages}, ${sum((c) => c.untaughtRubyElsewhere)} of ${sum((c) => c.untaughtBareKanji)} untaught bare kanji carry ruby at another occurrence in the same passage.`,
     `- **Kanji curriculum is available:** per-lesson kanji pages (\`format: 'kanji'\`) for L${Math.min(...kanjiReadings.keys())}–L${Math.max(...kanjiReadings.keys())}, **${allKanji.length} kanji** in Genki order, readings as \`"on1、on2|kun1、kun2"\` (hiragana), meanings partly translated (${langRange(meaningLangByLesson)}).`,
     `- **Vocabulary lists per lesson** exist (vocab pages; definitions ${langRange(vocabLangByLesson)}) and an **English dictionary** \`resources/javascript/jisho.js\` (${jisho.length} entries) labelling each word with its Genki lesson and section, including the Reading-and-Writing vocabulary (\`読L<n>-I/II/III\`) and the "Useful Expressions" lists (\`会L<n>(e)\`) that the deck does not contain.`,
@@ -536,7 +589,7 @@ async function main(): Promise<void> {
     "| `vocab` / `numbers` | object `{ 'kanji\\|kana' or 'kana' : 'definition' }` | `multi` (4 options: the answer + 3 random other definitions, never identical), `writing`, `fill` (typed Japanese from the definition), `drag` |",
     "| `kanji` | object `{ '<kanji>' : 'on1、on2\\|kun1、kun2' }` (readings) or `{ '<kanji>' : 'meaning' }` (meanings) | `multi` or `drag`; readings are shown with ▶ on'yomi / ▷ kun'yomi markers |",
     "| `kana` | object of rows `{ row: { 'あ' : 'a', … } }`, plus `chart` for fill | `kana` (drag), `multi`, `fill`, `writing` |",
-    "| `practice` | array `[ multiVariant[], fillVariantString ]` (hand-written per variant) | picks index = chosen variant |",
+    '| `practice` | array `[ multiVariant[], fillVariantString ]` (hand-written per variant) | picks index = chosen variant |',
     '| `hirakata` | array of per-variant quizlets | picks index |',
     '',
     'Shapes per `type` once resolved:',
@@ -551,7 +604,7 @@ async function main(): Promise<void> {
     '```',
     '{ANSWER}                         one accepted answer',
     '{ANSWER|HINT}                    HINT is displayed next to the field (not accepted)',
-    "{ANSWER|HINT|furigana}           HINT is shown as furigana to help reading (not accepted)",
+    '{ANSWER|HINT|furigana}           HINT is shown as furigana to help reading (not accepted)',
     '{ANSWER|ANSWER2|answer}          last segment = flag; with flag "answer" every earlier segment is accepted',
     '{A1|A2|A3|…|A10|answer}          up to 10 accepted answers',
     '{ANSWER||width:200}              flag may carry options separated by ";": width:N, placeholder:TEXT, hint:TEXT',
@@ -571,7 +624,7 @@ async function main(): Promise<void> {
     'Source: `resources/javascript/genki.js` (~line 2734). Purpose: accept every mix of kanji and kana spellings in a typed answer.',
     '',
     '1. `subs = alt.split("|")`; `n = subs.length` (must equal the number of `{…}` groups in `str`).',
-    '2. For each `i` in `0 … 2^n − 1`: replace the k-th `{…}` group (k = 0 … n−1, left to right) by `subs[k]` if bit `(n − 1 − k)` of `i` is set, otherwise by the group\'s own text (braces removed).',
+    "2. For each `i` in `0 … 2^n − 1`: replace the k-th `{…}` group (k = 0 … n−1, left to right) by `subs[k]` if bit `(n − 1 − k)` of `i` is set, otherwise by the group's own text (braces removed).",
     '3. Collect all 2^n strings (duplicates possible, none removed). `i = 0` is the all-original form; `i = 2^n − 1` is the all-substituted form.',
     '4. Return the array if `arrayOnly`, else the string `"%(" + results.join("/") + ")|"`, which is spliced into a blank as one alternative group, typically as `{<kana answer>|<kanji answer>|` followed by the getAlts output and `answer}`, so the alternative group becomes one more accepted answer.',
     '',
@@ -583,7 +636,23 @@ async function main(): Promise<void> {
     '## 6. Reading pages by lesson',
     '',
     mdTable(
-      ['Lesson', 'Page', 'Book p.', 'Passage found via', 'Blocks', 'JP chars', '<ruby>', 'Bare kanji (distinct)', 'Glossary entries', 'Images', 'Blanks', 'Answer kinds', 'Prompt lang', 'Self-check note', 'JP instructions'],
+      [
+        'Lesson',
+        'Page',
+        'Book p.',
+        'Passage found via',
+        'Blocks',
+        'JP chars',
+        '<ruby>',
+        'Bare kanji (distinct)',
+        'Glossary entries',
+        'Images',
+        'Blanks',
+        'Answer kinds',
+        'Prompt lang',
+        'Self-check note',
+        'JP instructions',
+      ],
       readings.map((r) => [
         `L${r.page.lesson}`,
         r.page.slug,
@@ -596,14 +665,18 @@ async function main(): Promise<void> {
         r.glossaryWords.length,
         r.images,
         r.blanks.length,
-        sortedEntries(r.answerKinds).map(([k, v]) => `${k.replace(/ \(.*\)/, '')} ${v}`).join(', '),
+        sortedEntries(r.answerKinds)
+          .map(([k, v]) => `${k.replace(/ \(.*\)/, '')} ${v}`)
+          .join(', '),
         r.promptLang,
         r.selfCheckNote ? 'yes' : '',
         r.jpInstructions ? 'yes' : '',
       ]),
     ),
     '',
-    'Per lesson: ' + lessons.map((l) => `L${l}: ${readings.filter((r) => r.page.lesson === l).length}`).join(', ') + '.',
+    'Per lesson: ' +
+      lessons.map((l) => `L${l}: ${readings.filter((r) => r.page.lesson === l).length}`).join(', ') +
+      '.',
     '',
     `Structure of a typical reading page (\`type: 'fill'\`): \`info\` = English instructions; \`quizlet\` = HTML string containing (1) optionally a Japanese section heading \`<p class="sectionDesc3rd">\` (Genki II), (2) one or more passages in \`<div|p class="sub-section text-passage">\` (Genki II passages often have an \`<h3>\` heading per part), (3) optionally a glossary \`<div class="vocab-key">\` listing passage-specific words with ruby and an English gloss, (4) problems in \`<div class="count-problems">\` / \`<div class="problem">\` with \`{…}\` blanks, (5) often a note that answers are free-form. ${readings.filter((r) => r.passageMethod !== 'text-passage').length} pages do not use \`text-passage\` (kana self-introduction bubbles, a picture-matching page, a graph/bulletin page where part of the text is an image: ${readings.filter((r) => r.images > 0).length} pages contain \`{!IMG}\`). ${readings.filter((r) => r.vertical).length} use vertical text.`,
     '',
@@ -616,7 +689,11 @@ async function main(): Promise<void> {
     '',
     '### 6.2 Question types present',
     '',
-    `- Reading pages: **typed only** (\`fill\`). Answer kinds over all ${totalBlanks} blanks: ${sortedEntries(answerKindsAll).map(([k, v]) => `${k}: ${v} (${pct(v, totalBlanks)})`).join('; ')}.`,
+    `- Reading pages: **typed only** (\`fill\`). Answer kinds over all ${totalBlanks} blanks: ${sortedEntries(
+      answerKindsAll,
+    )
+      .map(([k, v]) => `${k}: ${v} (${pct(v, totalBlanks)})`)
+      .join('; ')}.`,
     `- Length of the ${jpLens.length} Japanese answers (first accepted form): ${lenBuckets.map(([k, v]) => `${k}: ${v}`).join('; ')}. Long answers are sentences built from the passage; GSR supplies alternates for most of them (\`|answer\` and \`getAlts\` kanji/kana mixes), but exact-match grading of free sentences stays brittle.`,
     '- "english" answers are English phrases or sentences (comprehension in English), "letter choice" answers pick a picture or listed option by its letter, "O/X" are true/false marks, "numeric" are times/prices typed as digits, "no answer" blanks are free inputs with no expected value.',
     `- No reading page uses \`multi\`. Prompts are mostly English (${readings.filter((r) => r.promptLang === 'en').length}/${readings.length} pages detected as English), with Japanese section instructions in ${readings.filter((r) => r.jpInstructions).length} Genki II pages.`,
@@ -626,7 +703,9 @@ async function main(): Promise<void> {
     '',
     mdTable(
       ['Lesson', 'Kanji (readings page)', 'Kanji (meanings page)'],
-      lessons.filter((l) => kanjiReadings.has(l) || kanjiMeanings.has(l)).map((l) => [`L${l}`, kanjiReadings.get(l)?.size ?? 0, kanjiMeanings.get(l)?.size ?? 0]),
+      lessons
+        .filter((l) => kanjiReadings.has(l) || kanjiMeanings.has(l))
+        .map((l) => [`L${l}`, kanjiReadings.get(l)?.size ?? 0, kanjiMeanings.get(l)?.size ?? 0]),
     ),
     '',
     `- Total **${allKanji.length} distinct kanji** in L3–L23 (Genki 3rd ed.). Lessons where the readings and meanings pages list different kanji: ${kanjiMismatch.length ? kanjiMismatch.map((l) => `L${l}`).join(', ') : 'none'}.`,
@@ -652,10 +731,18 @@ async function main(): Promise<void> {
     `- ${jisho.length} entries \`{ ja: 'word|kana', en: 'English', v?: verb class, l: 'label' }\`. Definitions: ${jishoEnLang.verdict} (${jishoEnLang.en} English-marked vs ${jishoEnLang.fr} French-marked values; not translated in the fork).`,
     '- Label families (lesson numbers replaced by `<n>`; an entry may carry several labels):',
     '',
-    mdTable(['Label', 'Occurrences', 'Meaning (inferred)'], sortedEntries(labelFamily).slice(0, 14).map(([k, v]) => [k, v, labelMeaning(k)])),
+    mdTable(
+      ['Label', 'Occurrences', 'Meaning (inferred)'],
+      sortedEntries(labelFamily)
+        .slice(0, 14)
+        .map(([k, v]) => [k, v, labelMeaning(k)]),
+    ),
     '',
     apkg
-      ? `- Cross-check: ${deckInJishoSame}/${dw.length} deck notes (${pct(deckInJishoSame, dw.length)}) match a \`会L<same lesson>\` entry → the deck **is** the main lesson vocabulary list. Only ${deckInJishoEAny} deck notes match a \`会L<n>(e)\` (Useful Expressions) entry; ${jishoEOnly} of ${jishoETotal} \`(e)\` entries are **not in the deck**. Reading-section vocabulary (\`読L<n>-I/II/III\`, distinct forms per lesson): ${jishoReadCount.map((c, l) => (c ? `L${l}: ${c}` : '')).filter(Boolean).join(', ')} — **not in the deck** either.`
+      ? `- Cross-check: ${deckInJishoSame}/${dw.length} deck notes (${pct(deckInJishoSame, dw.length)}) match a \`会L<same lesson>\` entry → the deck **is** the main lesson vocabulary list. Only ${deckInJishoEAny} deck notes match a \`会L<n>(e)\` (Useful Expressions) entry; ${jishoEOnly} of ${jishoETotal} \`(e)\` entries are **not in the deck**. Reading-section vocabulary (\`読L<n>-I/II/III\`, distinct forms per lesson): ${jishoReadCount
+          .map((c, l) => (c ? `L${l}: ${c}` : ''))
+          .filter(Boolean)
+          .join(', ')} — **not in the deck** either.`
       : '',
     '',
     '## 9. Grammar exercises',
@@ -674,12 +761,19 @@ async function main(): Promise<void> {
     '',
     mdTable(
       ['Family', 'Instruction language (page-specific `info`)'],
-      [...langByFamily.entries()].sort((x, y) => x[0].localeCompare(y[0])).map(([f, m]) => [f, sortedEntries(m).map(([k, v]) => `${k} ${v}`).join(', ')]),
+      [...langByFamily.entries()]
+        .sort((x, y) => x[0].localeCompare(y[0]))
+        .map(([f, m]) => [
+          f,
+          sortedEntries(m)
+            .map(([k, v]) => `${k} ${v}`)
+            .join(', '),
+        ]),
     ),
     '',
     '- `Genki.lang` (shared instructions, button labels) is French with Japanese spans; titles mix French prefixes ("Exercices sur les Kanjis", "Vocabulaire", "Leçon") with English remainders.',
     '- Kanji meanings and vocab definitions: French (Genki I) / English (most of Genki II). jisho.js: English. Reading passages: Japanese; reading questions: English; reading answers: mostly Japanese or letters. Grammar: English instructions, Japanese answers.',
-    '- The app UI is English (D5), so nothing French may be shown: the fork\'s kanji meanings and vocab definitions cannot be used as-is; reading and grammar pages can.',
+    "- The app UI is English (D5), so nothing French may be shown: the fork's kanji meanings and vocab definitions cannot be used as-is; reading and grammar pages can.",
     '',
     '## 11. R8 feasibility estimate ("a reading must not use unseen kanji or vocabulary")',
     '',
@@ -688,16 +782,47 @@ async function main(): Promise<void> {
           'Method: passage text (blanks and glossary removed) tokenised with kuromoji 0.1.2 (IPADIC); content lemmas = Japanese-script nouns, verbs, adjectives, adverbs, adnominals, interjections, conjunctions, excluding numbers, suffixes, dependent words and proper nouns (counted separately). A lemma counts as known if its dictionary form or kana reading matches a deck form (kana or kanji, with/without optional parts). Kanji check: bare (non-ruby) kanji not in the GSR kanji curriculum up to that lesson.',
           '',
           mdTable(
-            ['Lesson', 'Page', 'Content lemmas', 'Proper nouns', 'Known by deck ≤ L', '+ passage glossary', '+ R&W vocab ≤ L (jisho 読L)', 'Unmatched', 'Known by deck (any lesson)', 'Bare kanji not yet taught'],
+            [
+              'Lesson',
+              'Page',
+              'Content lemmas',
+              'Proper nouns',
+              'Known by deck ≤ L',
+              '+ passage glossary',
+              '+ R&W vocab ≤ L (jisho 読L)',
+              'Unmatched',
+              'Known by deck (any lesson)',
+              'Bare kanji not yet taught',
+            ],
             readings.map((r) => {
               const c = coverage.get(r);
               return c
-                ? [`L${r.page.lesson}`, r.page.slug, c.lemmas, c.properNouns, `${c.byDeckUpToLesson} (${pct(c.byDeckUpToLesson, c.lemmas)})`, c.plusGlossary, c.plusReadingVocab, c.unmatched, c.byDeckAnyLesson, c.untaughtBareKanji]
+                ? [
+                    `L${r.page.lesson}`,
+                    r.page.slug,
+                    c.lemmas,
+                    c.properNouns,
+                    `${c.byDeckUpToLesson} (${pct(c.byDeckUpToLesson, c.lemmas)})`,
+                    c.plusGlossary,
+                    c.plusReadingVocab,
+                    c.unmatched,
+                    c.byDeckAnyLesson,
+                    c.untaughtBareKanji,
+                  ]
                 : [`L${r.page.lesson}`, r.page.slug, '-', '-', '-', '-', '-', '-', '-', '-'];
             }),
           ),
           '',
-          `Totals: ${sum((c) => c.lemmas)} distinct-per-reading lemmas; deck ≤ L covers ${pct(sum((c) => c.byDeckUpToLesson), sum((c) => c.lemmas))}; + glossary ${pct(sum((c) => c.plusGlossary), sum((c) => c.lemmas))}; + Reading-and-Writing vocabulary (jisho \`読L<n>-I/II/III\` and \`読L<n>-漢字表\`) ${pct(sum((c) => c.plusReadingVocab), sum((c) => c.lemmas))}.`,
+          `Totals: ${sum((c) => c.lemmas)} distinct-per-reading lemmas; deck ≤ L covers ${pct(
+            sum((c) => c.byDeckUpToLesson),
+            sum((c) => c.lemmas),
+          )}; + glossary ${pct(
+            sum((c) => c.plusGlossary),
+            sum((c) => c.lemmas),
+          )}; + Reading-and-Writing vocabulary (jisho \`読L<n>-I/II/III\` and \`読L<n>-漢字表\`) ${pct(
+            sum((c) => c.plusReadingVocab),
+            sum((c) => c.lemmas),
+          )}.`,
           '',
           `- Readings with **every** content lemma in the deck (≤ lesson): **${zeroUnmatchedDeckOnly}/${readings.length}**. With glossary + reading vocabulary also counted as "seen": **${zeroUnmatchedAll}/${readings.length}**.`,
           `- Readings whose bare kanji are all taught by their lesson: ${zeroBareKanji}/${readings.length}. The other ${untaughtPages} pages print ${sum((c) => c.untaughtBareKanji)} distinct untaught kanji bare: ${sum((c) => c.untaughtNever)} are **never taught in Genki**, ${sum((c) => c.untaughtLater)} are taught in a later lesson; ${sum((c) => c.untaughtRubyElsewhere)} of them carry ruby at another occurrence in the same passage (furigana on first occurrence), leaving ${sum((c) => c.untaughtBareKanji - c.untaughtRubyElsewhere)} that never carry ruby.`,

@@ -6,9 +6,11 @@ content-pack*.json
 # Build & deps
 node_modules/
 dist/
+dist-e2e/
 coverage/
 playwright-report/
 test-results/
+*.tsbuildinfo
 
 # Env
 .env.local
