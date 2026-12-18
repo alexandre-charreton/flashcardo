@@ -5,13 +5,14 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:e2e": "tsx tests/e2e/build-e2e.ts",
     "preview": "vite preview",
     "guard": "tsx tools/check-content-guard.ts",
     "lint": "eslint . --max-warnings=0 && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "tsc -b",
     "test:unit": "vitest run --coverage",
-    "test:e2e": "playwright test --pass-with-no-tests",
+    "test:e2e": "npm run build:e2e && playwright test",
     "check": "npm run guard && npm run lint && npm run typecheck && npm run test:unit && npm run test:e2e",
     "inspect-apkg": "tsx tools/inspect-apkg.ts",
     "inspect-gsr": "tsx tools/inspect-gsr.ts"

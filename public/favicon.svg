@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Flashcardo</title>
+  <rect width="512" height="512" rx="112" fill="#3949ab"/>
+  <g transform="rotate(-10 256 256)">
+    <rect x="120" y="140" width="232" height="292" rx="28" fill="#c5cae9"/>
+  </g>
+  <g transform="rotate(8 256 256)">
+    <rect x="164" y="92" width="232" height="292" rx="28" fill="#ffffff"/>
+    <circle cx="280" cy="238" r="54" fill="#e53935"/>
+  </g>
+</svg>

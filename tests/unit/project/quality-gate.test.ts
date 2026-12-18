@@ -47,6 +47,10 @@ describe('quality gate', () => {
     );
   });
 
+  it('US-1.7.1: test:e2e builds the two e2e deployments and then runs Playwright', () => {
+    expect(scripts['test:e2e']).toBe('npm run build:e2e && playwright test');
+  });
+
   it('US-1.7.1: e2e tests run in a phone-sized and a desktop-sized window', async () => {
     const { default: config } = await import('../../../playwright.config');
     const projects = config.projects ?? [];
