@@ -18,8 +18,9 @@ function readJson<T>(relativePath: string): T {
 const scripts = readJson<PackageJson>('package.json').scripts;
 
 describe('quality gate', () => {
-  it('US-1.7.1: npm run check chains lint, typecheck, unit tests and e2e tests and stops at the first failure', () => {
+  it('US-1.7.1: npm run check chains the content guard, lint, typecheck, unit tests and e2e tests and stops at the first failure', () => {
     expect(scripts.check?.split(' && ')).toEqual([
+      'npm run guard',
       'npm run lint',
       'npm run typecheck',
       'npm run test:unit',
