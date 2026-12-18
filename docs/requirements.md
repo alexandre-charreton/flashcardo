@@ -28,6 +28,10 @@ Change log
 - v1.0, Phase 1 ready (2026-12-18) — answers Q-20 … Q-23 integrated in §17 conventions (public repo `flashcardo`, GitHub
   Pages, address `https://<github-user>.github.io/flashcardo/`, user does the one-time setup, push after each accepted
   ticket); criteria US-1.1.5 (served under `/flashcardo/`) and US-1.7.6 (push after acceptance) added. No R-rule changed.
+- v1.0, Phase 1 design review (2026-12-18, `docs/reviews/R-design-phase-1.md`) — §17 wording clarified, ids unchanged:
+  US-1.4.4 (no banner again on foreground return in the same session after "Later"), US-1.5.1 (label includes the 7-character
+  commit id), US-1.7.2 (applies from the push that adds the checks), US-1.7.3 (demo → auto, proven by the workflow
+  structure), US-1.7.6 (deployment timing once it exists; the single PO-approved demo release commit). No R-rule changed.
 
 ## 1. Vision
 An interactive Japanese learning and spaced-repetition app, similar to Memrise around 2015: you learn a few new
@@ -398,6 +402,7 @@ choose when it takes over, so that deploying is smooth (D4) and a later Learning
 3. (auto, demo) Given the "Update available" banner, when I tap "Update", then the app reloads once and shows the new version
    label within 10 seconds, and the banner is gone.
 4. (auto) Given the "Update available" banner, when I tap "Later", then the banner closes and the app keeps working on the old
+   version; while that session goes on, bringing the app back to the foreground does not show the banner again for the same
    version; the next time I open the app, either the banner appears again or the new version is already running.
 5. (auto) Given the app is open, then it **never reloads or changes version on its own**: only "Update" (criterion 3) or
    opening the app again after "Later" (criterion 4) brings in a new version.
@@ -409,8 +414,8 @@ choose when it takes over, so that deploying is smooth (D4) and a later Learning
 
 **US-1.5 See which version runs.** As the learner, I want to see the version I am running, so that I can tell whether an
 update arrived and report problems precisely.
-1. (auto) Given the home page, then a version label shows the **version number and the build date and time**, e.g.
-   "v0.1.0 · 2026-12-18 16:20 UTC".
+1. (auto) Given the home page, then a version label shows the **version number, the build date and time (UTC) and the
+   7-character commit id**, e.g. "v0.1.0 · 2026-12-18 16:20 UTC · 3f2a9c1".
 2. (auto) Given two deployments from two different pushes, then their version labels differ.
 3. (demo) Given the PC and the phone run the same deployment, then they show the same version label.
 
@@ -429,16 +434,21 @@ public app to contain only code, so that my personal-use content is never publis
 automatically, so that a broken push never replaces a working app on my phone.
 1. (auto) Given the project on the PC, when `npm run check` is run, then it runs the code style checks, the type checks, the
    unit tests and the end-to-end tests (phone-sized and desktop-sized windows), and it succeeds only if all of them pass.
-2. (demo) Given any push to the GitHub repository, on any branch, then the same checks run automatically, and their result
-   (passed or failed) is visible on the repository's page for that push.
-3. (demo) Given a push to the main branch whose checks fail, then nothing is deployed: the app address keeps serving the
-   previous version, and no device shows "Update available".
+2. (demo) Given any push to the GitHub repository, on any branch, from the push that adds the automatic checks onwards
+   (earlier commits predate them), then the same checks run automatically, and their result (passed or failed) is visible
+   on the repository's page for that push.
+3. (auto) Given a push to the main branch whose checks fail, then nothing is deployed: the app address keeps serving the
+   previous version, and no device shows "Update available". Proven by the structure of the automatic workflow (deployment
+   only after passing checks), because failing checks on main on purpose would break criterion 6; at the demo the PO also
+   shows any failed run of Phase 1 whose deployment was skipped, if one occurred.
 4. (demo) Given a push to the main branch whose checks pass, then it is deployed (US-1.4.1).
 5. Given the end of Phase 1, then every (auto) criterion of US-1.1 … US-1.7 is cited by at least one passing test name, and
    the PO's ticket reviews list the test for each criterion.
 6. Given a ticket the PO accepts during Phase 1, then its commit is pushed to the main branch right after the acceptance
-   (Q-23), so the app address serves it within 15 minutes (US-1.4.1); a ticket not yet accepted is never on main (checked by
-   the PO in each ticket review against `git log` of the main branch).
+   (Q-23), so the app address serves it within 15 minutes (US-1.4.1) once the automatic deployment exists; a ticket not yet
+   accepted is never on main (checked by the PO in each ticket review against `git log` of the main branch). The only other
+   commit allowed on main in Phase 1 is the demo release "Phase 1 demo: v0.1.1" (demo gate): it changes only the version
+   number, `npm run check` passes on it, and the PO approves its diff in writing in `docs/reviews/` before it is pushed.
 
 Demo gate (PLAN §3, phase 1): the user installs the app on the Android phone (US-1.2.1–2) and on the PC (US-1.2.3), opens it
 offline on both (US-1.3.3), then a version with a new version label is pushed and the user sees "Update available" and

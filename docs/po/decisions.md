@@ -42,3 +42,7 @@ Asked by the orchestrator with AskUserQuestion, in 4 batches. "Option n" refers 
 - Q-21 GitHub username / app address → the address is `https://<github-user>.github.io/flashcardo/`. The user creates the repo and gives the URL to the orchestrator; the username is recorded here when received. The app must therefore be served under the `/flashcardo/` path.
 - Q-22 Who does the one-time GitHub setup → the user creates the empty repo and sets Pages to "GitHub Actions"; Claude adds the remote and pushes (git sign-in through Git Credential Manager on first push).
 - Q-23 When new versions are pushed → option 1: right after each ticket the PO accepts (commit, then push to main).
+
+## 2026-12-18 — Phase 1: repository created (completes Q-21)
+- The user created the public repository https://github.com/alexandre-charreton/flashcardo (GitHub username `alexandre-charreton`).
+- App address: https://alexandre-charreton.github.io/flashcardo/
