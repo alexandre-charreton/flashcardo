@@ -1,0 +1,15 @@
+# Copyrighted / personal content — never commit
+content-src/
+content-pack*.json
+*.apkg
+
+# Build & deps
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+
+# Env
+.env.local
+.env.*.local
