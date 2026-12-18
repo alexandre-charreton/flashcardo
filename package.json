@@ -4,7 +4,7 @@
   "description": "Japanese SRS app based on Genki 3rd edition",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && tsx tools/check-dist.ts dist",
     "build:e2e": "tsx tests/e2e/build-e2e.ts",
     "preview": "vite preview",
     "guard": "tsx tools/check-content-guard.ts",
@@ -51,6 +51,7 @@
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",
     "vite": "8.4.4",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
   }
 }

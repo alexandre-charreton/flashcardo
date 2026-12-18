@@ -50,7 +50,7 @@ export default defineConfig({
     restoreMocks: true,
     coverage: {
       provider: 'v8',
-      include: ['src/**', 'tools/lib/**'],
+      include: ['src/**', 'tools/lib/**', 'tools/wait-for-deploy.ts'],
       exclude: ['src/main.tsx', 'src/vite-env.d.ts', 'src/domain/types.ts'],
       reporter: ['text', 'html', 'json-summary'],
       thresholds: { 'src/domain/**': { statements: 95, branches: 95, functions: 95, lines: 95 } },

@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   checkFixtures,
   collectPaths,
@@ -163,6 +163,7 @@ describe('content guard: git repositories', () => {
   let dir = '';
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     if (dir !== '') rmSync(dir, { recursive: true, force: true });
     dir = '';
   });
@@ -239,6 +240,33 @@ describe('content guard: git repositories', () => {
         ['content-src/deck.apkg', 'anki-deck'],
         ['content-src/deck.apkg', 'content-src'],
       ]);
+    },
+    GIT_TIMEOUT,
+  );
+
+  it(
+    'US-1.6.2: a forbidden file added in the root commit and renamed later is found even with log.showRoot=false and diff.renames=true',
+    () => {
+      // User settings are simulated through the environment of the git child processes only; no git config is written.
+      const settings: [string, string][] = [
+        ['log.showRoot', 'false'],
+        ['diff.renames', 'true'],
+        ['diff.relative', 'true'],
+      ];
+      vi.stubEnv('GIT_CONFIG_COUNT', String(settings.length));
+      settings.forEach(([key, value], index) => {
+        vi.stubEnv(`GIT_CONFIG_KEY_${index}`, key);
+        vi.stubEnv(`GIT_CONFIG_VALUE_${index}`, value);
+      });
+      dir = mkdtempSync(join(tmpdir(), 'flashcardo-guard-'));
+      git('init', '-b', 'main');
+      write('content-src/notes.txt');
+      git('add', '-f', 'content-src/notes.txt');
+      commit('root commit with a forbidden file');
+      git('mv', 'content-src/notes.txt', 'notes.txt');
+      commit('rename it out of content-src');
+      expect(collectPaths(dir).tracked).toEqual(['notes.txt']);
+      expect(rulesOf(runGuard(dir))).toEqual([['content-src/notes.txt', 'content-src']]);
     },
     GIT_TIMEOUT,
   );

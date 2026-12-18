@@ -211,7 +211,12 @@ function toplevel(repoDir: string): string {
 export function collectPaths(repoDir: string): { tracked: string[]; all: string[] } {
   const root = toplevel(repoDir);
   const tracked = [...new Set(splitNul(git(root, ['ls-files', '-z'])))];
-  const history = hasHead(root) ? splitNul(git(root, ['log', '--format=', '--name-only', '-z', '-m', 'HEAD'])) : [];
+  // Explicit options so user settings (log.showRoot, diff.renames, diff.relative) cannot hide paths (ADR-004).
+  const historyArgs = [
+    ...['-c', 'log.showRoot=true', 'log', '--root', '--no-renames', '--no-relative'],
+    ...['--format=', '--name-only', '-z', '-m', 'HEAD'],
+  ];
+  const history = hasHead(root) ? splitNul(git(root, historyArgs)) : [];
   const all = [...new Set([...tracked, ...history])];
   return { tracked, all };
 }
