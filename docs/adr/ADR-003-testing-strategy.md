@@ -43,6 +43,18 @@ the server serves** and **whether the network is up**, while a real Chromium run
   "Update" caused exactly one main-frame navigation and showed build B; offline reload and a new page both showed build A
   with zero console errors. Chrome activated the waiting worker on a plain reload after "Later" (a single window), which is
   why US-1.4.4 tests accept "banner or new version".
+- **Local worker cap** (added 2026-12-18 after T-1-03, PO review `docs/reviews/R-T-1-03.md`): `playwright.config.ts` sets
+  `workers: process.env.CI ? undefined : 2`. Local runs use at most 2 workers. CI keeps Playwright's default.
+  - Reason: on the dev PC, loopback HTTP intermittently stalls for about 19 s on 2–12 % of requests. The developer
+    reproduced it with plain Node HTTP, outside Chrome (T-1-03 dev report). Antivirus (Avast) web shielding of loopback
+    traffic is suspected but not proven. With 1–2 workers, 70/70 tests passed over 5 runs. CI runners are not affected.
+  - Revisit when a local e2e run times out again with 2 workers, when the local e2e run time becomes a problem as tests are
+    added (about 40 by the end of Phase 1), or when the PC's antivirus setup changes.
+  - Fallback: `workers: 1` locally. Agents never change antivirus or other security settings. Excluding loopback traffic
+    is the user's own choice.
+- **Committed screenshots** (`tests/e2e/__screenshots__/<ticket>/`, the only PNG location in `tests/` that the guard
+  allows, ADR-004) may show only the app's own screens and **synthetic** test data. They must never show Genki, deck or GSR
+  text or pictures (R24, US-1.6.3, US-1.6.5). The PO checks every committed screenshot in the ticket review.
 - `page.waitForTimeout` is allowed only to show that something does **not** happen (no reload, no banner), at most 3 s,
   with a comment.
 

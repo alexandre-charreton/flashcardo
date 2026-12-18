@@ -37,6 +37,14 @@ not installed; nothing may depend on it.
 - Paths checked: `git ls-files -z` (index, which includes force-added files) ∪ `git log --format= --name-only -z -m HEAD`
   (every path ever committed on the current history, so a file added and later deleted still fails). Paths compared
   case-insensitively, `/` separators.
+- **The history scan does not depend on the user's git config** (added 2026-12-18 after the PO note in
+  `docs/reviews/R-T-1-02.md`; implemented in T-1-05). Settings such as `log.showRoot=false`, `diff.renames` or
+  `diff.relative` could hide the root commit's files or a rename source, or make paths relative. The guard therefore
+  passes explicit options:
+  `git -c core.quotepath=false -c log.showRoot=true log --root --no-renames --no-relative --format= --name-only -z -m HEAD`.
+  With `--root`, the root commit is listed as a full creation event. With `--no-renames`, a rename lists both the old
+  and the new path. Decision: fix rather than document, because the guard is a copyright safeguard on the PC as well as in
+  CI, and the fix is one line.
 - Rules (rule id → condition):
   - `content-src`: the path is `content-src` or starts with `content-src/`;
   - `content-pack`: the basename matches `/^content-pack.*\.json$/i`;

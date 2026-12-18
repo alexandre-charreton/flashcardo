@@ -186,7 +186,8 @@ change; both discovery reports must regenerate byte-identical).
 
 ### 4.7 Content guard (ADR-004; R24, US-1.6)
 - **Repository guard** (`tools/check-content-guard.ts`, logic in `tools/lib/guard.ts`): checks every path in the git index
-  (`git ls-files`) **and every path ever committed on HEAD's history** (`git log --name-only -m`). Forbidden: anything under
+  (`git ls-files`) **and every path ever committed on HEAD's history** (`git log --root --no-renames --name-only -m`, with
+  explicit options so the user's git config cannot hide paths). Forbidden: anything under
   `content-src/`; any `content-pack*.json`; Anki files (`.apkg .colpkg .anki2 .anki21 .anki21b`); deck-like media
   (`.mp3 .ogg .wav .m4a .webm .webp .jpg .jpeg .gif`; `.png` outside `public/` and `tests/e2e/__screenshots__/`); any file in
   `tests/fixtures/` not declared in `tests/fixtures/MANIFEST.json` with an existing generator. Case-insensitive.
@@ -207,6 +208,8 @@ change; both discovery reports must regenerate byte-identical).
 - Every test title starts with the criterion or rule ids it proves, e.g. `'US-1.4.3: tapping Update shows the new version'`
   or `'US-1.6.1, R24: …'` (comma-separated ids, then `: `). A unit test (T-1-08) checks that every (auto) criterion of the
   phase is cited by at least one test title.
+- Local Playwright runs use at most 2 workers (CI: default). The reason, when to revisit it and the fallback are in ADR-003.
+  Committed screenshots show only app screens and synthetic data (ADR-003).
 - Real waits: none in unit tests (fake timers). In e2e, `page.waitForTimeout` is allowed only to assert that something does
   **not** happen, at most 3 s, with a comment.
 
