@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './ui/global.css';
 import { BUILD_INFO } from './app/buildInfo';
+import { PwaRoot } from './app/PwaRoot';
 import { formatVersionLabel } from './domain/version';
 import { App } from './ui/App';
 
@@ -11,7 +12,5 @@ if (root === null) {
 }
 
 createRoot(root).render(
-  <StrictMode>
-    <App versionLabel={formatVersionLabel(BUILD_INFO)} />
-  </StrictMode>,
+  <StrictMode>{import.meta.env.PROD ? <PwaRoot /> : <App versionLabel={formatVersionLabel(BUILD_INFO)} />}</StrictMode>,
 );

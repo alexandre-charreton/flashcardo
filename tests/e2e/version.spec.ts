@@ -11,7 +11,7 @@ test.describe('version label', () => {
     await expect(page.getByTestId('version-label')).toHaveText(a.label);
   });
 
-  test('US-1.5.2: two deployments show different version labels', async ({ page, app, browser }) => {
+  test('US-1.5.2: two deployments show different version labels', async ({ page, app, newContext }) => {
     const { a, b } = readBuilds();
     expect(b.label).toMatch(LABEL_FORMAT);
     expect(b.label).not.toBe(a.label);
@@ -19,15 +19,12 @@ test.describe('version label', () => {
     await expect(page.getByTestId('version-label')).toHaveText(a.label);
 
     app.deploy('b');
-    // No service worker exists yet; a new browser context loads the new deployment. T-1-07 covers the update path.
-    const context = await browser.newContext();
-    try {
-      const pageB = await context.newPage();
-      await pageB.goto(app.appUrl);
-      await expect(pageB.getByTestId('version-label')).toHaveText(b.label);
-    } finally {
-      await context.close();
-    }
+    // A new browser context has no service worker and no cache, so it loads the new deployment. T-1-07 covers the
+    // update path of an open app.
+    const context = await newContext();
+    const pageB = await context.newPage();
+    await pageB.goto(app.appUrl);
+    await expect(pageB.getByTestId('version-label')).toHaveText(b.label);
   });
 
   test('US-1.5.1: version.json describes the deployed build', async ({ page, app }) => {

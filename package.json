@@ -11,9 +11,10 @@
     "lint": "eslint . --max-warnings=0 && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "tsc -b",
-    "test:unit": "vitest run --coverage",
+    "test:unit": "tsx tools/run-vitest.ts run --coverage",
     "test:e2e": "npm run build:e2e && playwright test",
     "check": "npm run guard && npm run lint && npm run typecheck && npm run test:unit && npm run test:e2e",
+    "icons": "tsx tools/gen-icons.ts",
     "inspect-apkg": "tsx tools/inspect-apkg.ts",
     "inspect-gsr": "tsx tools/inspect-gsr.ts"
   },
@@ -51,7 +52,9 @@
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",
     "vite": "8.4.4",
+    "vite-plugin-pwa": "2.0.0",
     "vitest": "5.1.2",
+    "workbox-window": "7.4.1",
     "yaml": "2.9.1"
   }
 }

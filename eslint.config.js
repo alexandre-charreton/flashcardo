@@ -64,5 +64,17 @@ export default defineConfig([
       ],
     },
   },
+  {
+    files: ['tests/e2e/**/*.spec.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'CallExpression[callee.property.name=/^(newContext|launchPersistentContext)$/]',
+          message: 'Use the newContext fixture from ./fixtures so consoleErrors watches the context (ADR-003)',
+        },
+      ],
+    },
+  },
   { files: ['**/*.js', '**/*.mjs'], extends: [tseslint.configs.disableTypeChecked] },
 ]);

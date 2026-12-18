@@ -3,7 +3,9 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
-import { formatVersionLabel, shortCommit, type BuildInfo } from './src/domain/version';
+import { VitePWA } from 'vite-plugin-pwa';
+import { APP_MANIFEST } from './src/app/manifest.ts';
+import { formatVersionLabel, shortCommit, type BuildInfo } from './src/domain/version.ts';
 
 /** Full SHA of HEAD, or undefined when git is not available (ADR-005). */
 function gitHead(): string | undefined {
@@ -41,7 +43,26 @@ const buildInfo = readBuildInfo();
 
 export default defineConfig({
   base: '/flashcardo/',
-  plugins: [react(), versionJson(buildInfo)],
+  plugins: [
+    react(),
+    versionJson(buildInfo),
+    VitePWA({
+      strategies: 'generateSW',
+      registerType: 'prompt',
+      injectRegister: false,
+      manifest: APP_MANIFEST,
+      includeAssets: [],
+      devOptions: { enabled: false },
+      workbox: {
+        // version.json is deliberately not precached (ADR-005).
+        globPatterns: ['**/*.{html,js,css,svg,png,webmanifest}'],
+        navigateFallback: 'index.html',
+        cleanupOutdatedCaches: true,
+        skipWaiting: false,
+        clientsClaim: false,
+      },
+    }),
+  ],
   define: { __BUILD_INFO__: JSON.stringify(buildInfo) },
   build: { sourcemap: false },
   test: {
@@ -51,7 +72,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**', 'tools/lib/**', 'tools/wait-for-deploy.ts'],
-      exclude: ['src/main.tsx', 'src/vite-env.d.ts', 'src/domain/types.ts'],
+      exclude: ['src/main.tsx', 'src/vite-env.d.ts', 'src/domain/types.ts', 'src/app/PwaRoot.tsx'],
       reporter: ['text', 'html', 'json-summary'],
       thresholds: { 'src/domain/**': { statements: 95, branches: 95, functions: 95, lines: 95 } },
     },
