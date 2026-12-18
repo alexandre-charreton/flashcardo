@@ -25,7 +25,10 @@ when a new version takes over, so that a session is never cut by a reload (US-1.
   `clientsClaim: true` (changed 2026-12-18, see "Amendment" below), `cleanupOutdatedCaches: true`, `navigateFallback: 'index.html'`, precache
   `**/*.{html,js,css,svg,png,webmanifest}`, with `includeManifestIcons: false`. The icons are already matched by the glob, so
   the plugin's default would list them a second time. That duplicate is harmless but noisy (PO note in `R-T-1-06.md`); it is
-  removed in T-1-08.
+  removed in T-1-08. T-1-08 also sets `globIgnores: ['manifest.webmanifest']`, because the plugin adds the manifest to the
+  precache by itself and the glob would list it a second time. Result: **9 precache entries**, each URL exactly once
+  (`index.html`, `manifest.webmanifest`, `favicon.svg`, the 3 icons, the CSS, the app JS and workbox-window), checked by
+  the e2e test `US-1.1.5: the service worker precaches every app file exactly once` (`R-T-1-08.md`).
 - Registration through `useRegisterSW` (`virtual:pwa-register/react`) in `src/app/update/useUpdatePrompt.ts`, mounted once by
   `src/app/PwaRoot.tsx` in production builds only (`import.meta.env.PROD`). The dev server has no service worker.
 

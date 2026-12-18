@@ -49,3 +49,13 @@ Asked by the orchestrator with AskUserQuestion, in 4 batches. "Option n" refers 
 
 ## 2026-12-18 — Phase 1: Q-24 (raised in the T-1-07 review)
 - Q-24 No "Update available" banner after a forced reload → option 1: **accepted**. In the two rare cases — (a) Ctrl+Shift+R on the PC's only app window, (b) a new version published during the first seconds of the very first open on a device — no banner appears; the app keeps running the version shown, never reloads on its own, and runs the new version at the next open.
+
+## 2026-12-19 — Process change: fast track to Phase 7 (user instruction)
+The user asked to speed things up: "everything done up to phase 7, only blocking points are submitted to the product owner. Everything is tested, pushed and then only it's checked by the product owner for a few rounds of corrections."
+From now on (supersedes the per-ticket/per-phase gates of CLAUDE.md and PLAN §4.2 for Phases 2–7):
+- Per phase: architect designs (architecture, ADRs, tickets) from the frozen requirements v1.0 and decisions.md → developer implements the tickets one by one. No PO refine round, no PO design review, no per-ticket PO review, no per-phase demo gate.
+- Each ticket: `npm run check` green → orchestrator commits `T-<id>: <summary>` and pushes to main (CI deploys). US-1.7.6 ("unaccepted work never reaches main") is waived for this fast track.
+- Only blocking points go to the PO (ambiguous or contradictory requirements, infeasible rules). The PO decides from requirements/decisions; only what the PO cannot decide goes to the user.
+- After Phase 7: PO reviews everything phase by phase against the requirements, with a few rounds of corrections (developer fixes, pushed).
+- The Phase 1 demo gate and the v0.1.1 demo-release procedure are folded into the final review/demo. Phase 1's 8 tickets were all PO-accepted before this change.
+- Things only the user can provide are still asked when needed (e.g. the Google OAuth client ID for Phase 5).

@@ -1,8 +1,9 @@
 # Flashcardo — Architecture
 
-Version: Phase 1 design (2026-12-18). Owner: architect. Baseline: `PLAN.md` §2. Requirements: `docs/requirements.md` v1.0.
+Version: Phase 2 design (2026-12-19; Phase 1 design 2026-12-18). Owner: architect. Baseline: `PLAN.md` §2. Requirements: `docs/requirements.md` v1.0.
 Decisions are recorded as ADRs in `docs/adr/`. This file describes the system as it is designed **now**: Phase 1 in detail,
-later phases as a sketch that each phase's design will refine (with new ADRs where a choice is significant).
+later phases as a sketch that each phase's design will refine (with new ADRs where a choice is significant). Phase 2
+(content pipeline) is detailed in §10. Blocking questions for the PO are in §11, at the end.
 
 ## 1. System overview
 
@@ -26,12 +27,14 @@ devices (Phase 5).
 flashcardo/
 ├─ src/
 │  ├─ domain/      PURE TypeScript. No DOM, no storage, no Date.now()/Math.random()/new Date(). Clock and Rng injected.
-│  │               Phase 1: version.ts (BuildInfo, formatVersionLabel). Later: scoring, pools, spacing, timer,
+│  │               Phase 1: version.ts (BuildInfo, formatVersionLabel). Phase 2: items.ts (item types),
+│  │               writtenForm.ts (furigana segments, R36/R37.1). Later: scoring, pools, spacing, timer,
 │  │               question formats, distractors, answer normalization, unlock rule.
-│  ├─ content/     content-pack zod schema, loader, kana table (Phase 2)
-│  ├─ data/        Dexie DB, event store, projections (Phase 2–3)
+│  ├─ content/     Phase 2: schema.ts (zod content-pack schema, shared with tools/), parsePack.ts, kana.ts (R25 table)
+│  ├─ data/        Phase 2: contentRepository.ts (interface), db.ts (Dexie), dexieRepository.ts. Phase 3: events, projections
 │  ├─ sync/        SyncPort + GoogleDriveAdapter + FakeAdapter (Phase 5)
-│  ├─ ui/          React components and screens. Phase 1: App (home), UpdateBanner, global.css
+│  ├─ ui/          React components and screens. Phase 1: App (home), UpdateBanner, global.css. Phase 2: routes,
+│  │               AppShell, HomeScreen, ImportScreen, BrowseScreen, ItemDetailScreen, WrittenForm, RubyText
 │  ├─ app/         composition root and browser adapters. Phase 1: buildInfo.ts, PwaRoot.tsx,
 │  │               update/updateChecker.ts, update/useUpdatePrompt.ts
 │  ├─ main.tsx     entry: mounts <App/> (dev) or <PwaRoot/> (production build)
@@ -39,10 +42,13 @@ flashcardo/
 ├─ tools/          Node CLIs, run with tsx. Existing: inspect-apkg.ts, inspect-gsr.ts, lib/{apkg-reader,gsr,text}.ts.
 │                  Phase 1 adds: check-content-guard.ts, check-dist.ts, gen-icons.ts, wait-for-deploy.ts,
 │                  lib/guard.ts, lib/dist-check.ts, icons/*.svg (icon sources)
+│                  Phase 2 adds: build-content-pack.ts, fetch-kanjidic.ts, lib/pack/*.ts (pure pipeline steps)
 ├─ public/         static files copied to the build: favicon.svg, icons/*.png
 ├─ tests/
 │  ├─ unit/        Vitest. Mirrors the source tree: unit/domain, unit/app, unit/ui, unit/tools, unit/project
 │  ├─ e2e/         Playwright specs + harness (server.ts, fixtures.ts, helpers.ts, build-e2e.ts)
+│  ├─ support/     Phase 2: generators of synthetic sources (tiny .apkg, GSR tree, KANJIDIC, pack) written to temp
+│  │               dirs at test time, and the in-memory ContentRepository. Never committed outputs.
 │  └─ fixtures/    synthetic fixtures only; every file declared in tests/fixtures/MANIFEST.json
 ├─ .github/workflows/ci.yml
 ├─ content-src/    GIT-IGNORED (deck, GSR clone, overrides)
@@ -50,8 +56,10 @@ flashcardo/
 ```
 
 **Dependency rule.** `domain` imports nothing from the other layers (enforced by ESLint `no-restricted-imports` and by a
-separate `tsconfig.domain.json` that has no DOM library). `ui` may import `domain`; `app` may import everything; `tools`
-may import `src/domain` and `src/content` (pure code) but never `ui`/`app`.
+separate `tsconfig.domain.json` that has no DOM library). `content` may import `domain` (and zod). `data` may import
+`domain`, `content` and Dexie. `ui` may import `domain`, `content` and the **interface** module
+`data/contentRepository.ts`, never Dexie (ESLint rule, T-2-09). `app` may import everything. `tools` may import
+`src/domain` and `src/content` (pure code) but never `ui`/`app`/`data`.
 
 ## 3. Toolchain (ADR-001, ADR-002, ADR-003)
 
@@ -73,7 +81,17 @@ Exact versions (pinned with `--save-exact`; `package-lock.json` committed):
 | YAML (workflow test) | yaml | 2.9.1 |
 | Tools (existing) | tsx · sql.js · fflate · fzstd · kuromoji · @types/node | 4.23.16 · installed versions, pinned exactly |
 
-Later phases (provisional, confirmed by that phase's ADR): dexie 4.4.7, zod 4.6.7, react-router 8.5.5, wanakana 5.3.1.
+Phase 2 additions (ADR-006, ADR-008, ADR-009), pinned exactly:
+
+| Purpose | Package | Version | Where |
+|---|---|---|---|
+| Pack schema (app + tools) | zod | 4.6.7 | dependencies |
+| Local storage | dexie | 4.4.7 | dependencies |
+| Navigation | react-router | 8.5.5 | dependencies |
+| IndexedDB in unit tests | fake-indexeddb | 6.2.9 | devDependencies |
+
+No new dependency for KANJIDIC2 (`node:zlib` gunzip + regex), zstd test archives (`node:zlib` `zstdCompressSync`) or
+hashing (`node:crypto`). Later (provisional): wanakana 5.3.1 (Phase 3/6).
 
 **TypeScript projects** (`tsc -b` over a solution-style root `tsconfig.json`, no `composite`, all `noEmit`):
 
@@ -81,9 +99,9 @@ Later phases (provisional, confirmed by that phase's ADR): dexie 4.4.7, zod 4.6.
 |---|---|---|---|
 | `tsconfig.app.json` | `src` | ES2023, DOM, DOM.Iterable · `vite/client` | bundler, `jsx: react-jsx` |
 | `tsconfig.domain.json` | `src/domain` | **ES2023 only, `types: []`** (DOM use fails to compile) | bundler |
-| `tsconfig.test.json` | `tests/unit`, `src/vite-env.d.ts` | ES2023, DOM · `node`, `vite/client` | bundler, `jsx: react-jsx` |
-| `tsconfig.node.json` | `vite.config.ts`, `playwright.config.ts`, `tests/e2e` | ES2023, DOM · `node` | bundler |
-| `tsconfig.tools.json` (existing, extended) | `tools/**/*.ts` | ES2023 · `node` | NodeNext |
+| `tsconfig.test.json` | `tests/unit`, `tests/support` (T-2-01), `src/vite-env.d.ts` | ES2023, DOM · `node`, `vite/client` | bundler, `jsx: react-jsx` |
+| `tsconfig.node.json` | `vite.config.ts`, `playwright.config.ts`, `tests/e2e` (imports `tests/support`) | ES2023, DOM · `node` | bundler |
+| `tsconfig.tools.json` (existing, extended) | `tools/**/*.ts` | ES2023 · `node` | NodeNext; **bundler from T-2-01**, so tools can import `src/content` and `src/domain` |
 
 All share: `strict`, `noUncheckedIndexedAccess`, `skipLibCheck`, `noEmit`, `tsBuildInfoFile` under `node_modules/.tmp/`.
 App/domain also use `verbatimModuleSyntax` and `erasableSyntaxOnly`. **The existing `tools/` code joins the gate**: it is
@@ -214,6 +232,7 @@ change; both discovery reports must regenerate byte-identical).
   **not** happen, at most 3 s, with a comment.
 
 ## 5. Data model (sketch for Phases 2–7; PLAN §2.3 adjusted to requirements v1.0)
+Items: the Phase 2 types in §10.1 replace the `Item` sketch below. The event sketch stays the Phase 3 starting point.
 
 ```ts
 type Category = 'kana' | 'kanji' | 'lesson' | 'reading';
@@ -246,7 +265,9 @@ type Event =
 - Last activity (R3, R51): latest `ts` of any event of a session of that category.
 - Projections are cached in IndexedDB and rebuilt from the log on import/sync.
 
-## 6. Content pack (sketch, Phase 2)
+## 6. Content pack (Phase 1 sketch, superseded by §10.2)
+The Phase 1 sketch is kept as a record. The Phase 2 design (§10.2, ADR-006) keeps kana out of the pack, and it moves
+readings, pictures and grammar to schema versions 2 and 3.
 One JSON file `content-pack.json`, validated by a zod schema on import:
 `{ schema: 1, builtAt, sources: { deckSha256, gsrCommit, gsrEnCommit }, items: Item[], readings: Reading[],
 grammarExplanations: {id, html}[], pictures: {id, mime, base64}[], buildReport: {...counts} }`. Built on the PC by
@@ -264,12 +285,12 @@ file picker, stored in IndexedDB, uploaded to Drive appdata (Phase 5).
 ## 8. Later phases (sketch)
 | Phase | Design focus |
 |---|---|
-| 2 Content | `tools/build-content-pack.ts` (reuses `tools/lib/apkg-reader.ts`, `gsr.ts`), zod schema in `src/content`, kana table, Dexie schema v1, importer + item browser. Raise dist kana budget by ADR if the kana table needs it. Router choice (browser router + `404.html` copy vs hash router) by ADR. |
+| 2 Content | Designed in §10 (ADR-006 … ADR-010). |
 | 3 Engine | `src/domain`: scoring, pools, spacing, weighted selection, timer formula, formats, distractors (R33, R50), normalization (R40); ≥ 95 % coverage; property tests with seeded Rng. |
 | 4 Core UI | Home tiles, Learn/Revise/Quiz, TimerBar (`requestAnimationFrame`, injected clock), Settings, dark mode (`prefers-color-scheme` + `data-theme`). |
 | 5 Sync | Drive adapter behind `SyncPort`, FakeAdapter for tests, sync status UI. |
-| 6 Reading | GSR extractor, unlock rule R39, typed answers R40/R41, self-marking. |
-| 7 Grammar & polish | Grammar items R30/R52, stats, JSON backup, performance, accessibility. |
+| 6 Reading | GSR extractor from the **fork** (the English clone has no exercise pages, ADR-007), pack schema v2 (`readings`, `assets` for pictures), unlock rule R39, typed answers R40/R41, self-marking. |
+| 7 Grammar & polish | Grammar items R30/R52 (pack schema v3; English source: see §11 Q-A), stats, JSON backup, performance, accessibility. |
 
 ## 9. Design review notes for the PO (Phase 1)
 
@@ -331,3 +352,226 @@ design reads it. Please confirm or correct.
     workflow test checks this. The PO also points to any red run that happens during Phase 1, whose deploy job will show
     "skipped". If a live demo is wanted, the only safe way is a throwaway branch with a failing test. That shows the red check,
     but not the "no deploy from main" part. Please say whether this evidence is enough.
+
+## 10. Phase 2 slice in detail: content pipeline (ADR-006 … ADR-010)
+
+Scope (PLAN §3): .apkg parser (anki2 / anki21 / anki21b), kana table, kanji source, `build-content-pack` CLI, zod
+schema, in-app importer, item browser. Demo: the user builds the pack on the PC, imports it, and browses every category.
+Rules realised here (the data part; the question and display logic comes in Phases 3–4): R24, R25, R26, R27, R28, R29,
+R31, R32, R34, R35, R36, R37 (data: `kanji[]`, segments, report count), R49 (data + detail view).
+
+### 10.1 Item types (`src/domain/items.ts`, pure)
+```ts
+export type Category = 'kana' | 'kanji' | 'lesson' | 'reading';
+export type StoredCategory = 'kanji' | 'lesson';            // what the pack carries in v1
+
+export interface KanaItem {
+  readonly id: string;                                      // 'kana:<kana>', e.g. 'kana:きゃ'
+  readonly category: 'kana';
+  readonly subtype: 'hiragana' | 'katakana';
+  readonly group: 'basic' | 'voiced' | 'combined' | 'extended';
+  readonly lesson: null;                                    // R25: no lesson
+  readonly order: number;                                   // 0..227, R25 order
+  readonly kana: string;
+  readonly romaji: string;                                  // Hepburn as in Genki
+}
+export interface KanjiItem {
+  readonly id: string;                                      // 'kanji:<char>'
+  readonly category: 'kanji';
+  readonly subtype: 'kanji';
+  readonly lesson: number;                                  // 3..23
+  readonly order: number;                                   // 0..316, Genki order
+  readonly kanji: string;                                   // one character
+  readonly on: readonly string[];                           // hiragana (R27)
+  readonly kun: readonly string[];                          // hiragana stems (R27)
+  readonly meanings: readonly string[];                     // 1..3, English (R26, ADR-007)
+}
+export interface WrittenSegment {                           // ADR-010
+  readonly text: string;
+  readonly reading?: string;                                // set iff kanji.length > 0
+  readonly kanji: readonly string[];                        // kanji this reading covers (々 resolved)
+}
+export interface RubySegment {                              // example sentences (R49)
+  readonly text: string;
+  readonly ruby?: string;
+  readonly mark?: true;                                     // the highlighted target word
+}
+export interface LessonItem {
+  readonly id: string;                                      // 'lesson:deck:<noteId>' | 'lesson:ue:<h>' | 'lesson:rw:<h>'
+  readonly category: 'lesson';
+  readonly subtype: 'vocab' | 'expression';                 // 'grammar' arrives with schema v3 (Phase 7)
+  readonly lesson: number;                                  // 0..23
+  readonly order: number;                                   // unique in the category, R28/R29 order
+  readonly source: 'deck' | 'ue' | 'rw';
+  readonly written: string;                                 // kanji spelling if any, else kana (R36); decorations kept (R34)
+  readonly reading: string;                                 // kana reading, decorations kept, hints removed
+  readonly meanings: readonly string[];                     // ≥ 1, English (R28)
+  readonly hints: readonly string[];                        // R34, e.g. '+ negative'
+  readonly transitivity?: 'tr' | 'intr';                    // R35
+  readonly pos?: string;                                    // normalised deck Part, e.g. 'u-verb'
+  readonly kanji: readonly string[];                        // R37.1: distinct kanji of `written`, 々 resolved
+  readonly furigana: readonly WrittenSegment[];             // concatenated texts === written
+  readonly example?: { readonly jp: readonly RubySegment[]; readonly en: string };   // deck words only (R49)
+}
+export type Item = KanaItem | KanjiItem | LessonItem;
+```
+
+### 10.2 Content pack, schema v1 (`src/content/schema.ts`, zod 4.6.7)
+```ts
+{
+  format: 'flashcardo-content-pack',
+  schemaVersion: 1,
+  packId: string,              // 64 hex chars: SHA-256 of JSON.stringify({ kanji, lessons })
+  builtAt: string,             // ISO 8601 UTC
+  sources: {
+    deck: { file: string, sha256: string, notes: number },
+    gsr: { commit: string | null },              // git HEAD of content-src/gsr, null if unknown
+    kanjidic: { sha256: string, created: string | null },   // <date_of_creation>
+  },
+  counts: Record<string, number>,                // build report counts (§10.4)
+  kanji: KanjiItem[],          // 317 in Genki order
+  lessons: LessonItem[],       // Genki order (lesson, then deck → UE → RW)
+}
+```
+Validation beyond field types (one `superRefine`): ids unique and matching their category and source prefix,
+`kanji` id === `'kanji:' + kanji`, `order` values 0..n−1 without gaps per category, readings only hiragana (and `ー`),
+`furigana` texts joined === `written`, a segment has a reading iff its `kanji` is non-empty. `parseContentPack(text)`
+returns `{ ok: true, pack }` or `{ ok: false, error: { kind, message, details } }` with kind `too-large` (> 64 MiB),
+`not-json`, `not-a-pack` (no `format` match), `wrong-version` (asks for a rebuild), `invalid` (the first 5 zod issues as
+`path: message`). Versioning: schema 2 (Phase 6) adds `readings` and `assets`, schema 3 (Phase 7) adds grammar. The app
+accepts only the current version (ADR-006).
+
+**Kanas** are not in the pack: `src/content/kana.ts` exports `KANA_ITEMS: readonly KanaItem[]` (228 items, R25 order and
+rōmaji). It adds about 313 kana characters to the published app, within the 1,500-kana budget of the dist check
+(ADR-004). No budget change is needed.
+
+### 10.3 Pipeline (`npm run build-content-pack`, PC only)
+```
+tools/build-content-pack.ts (CLI: args, file I/O, exit codes)
+  └─ tools/lib/pack/build.ts  buildContentPack(paths) → { pack, report }
+       ├─ readApkg (tools/lib/apkg-reader.ts) → deckNotesOf → parseDeckNote ×1240 → orderDeckWords      (deck.ts)
+       ├─ listLessonPages (tools/lib/gsr.ts) → kanjiCurriculum                                          (kanji.ts)
+       ├─ gunzip + parseKanjidic → kanjiItems(curriculum, kanjidic, overrides)                          (kanjidic.ts, kanji.ts)
+       ├─ readJisho (tools/lib/gsr.ts) → extraWords(entries, deck keys)                                 (extra.ts)
+       ├─ segmentWrittenForm / kanjiOfWritten (src/domain/writtenForm.ts) per Lessons word              (assemble.ts)
+       └─ assemblePack → ContentPackSchema.parse → content-src/build/content-pack.json + build-report.md
+```
+- Inputs (defaults, all under the git-ignored `content-src/`): the single `decks/*.apkg`, `gsr/` (fork), `kanjidic/kanjidic2.xml.gz`,
+  optional `overrides/kanji-meanings.json` and `overrides/furigana.json`. Output: `content-src/build/`. The CLI refuses
+  an `--out` outside `content-src/`, so a pack can never land in a tracked folder.
+- `content-src/gsr-en/` is **not** read: its exercise pages are removed, and its `jisho.js` is identical to the fork's.
+  ADR-007 has the facts and the kanji-meaning decision.
+- Deck parsing, ordering, the expression heuristic, hint extraction, transitivity, dedup and ids follow ADR-006 exactly.
+  Example sentences: `parseRubyHtml(html) → RubySegment[]` (`<ruby>base<rt>r</rt></ruby>`, `<font …>` = mark, other tags
+  dropped, entities decoded, adjacent plain segments with the same mark merged).
+- Furigana segmentation: ADR-010. Candidate readings for a kanji = its Genki on + kun (if it is a Kanjis item) plus its
+  KANJIDIC2 on (to hiragana) and kun (stem).
+- Deterministic output: the same inputs give a byte-identical file except `builtAt`. `packId` excludes `builtAt`.
+
+### 10.4 Build report (`content-src/build/build-report.md` and `pack.counts`)
+Counts only. Warnings may name an item id (never a gloss). Keys: `kanji`, `kanjiWithoutReadings`,
+`kanjiMeaningsFromKanjidic`, `kanjiMeaningsFromOverride`, `kanjiMeaningsFromFallback`, `lessonItems`, `deckWords`,
+`deckVocab`, `deckExpressions`, `usefulExpressions`, `readingWords`, `extraSkippedAsDeckWord`, `extraMergedDuplicates`,
+`wordsWithKanji`, `wordsWithOnlyGenkiKanji` (R37.2 upper bound), `deckWordsWithKanji`, `deckWordsWithOnlyGenkiKanji`,
+`furiganaPerKanji`, `furiganaPerRun`, `furiganaWholeWord`, `deckWordsWithExample`, `transitivityTr`,
+`transitivityIntr`, `wordsWithHints`. Plus a per-lesson table (deck / UE / RW / kanji) and the list of item ids that fell
+back to whole-word furigana. Expected on the real sources (probe 2026-12-19): 317 kanji, 1,240 deck words, about 231
+Useful Expressions and about 338 reading-passage words after the dedup (see §11 note N-1).
+
+### 10.5 Local storage (ADR-008)
+Dexie DB `flashcardo`, `version(1)`: `meta: 'key'`, `items: 'id, category, [category+order], [category+lesson]'`.
+```ts
+// src/data/contentRepository.ts (interface only; no Dexie import)
+export interface PackInfo {
+  readonly packId: string; readonly schemaVersion: number; readonly builtAt: string; readonly importedAt: string;
+  readonly counts: Readonly<Record<string, number>>; readonly kanjiCount: number; readonly lessonCount: number;
+}
+export interface ItemPageQuery { readonly category: 'kana' | 'kanji' | 'lesson'; readonly lesson?: number;
+  readonly offset: number; readonly limit: number }
+export interface ContentRepository {
+  getPackInfo(): Promise<PackInfo | null>;
+  replacePack(pack: ContentPack): Promise<PackInfo>;            // one rw transaction (meta + items)
+  countItems(category: 'kana' | 'kanji' | 'lesson', lesson?: number): Promise<number>;
+  listItems(query: ItemPageQuery): Promise<Item[]>;             // ordered by `order`
+  lessonsOf(category: 'kanji' | 'lesson'): Promise<number[]>;   // ascending, distinct
+  getItem(id: string): Promise<Item | null>;
+}
+```
+Kana requests are answered from `KANA_ITEMS` by both implementations (`src/data/kanaPages.ts` helper), so the Kanas
+category works with no pack. `createDexieRepository(db, now: () => Date)` is the app's implementation.
+`createMemoryRepository(now)` (`tests/support/memory-repository.ts`) is for component tests.
+
+### 10.6 Screens and navigation (ADR-009)
+| Route | Screen | Content |
+|---|---|---|
+| `#/` | HomeScreen | h1 "Hello Flashcardo" (kept from Phase 1), section "Content": no pack → "No content pack imported yet." + link "Import content pack"; pack → "Content pack: N kanji, N Lessons items · built <date>" + links "Browse items", "Import another pack". Link "Browse items" also without a pack (Kanas work). |
+| `#/import` | ImportScreen | file input (`.json`), then the summary of the chosen pack (kanji, Lessons items split vocab/expressions, built date, short pack id) and the current pack if any, then buttons "Import" / "Cancel". Errors in a `role="alert"` box with the message and up to 5 details. Success: "Content pack imported." + "Browse items". |
+| `#/browse/:category` | BrowseScreen | tabs Kanas · Kanjis · Lessons · Reading (R1 names), total count, lesson filter (Kanjis, Lessons), pages of 50 with "Show more". Rows: kana + rōmaji · kanji + meanings + lesson · written form (with furigana) + reading + meanings + "expression" label + lesson. Reading tab: "Readings will be added in a later version." Without a pack, Kanjis/Lessons say "Import a content pack to see these items." with a link. |
+| `#/browse/:category/:itemId` | ItemDetailScreen | every field of the item. Lessons: written form with furigana, reading, meanings with "(tr.)"/"(intr.)" (R35), hints (R34), "expression" label (R31), lesson, source ("Genki vocabulary list" / "Useful Expressions" / "Reading passage"), example sentence with its furigana and the target word emphasised, and the English (R49). Unknown id: "Item not found." |
+| anything else | NotFound | "Page not found." + link home |
+
+`AppShell` (layout route) = header nav (Home, Browse, Import), `<Outlet/>`, version label, UpdateBanner. The router is
+created once in `src/main.tsx` from `appRoutes` (`src/ui/routes.tsx`). Version label, update state and repository reach
+the screens through `AppServicesContext`. Japanese text is
+rendered by React only (`<ruby>`/`<rt>` elements, never `dangerouslySetInnerHTML`; a unit test scans `src/`). Furigana
+display rule (pure, `src/domain/writtenForm.ts`): `furiganaVisible(segment, isLearned)`. Phase 2 passes
+`isLearned = () => false` because nothing is learned yet. Phase 4 passes the real learned set (R36).
+
+### 10.7 Tests and fixtures
+- Generators in `tests/support/` write **synthetic** sources into a temp dir at test time: `makeApkg` (anki2, anki21 +
+  dummy anki2, anki21b zstd + dummy), `writeGsrTree` (kanji pages + `jisho.js`), `makeKanjidicXml` (gzip),
+  `makeSyntheticPack`. Words are invented or common dictionary words (山 やま "mountain") with invented glosses. Nothing is
+  copied from the deck or GSR. No generated file is committed, so `tests/fixtures/MANIFEST.json` stays unchanged.
+- Test titles cite R-numbers (`'R28: …'`). T-2-13 adds a traceability test: every Phase 2 rule (R24–R29, R31, R32,
+  R34–R37, R49) is cited by at least one test title.
+- Coverage thresholds (vite.config): `src/domain/**` 95 % (unchanged), plus 90 % for `src/content/**`, `src/data/**`
+  and `tools/lib/pack/**`.
+- E2E (`tests/e2e/content.spec.ts`): import a synthetic pack through the file input, browse all four tabs, open a detail
+  page, reload (the pack persists), offline start shows the pack, and a non-pack file is rejected with nothing changed.
+
+### 10.8 Ticket map
+| Ticket | Title | Depends on |
+|---|---|---|
+| T-2-01 | Dependencies, tsconfig for tools/support, item types and pack schema | — |
+| T-2-02 | Built-in kana table (228 items) | T-2-01 |
+| T-2-03 | Synthetic .apkg generator and reader tests for anki2 / anki21 / anki21b | T-2-01 |
+| T-2-04 | Deck notes → Lessons words (clean, hints, transitivity, expression, order, example) | T-2-03 |
+| T-2-05 | Kanji curriculum + KANJIDIC2 (download tool, parser, meanings) → Kanjis items | T-2-01 |
+| T-2-06 | Extra Lessons words from jisho.js (Useful Expressions, reading passages, dedup) | T-2-04, T-2-05 |
+| T-2-07 | Written-form furigana segmentation (pure domain) | T-2-01 |
+| T-2-08 | Pack assembly and `build-content-pack` CLI with build report | T-2-05, T-2-06, T-2-07 |
+| T-2-09 | Dexie DB and content repository | T-2-02 |
+| T-2-10 | Router, AppShell, home content status | T-2-09 |
+| T-2-11 | Import screen | T-2-10 |
+| T-2-12 | Item browser and item detail | T-2-10 |
+| T-2-13 | Phase 2 closure: e2e content flow, traceability, README credits, real-pack run | T-2-08, T-2-11, T-2-12 |
+
+## 11. Blocking questions for the PO
+
+Process (fast track, 2026-12-19): only blocking points go to the PO. Choices I could make myself are in ADR-006 … ADR-010.
+
+**Q-A (blocks Phase 7, not Phase 2). Source of the English grammar text (R30.2, R52.4).** R30.2 says the English
+instruction and every English text of a grammar page come "from the original English GSR (the same files as the fork)".
+R52.4 says the same for the grammar explanations. The English clone (`content-src/gsr-en/`, current HEAD) has **removed
+every exercise page and its grammar index** at the publisher's request ("This page has been removed at the request of The
+Japan Times"). The fork still has them: 205 of the 218 grammar instructions are English upstream text, and its grammar
+index is English (198 sections, about 2 French markers against 8,392 English). Options:
+(a) take the instructions and explanations from the fork, keep only text that passes an English-language check, and name
+the pages that fail in the build report (they show the cue without instruction, as R30.2 already allows);
+(b) treat them as unavailable: grammar items have no instruction and no explanation;
+(c) something else.
+Architect's recommendation: (a). It is the same text the requirement points to, and D5 (no French) stays enforced by the
+check. The same takedown also hits R38 (reading pages, Phase 6). The fork has all 30 readings, and the Phase 6 design will
+take them from the fork unless the PO decides otherwise.
+
+**Non-blocking notes (decided in the design, for the PO's final review):**
+- N-1. R29 estimates "about 870" reading-passage entries and "about 2,330" words and expressions. The GSR dictionary has
+  445 entries labelled `読L<n>-I/II/III` (338 left after the dedup against the deck) and 305 Useful Expressions entries
+  (about 231 left; R29 says 222). The design implements the rule as written, so Lessons will hold about **1,810 words and
+  expressions** (+ 218 grammar items in Phase 7). R29 itself says the build report gives the exact totals.
+- N-2. R26: the English GSR kanji pages are gone, so all 317 meanings come from KANJIDIC2 (R26's own fallback), with a
+  private override file for corrections (ADR-007).
+- N-3. The kanji `々` (L12) has no Genki reading in the source. It is a Kanjis item without readings and never gets the
+  kanji → reading format (ADR-007).
+- N-4. R29 "in source order" for Useful Expressions and reading-passage words means the order of the GSR dictionary
+  file, which is the only source of these entries (ADR-006).
