@@ -63,12 +63,18 @@ the server serves** and **whether the network is up**, while a real Chromium run
   with a comment.
 
 ### Known local issues (Windows dev PC)
-- **Vitest "failed to find the current suite", no tests run** (seen twice, in T-1-02 and T-1-04). The suspected cause is
-  that the working directory is spelled `f:\` in one run and `F:\` in another, so Vitest loads its runner twice.
-  Decision (T-1-06 step 7): `npm run test:unit` starts Vitest through `tools/run-vitest.ts`, which sets one canonical
-  spelling of the working directory (real path, upper-case drive letter). This is harmless on CI. The developer measures
-  before and after (20 runs per spelling). A red gate that passes on a re-run never lets a broken build through, but more
-  than 1 failure in 20 runs is a blocker.
+- **Vitest "failed to find the current suite", no tests run** (seen in T-1-02 and T-1-04). **Cause, confirmed in T-1-06**
+  (dev report, `docs/tasks/T-1-06.md`; review `docs/reviews/R-T-1-06.md`; reproduced 3/3): the Vitest script path and
+  the working directory used **different drive-letter cases**, a lower-case `f:\…\vitest.mjs` with an upper-case `F:\`
+  working directory. Vitest then loads its runner twice under two path spellings, and the test file registers with the
+  wrong instance. The working-directory spelling alone does not matter: plain `vitest run` failed 0/20 from `f:\` and
+  0/20 from `F:\`. The first wrapper (as written in T-1-06 step 7) normalised only the working directory, so it created
+  that mismatch and failed 20/20 from `f:\`.
+  **Fix (in place since T-1-06):** `tools/run-vitest.ts` computes the canonical working directory (real path, upper-case
+  drive letter) and resolves the Vitest script path **against that same canonical directory**. Both spellings then
+  agree. Result: 0/20 failures from `f:\` and 0/20 from `F:\`. Rule: `npm run test:unit` (and `npm run check`) must
+  start Vitest through this wrapper, never `npx vitest` directly, when the result counts for a gate. CI (Linux, no drive
+  letters) is unaffected. Revisit if Vitest normalises Windows drive letters itself; then the wrapper can be removed by ADR.
 - **Config-file imports carry explicit `.ts` extensions** (`allowImportingTsExtensions` in `tsconfig.node.json`, which
   is `noEmit`). This keeps the gate output free of Vite's extensionless-import warning, so new warnings stay visible
   (follow-up B, T-1-06 step 8).

@@ -23,7 +23,9 @@ when a new version takes over, so that a session is never cut by a reload (US-1.
 ### Service worker
 - vite-plugin-pwa 2.0.0 `generateSW`, `registerType: 'prompt'`, `injectRegister: false`, Workbox `skipWaiting: false`,
   `clientsClaim: false`, `cleanupOutdatedCaches: true`, `navigateFallback: 'index.html'`, precache
-  `**/*.{html,js,css,svg,png,webmanifest}`.
+  `**/*.{html,js,css,svg,png,webmanifest}`, with `includeManifestIcons: false`. The icons are already matched by the glob, so
+  the plugin's default would list them a second time. That duplicate is harmless but noisy (PO note in `R-T-1-06.md`); it is
+  removed in T-1-08.
 - Registration through `useRegisterSW` (`virtual:pwa-register/react`) in `src/app/update/useUpdatePrompt.ts`, mounted once by
   `src/app/PwaRoot.tsx` in production builds only (`import.meta.env.PROD`). The dev server has no service worker.
 
