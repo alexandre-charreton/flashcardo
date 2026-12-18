@@ -59,7 +59,7 @@ export default defineConfig({
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         skipWaiting: false,
-        clientsClaim: false,
+        clientsClaim: true,
       },
     }),
   ],
@@ -72,7 +72,13 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**', 'tools/lib/**', 'tools/wait-for-deploy.ts'],
-      exclude: ['src/main.tsx', 'src/vite-env.d.ts', 'src/domain/types.ts', 'src/app/PwaRoot.tsx'],
+      exclude: [
+        'src/main.tsx',
+        'src/vite-env.d.ts',
+        'src/domain/types.ts',
+        'src/app/PwaRoot.tsx',
+        'src/app/update/useUpdatePrompt.ts',
+      ],
       reporter: ['text', 'html', 'json-summary'],
       thresholds: { 'src/domain/**': { statements: 95, branches: 95, functions: 95, lines: 95 } },
     },

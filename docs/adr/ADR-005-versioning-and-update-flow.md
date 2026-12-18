@@ -22,7 +22,7 @@ when a new version takes over, so that a session is never cut by a reload (US-1.
 
 ### Service worker
 - vite-plugin-pwa 2.0.0 `generateSW`, `registerType: 'prompt'`, `injectRegister: false`, Workbox `skipWaiting: false`,
-  `clientsClaim: false`, `cleanupOutdatedCaches: true`, `navigateFallback: 'index.html'`, precache
+  `clientsClaim: true` (changed 2026-12-18, see "Amendment" below), `cleanupOutdatedCaches: true`, `navigateFallback: 'index.html'`, precache
   `**/*.{html,js,css,svg,png,webmanifest}`, with `includeManifestIcons: false`. The icons are already matched by the glob, so
   the plugin's default would list them a second time. That duplicate is harmless but noisy (PO note in `R-T-1-06.md`); it is
   removed in T-1-08.
@@ -49,7 +49,8 @@ no console error), and returns a `stop()` function.
   same version (US-1.4.4 as clarified by the PO, `docs/reviews/R-design-phase-1.md`). A later `onNeedRefresh` (an even
   newer version) shows it again. On the next app open, either the waiting worker has activated (new version, no banner) or workbox reports the
   already-waiting worker and the banner shows again.
-- No other code path reloads the page or calls `skipWaiting`.
+- No other code path reloads the page or calls `skipWaiting`. The one exception is the Amendment fallback below, which also
+  runs only inside the "Update" tap handler.
 
 ## Alternatives
 - **`registerType: 'autoUpdate'`**: reloads by itself and could cut a quiz. Violates US-1.4.5. Rejected.
@@ -61,5 +62,47 @@ no console error), and returns a `stop()` function.
 ## Consequences
 - Every later screen is safe from unexpected reloads. A future "update after this session" behaviour (if wanted) can build
   on `useUpdatePrompt`.
-- First visit: the worker installs and precaches but does not control the first page. The next open (online or offline) is
-  served from the precache.
+- First visit: the worker installs and precaches, then claims the first page (`clientsClaim: true`), without reloading it.
+  The next open (online or offline) is served from the precache.
+
+## Amendment (2026-12-18, after T-1-07): "Update" on a page the service worker does not control
+**Problem** (T-1-07 dev report). A page that no worker controls never gets `controllerchange`/`controlling`, so "Update"
+activates the new worker but nothing reloads, and both buttons stay disabled until the app is reopened. This happens on
+the very first page of a device: with `clientsClaim: false`, that page loaded from the network and is never claimed. It
+also happens after a hard reload (Ctrl+Shift+R bypasses the worker for that page). US-1.4.3 fails in those cases.
+
+**Decision.**
+1. **`clientsClaim: true`** in the generated worker. When the first worker activates, it takes control of the open
+   first page **without reloading it**. The page already runs the same build that worker precached. A later update then
+   follows the normal path: waiting → "Update" → skip-waiting → `controlling` (isUpdate) → one reload. The
+   vite-plugin-pwa reload listener is attached only after a prompt, so the first claim cannot reload anything.
+   `skipWaiting` stays `false`.
+2. **Fallback for a page that was not controlled when it loaded** (the first page of a device, or a hard reload): inside
+   the "Update" handler only, if `navigator.serviceWorker.controller` was `null` **when the page loaded** (a value read
+   once, at load), the app sends the skip-waiting message as usual. It does not test the controller at the moment of the
+   tap: workbox-window decides at registration whether a later controller change counts as an update. On a page that was
+   uncontrolled at load, the plugin therefore never reloads, even after `clientsClaim` has made the page controlled.
+   A tap-time check would then skip the fallback too (confirmed by the T-1-07 addendum tests). Using the load-time value
+   gives exactly one reload in every case: the plugin's for pages controlled at load, the fallback's for the others. It then waits until the formerly waiting worker reaches `activated` (at once if
+   there is no waiting worker any more) and calls `window.location.reload()` once. This is a direct result of the
+   user's tap, so the rule "the app never reloads on its own" (US-1.4.5) still holds. `location.reload` appears in
+   `src/` exactly once, in `src/app/update/`, and only on the "Update" path (helper `firstPageUpdate.ts`).
+
+**Alternatives.** Accepting the gap as a documented limitation was rejected: it breaks US-1.4.3 on the first day of
+each device, which is exactly the demo scenario. Using the fallback alone (without `clientsClaim`) was also rejected:
+the first page would stay uncontrolled for its whole life, and the standard path is the better-tested one.
+
+**Consequences.** No requirement changes. US-1.4.3 now also holds on the first page and after a hard reload. One edge
+case remains: a deployment can land between the first page's HTML load and the worker install. The worker then belongs
+to the new build while the page shows the old label, and no banner appears. The next app open runs the new version,
+which US-1.4.4 allows. Implemented by the T-1-07 addendum.
+
+**Expected behaviour, confirmed in T-1-07: a hard reload with a single app window.** Suppose the user hard-reloads the
+only window of the app (Ctrl+Shift+R, PC only, and the app is not in the middle of an update). The old worker then has
+no controlled client left. When a newer version is deployed, it installs and **activates at once**, with no waiting phase,
+so no "Update available" banner appears. The page keeps showing the old label, and the next app open runs the new version.
+The app never changes version on its own (US-1.4.5), and the next open has the new version (as in US-1.4.4). In this one
+case, the US-1.4.2 banner does not appear, because the browser skips the waiting phase. This is a deliberate developer
+action, not a normal user path, so it is accepted and not fixed. It is reported to the PO. The e2e test for the
+hard-reload fallback therefore keeps a **second app window open**, so that the new version has to wait. It also sends
+CDP `Network.enable` before `Network.setBypassServiceWorker`, because the bypass has no effect without it.

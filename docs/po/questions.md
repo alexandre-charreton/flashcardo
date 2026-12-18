@@ -170,6 +170,13 @@ Question: Once the chain works, every version pushed to the main branch is check
 Why it matters: It decides how often you see "Update available" and whether you can try finished pieces before a phase demo.
 Options: 1) After each ticket the PO accepts, Claude commits and pushes right away (Recommended) 2) Only at the end of each phase, just before the demo 3) Only when I push myself
 
+## Phase 1, review of T-1-07 (2026-12-18)
+
+### Q-24 [open] No "Update available" banner after a forced reload
+Question: Normally, when a new version is published while the app is open, an "Update available" banner appears within a minute and the new version only starts when you tap "Update" or reopen the app. In two rare cases on the PC, the banner does not appear: (a) you force-reload the app's only window with Ctrl+Shift+R, or (b) a new version is published during the few seconds of the very first time you open the app on a device. In both cases nothing breaks: the app keeps running the version you see, never reloads on its own, and the next time you open it, it runs the new version. Is that acceptable?
+Why it matters: Fixing it would make updating less safe (the app could switch version in the middle of a session) for a case a learner almost never hits. Accepting it adds one "out of scope" line to the update requirements.
+Options: 1) Yes, accept it: in those two cases the new version simply starts at the next open (Recommended) 2) No, the banner must also appear in those cases, even if it costs more work
+
 ### Traceability, Phase 1 (for agents; not shown to the user)
 | Source | Handled by |
 | --- | --- |

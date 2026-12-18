@@ -146,7 +146,7 @@ change; both discovery reports must regenerate byte-identical).
   to PNG by `npm run icons` (Playwright Chromium screenshot), PNGs committed in `public/icons/`. The maskable variant keeps all
   shapes inside the central 80 % safe zone.
 - Workbox: precache `**/*.{html,js,css,svg,png,webmanifest}`, `navigateFallback: 'index.html'`, `cleanupOutdatedCaches: true`,
-  `skipWaiting: false`, `clientsClaim: false` (prompt mode). After the first online visit the app opens offline from the
+  `skipWaiting: false`, `clientsClaim: true` (the first page is claimed without a reload; ADR-005 amendment). After the first online visit the app opens offline from the
   precache (first visit installs and activates the worker; the next navigation is controlled).
 
 ### 4.5 Update flow (ADR-005)
