@@ -37,6 +37,10 @@ the server serves** and **whether the network is up**, while a real Chromium run
   A separate origin per test means a separate service worker, so tests never share state and can run in parallel.
 - A fixture `consoleErrors` (auto) collects `console` errors and uncaught page errors from every page of the context and
   **fails the test at teardown** if any occurred. This proves US-1.1.4 on every test, not only on one.
+- Tests that need another browser context use the `newContext` fixture. It applies the project's device settings and
+  attaches the same console-error listeners. ESLint forbids `browser.newContext` / `launchPersistentContext` in spec
+  files (follow-up C of `docs/reviews/R-T-1-04.md`, implemented in T-1-06). `tests/e2e/harness.spec.ts` self-tests the
+  guard with `test.fail()`.
 - Foreground return is simulated by redefining `document.visibilityState` to `hidden`, then to `visible`, and dispatching
   `visibilitychange`. The hourly check is proven by a unit test with fake timers, not in the browser.
 - Spike evidence (2026-12-18): with this harness, the banner appeared about 2.5 s after reopening the app on a new deployment;
@@ -57,6 +61,17 @@ the server serves** and **whether the network is up**, while a real Chromium run
   text or pictures (R24, US-1.6.3, US-1.6.5). The PO checks every committed screenshot in the ticket review.
 - `page.waitForTimeout` is allowed only to show that something does **not** happen (no reload, no banner), at most 3 s,
   with a comment.
+
+### Known local issues (Windows dev PC)
+- **Vitest "failed to find the current suite", no tests run** (seen twice, in T-1-02 and T-1-04). The suspected cause is
+  that the working directory is spelled `f:\` in one run and `F:\` in another, so Vitest loads its runner twice.
+  Decision (T-1-06 step 7): `npm run test:unit` starts Vitest through `tools/run-vitest.ts`, which sets one canonical
+  spelling of the working directory (real path, upper-case drive letter). This is harmless on CI. The developer measures
+  before and after (20 runs per spelling). A red gate that passes on a re-run never lets a broken build through, but more
+  than 1 failure in 20 runs is a blocker.
+- **Config-file imports carry explicit `.ts` extensions** (`allowImportingTsExtensions` in `tsconfig.node.json`, which
+  is `noEmit`). This keeps the gate output free of Vite's extensionless-import warning, so new warnings stay visible
+  (follow-up B, T-1-06 step 8).
 
 ### Naming and traceability
 - Every test title starts with the ids it proves, comma-separated, then `: ` (examples: `'US-1.1.2: the window title reads
