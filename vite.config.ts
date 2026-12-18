@@ -51,11 +51,15 @@ export default defineConfig({
       registerType: 'prompt',
       injectRegister: false,
       manifest: APP_MANIFEST,
+      // The icons are precached through globPatterns; the plugin default would list them a second time (ADR-005).
+      includeManifestIcons: false,
       includeAssets: [],
       devOptions: { enabled: false },
       workbox: {
         // version.json is deliberately not precached (ADR-005).
         globPatterns: ['**/*.{html,js,css,svg,png,webmanifest}'],
+        // The plugin adds manifest.webmanifest to the precache itself; the glob would list it a second time.
+        globIgnores: ['manifest.webmanifest'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         skipWaiting: false,

@@ -1,0 +1,109 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { citedIds, parsePhaseCriteria } from './criteria';
+
+const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
+const requirements = readFileSync(join(repoRoot, 'docs/requirements.md'), 'utf8');
+
+/** Every *.ts / *.tsx file under tests/, except tests/fixtures/. */
+function testSources(dir = join(repoRoot, 'tests')): string[] {
+  const sources: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (relative(join(repoRoot, 'tests'), path).replace(/\\/g, '/') !== 'fixtures')
+        sources.push(...testSources(path));
+    } else if (/\.tsx?$/.test(entry.name)) {
+      sources.push(readFileSync(path, 'utf8'));
+    }
+  }
+  return sources;
+}
+
+const autoIds = (phase: number) =>
+  parsePhaseCriteria(requirements, phase)
+    .filter((criterion) => criterion.kinds.includes('auto'))
+    .map((criterion) => criterion.id);
+
+describe('criteria coverage', () => {
+  it('US-1.7.5: every (auto) criterion of Phase 1 is cited by at least one test title', () => {
+    const cited = citedIds(testSources());
+    const uncited = autoIds(1).filter((id) => !cited.has(id));
+    expect(uncited, `(auto) criteria with no test title citing them: ${uncited.join(', ')}`).toEqual([]);
+  });
+
+  it('US-1.7.5: the Phase 1 stories have the expected (auto) criteria', () => {
+    expect(autoIds(1)).toEqual([
+      'US-1.1.1',
+      'US-1.1.2',
+      'US-1.1.3',
+      'US-1.1.4',
+      'US-1.1.5',
+      'US-1.2.4',
+      'US-1.2.5',
+      'US-1.3.1',
+      'US-1.3.2',
+      'US-1.4.2',
+      'US-1.4.3',
+      'US-1.4.4',
+      'US-1.4.5',
+      'US-1.4.6',
+      'US-1.4.7',
+      'US-1.5.1',
+      'US-1.5.2',
+      'US-1.6.1',
+      'US-1.6.2',
+      'US-1.6.3',
+      'US-1.6.5',
+      'US-1.7.1',
+      'US-1.7.3',
+    ]);
+  });
+
+  it('US-1.7.5: the parser reads criteria markers and cited ids', () => {
+    const markdown = [
+      '## 3. Phase 2 — Other',
+      '**US-2.1 Not this phase.**',
+      '1. (auto) ignored',
+      '## 4. Phase 7 — Synthetic',
+      'Intro text.',
+      '1. A numbered line before any story is ignored.',
+      '**US-7.1 First story.** As a tester…',
+      '1. (auto) Given a thing, then it works.',
+      '   continued line',
+      '2. (auto, demo) Given both kinds.',
+      '3. (demo) Given a demo only.',
+      '4. Given no marker.',
+      '**US-7.2 Second story.**',
+      '1. (auto) Another one.',
+      '## 5. Next section',
+      '**US-7.3 Outside the section.**',
+      '1. (auto) ignored',
+    ].join('\n');
+    expect(parsePhaseCriteria(markdown, 7)).toEqual([
+      { id: 'US-7.1.1', kinds: ['auto'] },
+      { id: 'US-7.1.2', kinds: ['auto', 'demo'] },
+      { id: 'US-7.1.3', kinds: ['demo'] },
+      { id: 'US-7.1.4', kinds: [] },
+      { id: 'US-7.2.1', kinds: ['auto'] },
+    ]);
+    expect(parsePhaseCriteria(markdown, 9)).toEqual([]);
+    expect(parsePhaseCriteria('## 4. Phase 7\r\n**US-7.1 S.**\r\n1. (auto) x\r\n', 7)).toEqual([
+      { id: 'US-7.1.1', kinds: ['auto'] },
+    ]);
+
+    const sources = [
+      "it('US-9.1.1: a single id', () => {});",
+      'test("US-9.1.2, R24, D4: several ids", async () => {});',
+      'it(`US-9.1.3: a template title`, () => {});',
+      "it(\n  'US-9.1.4: a title on the next line',\n  () => {},\n);",
+      "it('no id here', () => {});",
+      "split('US-9.9.9: not a test call');",
+      "it('US-9.1.5 without a colon', () => {});",
+      "describe('US-9.9.8: describe titles do not count', () => {});",
+    ];
+    expect([...citedIds(sources)].sort()).toEqual(['D4', 'R24', 'US-9.1.1', 'US-9.1.2', 'US-9.1.3', 'US-9.1.4']);
+  });
+});
