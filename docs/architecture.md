@@ -1,9 +1,9 @@
 # Flashcardo — Architecture
 
-Version: Phase 2 design (2026-12-19; Phase 1 design 2026-12-18). Owner: architect. Baseline: `PLAN.md` §2. Requirements: `docs/requirements.md` v1.0.
+Version: Phase 2 design (2026-12-19, updated the same day for the GSR-source decisions; Phase 1 design 2026-12-18). Owner: architect. Baseline: `PLAN.md` §2. Requirements: `docs/requirements.md` v1.0.
 Decisions are recorded as ADRs in `docs/adr/`. This file describes the system as it is designed **now**: Phase 1 in detail,
 later phases as a sketch that each phase's design will refine (with new ADRs where a choice is significant). Phase 2
-(content pipeline) is detailed in §10. Blocking questions for the PO are in §11, at the end.
+(content pipeline) is detailed in §10. Questions for the PO are in §11, at the end (all decided).
 
 ## 1. System overview
 
@@ -245,7 +245,7 @@ interface Item {                       // from the content pack, read-only
   lesson: number | null;               // kana: null (R25)
   order: number;                       // Genki order within the category
   jp: string; reading?: string; romaji?: string;
-  meanings: string[];                  // English only (D5)
+  meanings: string[];                  // words: English (deck); kanji: as the GSR fork gives them, English or French (D5 relaxed)
   readingsOn?: string[]; readingsKun?: string[];   // kanji, hiragana (R27)
   kanjiParts?: string[];               // kanji of the written form, for R36/R37
   // grammar (R30, R52): instruction, cues[{prompt, options[4], correctIndex}], pointName, explanationRef
@@ -289,8 +289,8 @@ file picker, stored in IndexedDB, uploaded to Drive appdata (Phase 5).
 | 3 Engine | `src/domain`: scoring, pools, spacing, weighted selection, timer formula, formats, distractors (R33, R50), normalization (R40); ≥ 95 % coverage; property tests with seeded Rng. |
 | 4 Core UI | Home tiles, Learn/Revise/Quiz, TimerBar (`requestAnimationFrame`, injected clock), Settings, dark mode (`prefers-color-scheme` + `data-theme`). |
 | 5 Sync | Drive adapter behind `SyncPort`, FakeAdapter for tests, sync status UI. |
-| 6 Reading | GSR extractor from the **fork** (the English clone has no exercise pages, ADR-007), pack schema v2 (`readings`, `assets` for pictures), unlock rule R39, typed answers R40/R41, self-marking. |
-| 7 Grammar & polish | Grammar items R30/R52 (pack schema v3; English source: see §11 Q-A), stats, JSON backup, performance, accessibility. |
+| 6 Reading | GSR extractor from the **fork** (the English clone has no exercise pages, ADR-007); reading pages (R38) taken from the fork as is, English or French (D5 relaxed, decisions.md 2026-12-19); pack schema v2 (`readings`, `assets` for pictures), unlock rule R39, typed answers R40/R41, self-marking. |
+| 7 Grammar & polish | Grammar items R30/R52 (pack schema v3). Instructions, page titles and grammar-index explanations come from the **fork** as is, English or French, no language check (R30.2, R52.4; §11 Q-A); the grammar point name drops a leading "Lesson n" / "Leçon n" (R52.4.1); a page without instruction is shown without one and named in the build report (R30.2). Stats, JSON backup, performance, accessibility. |
 
 ## 9. Design review notes for the PO (Phase 1)
 
@@ -384,7 +384,7 @@ export interface KanjiItem {
   readonly kanji: string;                                   // one character
   readonly on: readonly string[];                           // hiragana (R27)
   readonly kun: readonly string[];                          // hiragana stems (R27)
-  readonly meanings: readonly string[];                     // 1..3, English (R26, ADR-007)
+  readonly meanings: readonly string[];                     // 1..3, GSR fork as is (English or French), KANJIDIC2 fallback (R26, ADR-007)
 }
 export interface WrittenSegment {                           // ADR-010
   readonly text: string;
@@ -405,7 +405,7 @@ export interface LessonItem {
   readonly source: 'deck' | 'ue' | 'rw';
   readonly written: string;                                 // kanji spelling if any, else kana (R36); decorations kept (R34)
   readonly reading: string;                                 // kana reading, decorations kept, hints removed
-  readonly meanings: readonly string[];                     // ≥ 1, English (R28)
+  readonly meanings: readonly string[];                     // ≥ 1, English (deck / jisho.js, R28)
   readonly hints: readonly string[];                        // R34, e.g. '+ negative'
   readonly transitivity?: 'tr' | 'intr';                    // R35
   readonly pos?: string;                                    // normalised deck Part, e.g. 'u-verb'
@@ -450,7 +450,7 @@ rōmaji). It adds about 313 kana characters to the published app, within the 1,5
 tools/build-content-pack.ts (CLI: args, file I/O, exit codes)
   └─ tools/lib/pack/build.ts  buildContentPack(paths) → { pack, report }
        ├─ readApkg (tools/lib/apkg-reader.ts) → deckNotesOf → parseDeckNote ×1240 → orderDeckWords      (deck.ts)
-       ├─ listLessonPages (tools/lib/gsr.ts) → kanjiCurriculum                                          (kanji.ts)
+       ├─ listLessonPages (tools/lib/gsr.ts) → kanjiCurriculum (readings + meanings pages)               (kanji.ts)
        ├─ gunzip + parseKanjidic → kanjiItems(curriculum, kanjidic, overrides)                          (kanjidic.ts, kanji.ts)
        ├─ readJisho (tools/lib/gsr.ts) → extraWords(entries, deck keys)                                 (extra.ts)
        ├─ segmentWrittenForm / kanjiOfWritten (src/domain/writtenForm.ts) per Lessons word              (assemble.ts)
@@ -461,6 +461,9 @@ tools/build-content-pack.ts (CLI: args, file I/O, exit codes)
   an `--out` outside `content-src/`, so a pack can never land in a tracked folder.
 - `content-src/gsr-en/` is **not** read: its exercise pages are removed, and its `jisho.js` is identical to the fork's.
   ADR-007 has the facts and the kanji-meaning decision.
+- Kanji meanings (ADR-007, R26): override → the fork's meanings page of the lesson (the `meanings: true` kanji page whose
+  key set equals the readings page's; exactly one per lesson) split on `;`, at most 3, text as is (French L3–L12, English
+  L13–L23) → KANJIDIC2 English meanings (fallback, expected 0 on the real sources) → build error. No built-in fallback.
 - Deck parsing, ordering, the expression heuristic, hint extraction, transitivity, dedup and ids follow ADR-006 exactly.
   Example sentences: `parseRubyHtml(html) → RubySegment[]` (`<ruby>base<rt>r</rt></ruby>`, `<font …>` = mark, other tags
   dropped, entities decoded, adjacent plain segments with the same mark merged).
@@ -470,7 +473,7 @@ tools/build-content-pack.ts (CLI: args, file I/O, exit codes)
 
 ### 10.4 Build report (`content-src/build/build-report.md` and `pack.counts`)
 Counts only. Warnings may name an item id (never a gloss). Keys: `kanji`, `kanjiWithoutReadings`,
-`kanjiMeaningsFromKanjidic`, `kanjiMeaningsFromOverride`, `kanjiMeaningsFromFallback`, `lessonItems`, `deckWords`,
+`kanjiMeaningsFromOverride`, `kanjiMeaningsFromFork`, `kanjiMeaningsFromKanjidic`, `lessonItems`, `deckWords`,
 `deckVocab`, `deckExpressions`, `usefulExpressions`, `readingWords`, `extraSkippedAsDeckWord`, `extraMergedDuplicates`,
 `wordsWithKanji`, `wordsWithOnlyGenkiKanji` (R37.2 upper bound), `deckWordsWithKanji`, `deckWordsWithOnlyGenkiKanji`,
 `furiganaPerKanji`, `furiganaPerRun`, `furiganaWholeWord`, `deckWordsWithExample`, `transitivityTr`,
@@ -519,9 +522,9 @@ display rule (pure, `src/domain/writtenForm.ts`): `furiganaVisible(segment, isLe
 
 ### 10.7 Tests and fixtures
 - Generators in `tests/support/` write **synthetic** sources into a temp dir at test time: `makeApkg` (anki2, anki21 +
-  dummy anki2, anki21b zstd + dummy), `writeGsrTree` (kanji pages + `jisho.js`), `makeKanjidicXml` (gzip),
-  `makeSyntheticPack`. Words are invented or common dictionary words (山 やま "mountain") with invented glosses. Nothing is
-  copied from the deck or GSR. No generated file is committed, so `tests/fixtures/MANIFEST.json` stays unchanged.
+  dummy anki2, anki21b zstd + dummy), `writeGsrTree` (kanji readings and meanings pages + `jisho.js`), `makeKanjidicXml` (gzip),
+  `makeSyntheticPack`. Words are invented or common dictionary words (山 やま "mountain") with invented glosses (English-
+  and French-like for kanji meanings). Nothing is copied from the deck or GSR. No generated file is committed, so `tests/fixtures/MANIFEST.json` stays unchanged.
 - Test titles cite R-numbers (`'R28: …'`). T-2-13 adds a traceability test: every Phase 2 rule (R24–R29, R31, R32,
   R34–R37, R49) is cited by at least one test title.
 - Coverage thresholds (vite.config): `src/domain/**` 95 % (unchanged), plus 90 % for `src/content/**`, `src/data/**`
@@ -536,7 +539,7 @@ display rule (pure, `src/domain/writtenForm.ts`): `furiganaVisible(segment, isLe
 | T-2-02 | Built-in kana table (228 items) | T-2-01 |
 | T-2-03 | Synthetic .apkg generator and reader tests for anki2 / anki21 / anki21b | T-2-01 |
 | T-2-04 | Deck notes → Lessons words (clean, hints, transitivity, expression, order, example) | T-2-03 |
-| T-2-05 | Kanji curriculum + KANJIDIC2 (download tool, parser, meanings) → Kanjis items | T-2-01 |
+| T-2-05 | Kanji curriculum and meanings (GSR fork) + KANJIDIC2 (download tool, parser, fallback) → Kanjis items | T-2-01 |
 | T-2-06 | Extra Lessons words from jisho.js (Useful Expressions, reading passages, dedup) | T-2-04, T-2-05 |
 | T-2-07 | Written-form furigana segmentation (pure domain) | T-2-01 |
 | T-2-08 | Pack assembly and `build-content-pack` CLI with build report | T-2-05, T-2-06, T-2-07 |
@@ -546,32 +549,39 @@ display rule (pure, `src/domain/writtenForm.ts`): `furiganaVisible(segment, isLe
 | T-2-12 | Item browser and item detail | T-2-10 |
 | T-2-13 | Phase 2 closure: e2e content flow, traceability, README credits, real-pack run | T-2-08, T-2-11, T-2-12 |
 
-## 11. Blocking questions for the PO
+## 11. Questions for the PO (all decided)
 
 Process (fast track, 2026-12-19): only blocking points go to the PO. Choices I could make myself are in ADR-006 … ADR-010.
 
-**Q-A (blocks Phase 7, not Phase 2). Source of the English grammar text (R30.2, R52.4).** R30.2 says the English
-instruction and every English text of a grammar page come "from the original English GSR (the same files as the fork)".
-R52.4 says the same for the grammar explanations. The English clone (`content-src/gsr-en/`, current HEAD) has **removed
-every exercise page and its grammar index** at the publisher's request ("This page has been removed at the request of The
-Japan Times"). The fork still has them: 205 of the 218 grammar instructions are English upstream text, and its grammar
-index is English (198 sections, about 2 French markers against 8,392 English). Options:
-(a) take the instructions and explanations from the fork, keep only text that passes an English-language check, and name
-the pages that fail in the build report (they show the cue without instruction, as R30.2 already allows);
-(b) treat them as unavailable: grammar items have no instruction and no explanation;
-(c) something else.
-Architect's recommendation: (a). It is the same text the requirement points to, and D5 (no French) stays enforced by the
-check. The same takedown also hits R38 (reading pages, Phase 6). The fork has all 30 readings, and the Phase 6 design will
-take them from the fork unless the PO decides otherwise.
+**Q-A — decided 2026-12-19 (user: "GSR source after the English GSR takedown"; PO: "PO decisions (fast track, Phase 2
+blocking points)", `docs/po/decisions.md`). Source of the grammar text (R30.2, R52.4).** The English clone
+(`content-src/gsr-en/`, current HEAD) has removed every exercise page and its grammar index at the publisher's request.
+Decision: grammar instructions, page titles and grammar-index explanations come from the **French fork** as is, English
+or French, with **no language check** and no translation (D5 relaxed for GSR content; the app's own interface stays in
+English). The grammar point's name drops a leading "Lesson n" or "Leçon n" (R52.4.1). A page with no instruction shows the
+cue without one and is named in the build report (R30.2). Reading pages (R38, Phase 6) also come from the fork. The
+architect's earlier options (a) English-language filter and (b) no grammar text are superseded. Applied in §8 (Phase 6/7
+rows); the Phase 6 and Phase 7 designs detail it.
 
 **Non-blocking notes (decided in the design, for the PO's final review):**
 - N-1. R29 estimates "about 870" reading-passage entries and "about 2,330" words and expressions. The GSR dictionary has
   445 entries labelled `読L<n>-I/II/III` (338 left after the dedup against the deck) and 305 Useful Expressions entries
   (about 231 left; R29 says 222). The design implements the rule as written, so Lessons will hold about **1,810 words and
   expressions** (+ 218 grammar items in Phase 7). R29 itself says the build report gives the exact totals.
-- N-2. R26: the English GSR kanji pages are gone, so all 317 meanings come from KANJIDIC2 (R26's own fallback), with a
-  private override file for corrections (ADR-007).
+  **PO 2026-12-19: accepted, no change.** Only `読L<n>-I/II/III` are reading-passage words; `ワークブック読L<n>` (Workbook,
+  54 labels) and `読L<n>-漢字表` (kanji table, Q-1) are excluded (ADR-006, T-2-06 has a test for each).
+- N-2. ~~R26: all 317 meanings come from KANJIDIC2.~~ **Superseded 2026-12-19**: kanji meanings come from the fork's
+  meanings pages as is (French L3–L12, English L13–L23); KANJIDIC2 is only the fallback for a kanji with no meaning there
+  (expected 0), and the private override file still wins (ADR-007, revised).
 - N-3. The kanji `々` (L12) has no Genki reading in the source. It is a Kanjis item without readings and never gets the
-  kanji → reading format (ADR-007).
+  kanji → reading format (ADR-007). Its meaning comes from the fork like every other kanji (no built-in fallback).
 - N-4. R29 "in source order" for Useful Expressions and reading-passage words means the order of the GSR dictionary
   file, which is the only source of these entries (ADR-006).
+
+**Applied 2026-12-19** (GSR-source decisions: decisions.md "GSR source after the English GSR takedown" and "PO decisions
+(fast track, Phase 2 blocking points)"; requirements change log D5, R26, R30.2, R52.2, R52.4, §15): ADR-007 revised
+(fork meanings, KANJIDIC2 fallback, no built-in `々` meaning); ADR-006 (gsr-en not read, Workbook labels excluded,
+pipeline diagram, `counts` at the pack's top level as in §10.2 and the T-2-01 code); T-2-05 rewritten (meanings pages by key-set match, facts checked in `content-src/gsr`; top note with
+the two wording touch-ups to T-2-01's code); T-2-06 (R29 label rule + test); T-2-08 (synthetic meanings pages, report
+keys); T-2-12 (test title); T-2-13 (README credits, demo step 5); this file (§5, §8, §10.1, §10.3, §10.4, §10.7, §11).
+T-2-01 was not touched.

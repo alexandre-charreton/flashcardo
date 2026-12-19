@@ -35,6 +35,11 @@ Change log
 - v1.0, Phase 1 T-1-07 review (2026-12-18, `docs/reviews/R-T-1-07.md`) — answer Q-24 integrated: US-1.4 gains an
   "Out of scope" line (no banner after a forced reload of the only window, or for a deployment during a device's first
   seconds; the new version starts at the next open). No criterion id added, removed or retagged. No R-rule changed.
+- v1.0, Phase 2 blocking point (2026-12-19, decisions.md "GSR source after the English GSR takedown") — the original English
+  GSR removed its exercise pages and grammar index; by user decision every GSR text comes from the French fork as is.
+  D5 relaxed for GSR content (UI stays English); sources changed in R26 (kanji meanings: fork, public dictionary only as
+  fallback), R30 / R30.2 (instruction and page text: fork, English or French), R52.2 / R52.4 (no "English" qualifier on
+  kanji meaning source, grammar title, explanation and instruction); §15 lines on French removed. R-numbers unchanged.
 
 ## 1. Vision
 An interactive Japanese learning and spaced-repetition app, similar to Memrise around 2015: you learn a few new
@@ -51,7 +56,10 @@ exercises and the grammar exercises come from GSR (3rd-edition section). See §1
 
 ## 3. Language [decided]
 - D5. The interface and meanings are in **English**. Consequence [settled]: no French text from the GSR fork is ever
-  shown in the app (see R26, R29).
+  shown in the app (see R26, R29). **Relaxed 2026-12-19** [decided, user, "GSR source after the English GSR takedown"]:
+  the app's own interface stays in English, but text that comes from the GSR French fork (kanji meanings, grammar
+  instructions, titles and explanations, reading pages) is shown **as the fork gives it, English or French**, with no
+  language check and no translation. The user accepts English and French mixed in the app.
 
 ## 4. Main screen
 - R1. Four categories: **Kanas**, **Kanjis**, **Lessons**, **Reading**.
@@ -147,9 +155,10 @@ Facts, not rules. Sources: `docs/discovery/apkg-report.md`, `docs/discovery/gsr-
   Formats: kana → rōmaji and rōmaji → kana. Order: hiragana (basic, voiced, combined, each in gojūon chart order), then
   katakana in the same order, then the extended katakana in the order listed above. Kanas items have no lesson.
 - R26. **Kanjis** [decided Q-2]. The items are the **317 kanji of Genki's kanji curriculum (L3–L23)**, each with its Genki lesson,
-  its Genki order, and the on/kun readings Genki teaches. Meanings are in **English only**: taken from the original English
-  GSR kanji pages; a kanji without an English meaning there gets its meaning from a public English kanji dictionary. No French
-  meaning is ever shown. Kanji spellings in the deck do not create kanji items.
+  its Genki order, and the on/kun readings Genki teaches. Meanings [decided 2026-12-19, supersedes Q-2's source]: taken **as is
+  from the GSR French fork's kanji meaning pages** (French for L3–L12, English for L13–L23, F5); a kanji with no meaning
+  there gets its meaning from a public English kanji dictionary. French meanings are allowed (D5 relaxed).
+  Kanji spellings in the deck do not create kanji items.
 - R27. **Kanji question formats** [decided Q-13]. One item per kanji with one shared score. Formats: kanji → meaning,
   meaning → kanji, kanji → reading. In kanji → reading, the prompt is the kanji and the correct option is **one** of the
   readings Genki teaches for it (on'yomi or kun'yomi), chosen at random. **Every reading is written in hiragana**, on'yomi
@@ -167,18 +176,18 @@ Facts, not rules. Sources: `docs/discovery/apkg-report.md`, `docs/discovery/gsr-
   included**. Lessons size: about **2,330 word and expression items + 218 grammar items (R30), about 2,550 items**. The exact
   totals are listed by the content-pack build report, and the Lessons tile total (R2) equals the number of Lessons items in
   the imported pack.
-- R30. **Grammar** [decided Q-3, Q-18]. Each GSR grammar exercise page with a multiple-choice variant is **one
+- R30. **Grammar** [decided Q-3, Q-18; source 2026-12-19]. Each GSR grammar exercise page with a multiple-choice variant is **one
   Lessons item** of subtype "grammar" (218 items; a page without a multiple-choice variant is left out and named in the build
   report). It belongs to the page's lesson and comes after all words of that lesson, in GSR page order. It has one score,
-  scored like every other item (R13–R16). Its only question format: the page's English instruction, then **one of the page's
+  scored like every other item (R13–R16). Its only question format: the page's instruction, then **one of the page's
   cues** chosen at random (not the same cue as the previous question on this item when the page has more than one), with
   that cue's **4 hand-written options** (one correct). These options replace the generated wrong options of R50.
   1. **Time allowed** [decided Q-18]: **double the normal time** of R47 for the same score, i.e. 2 × (T0 − (T0 − T10) × s / 10)
      seconds. With the default T0 = 12 s and T10 = 4 s: **24 s at score 0, 16 s at score 5, 8 s at score 10**. Changing T0 or
      T10 in Settings changes grammar times the same way. The timer bar and countdown of R22 apply unchanged.
-  2. **English only** [settled, D5, Q-2]: the instruction and every other English text of a grammar page come from the
-     original English GSR (the same files as the fork). A page with no English instruction there shows the cue without
-     instruction and is named in the build report.
+  2. **Source** [decided 2026-12-19, supersedes "English only"]: the instruction and every other text of a grammar page come
+     from the **GSR French fork** as is, English or French (D5 relaxed); no language check, no translation. A page with no
+     instruction there shows the cue without instruction and is named in the build report.
   3. Learn card: R52. Built in Phase 7.
 - R31. **Expressions** [settled]. Set phrases are Lessons items of subtype "expression". All Useful Expressions entries (R29) are
   expressions; deck words are classified automatically, and the user does not review the classification. The subtype only
@@ -285,17 +294,17 @@ Facts, not rules. Sources: `docs/discovery/apkg-report.md`, `docs/discovery/gsr-
   are set by R42.
 - R52. **Learn card content** [settled; grammar decided Q-19]. A Learn card shows:
   1. Kana: the kana (large) and its rōmaji (R25).
-  2. Kanji: the kanji (large), its English meaning (R26), and the readings Genki teaches in hiragana, listed under "On" and
-     "Kun" labels, and its lesson.
+  2. Kanji: the kanji (large), its meaning (R26, English or French), and the readings Genki teaches in
+     hiragana, listed under "On" and "Kun" labels, and its lesson.
   3. Word or expression: the written form (R36), the kana reading, the English meaning(s) with hints (R34) and "(intr.)" /
      "(tr.)" (R35), the "expression" label when it applies (R31), the lesson, and the example sentence (R49).
   4. Grammar [decided Q-19], in this order:
      1. the **grammar point's name**: the label of the page's link to GSR's grammar index, or, for a page without a link,
-        the page's English title without its "Lesson n" prefix [settled];
-     2. **GSR's English explanation** of that grammar point (the linked grammar-index section, from the private content
-        pack, R24) when the page links one; with several links, the first one [settled]; a page without a link shows no
-        explanation;
-     3. the page's English instruction (R30.2) [settled: it gives the examples their context];
+        the page's title without its "Lesson n" prefix [settled];
+     2. **GSR's explanation** of that grammar point (the linked grammar-index section of the GSR French fork, as is,
+        English or French [decided 2026-12-19], from the private content pack, R24) when the page links one; with several
+        links, the first one [settled]; a page without a link shows no explanation;
+     3. the page's instruction (R30.2) [settled: it gives the examples their context];
      4. **2 worked examples**: the page's first 2 cues in source order, each shown as "cue → correct sentence" (1 example
         when the page has only 1 cue);
      5. the lesson.
@@ -309,9 +318,9 @@ Facts, not rules. Sources: `docs/discovery/apkg-report.md`, `docs/discovery/gsr-
 - A furigana on/off toggle (furigana follows R36 only). [decided Q-4]
 - "Written form → reading" questions for words with an unlearned or never-taught kanji, with or without furigana. [decided Q-17]
 - Untimed grammar questions, or a grammar timer independent of T0/T10. [decided Q-18]
-- Grammar explanations other than GSR's grammar index; grammar text in French. [decided Q-19, D5]
+- Grammar explanations other than GSR's grammar index (the fork's, R52.4). [decided Q-19]
 - Several users or learner profiles in one app. [settled]
-- Kanji meanings or any other text in French (D5).
+- Translating GSR text, or checking its language (D5 relaxed 2026-12-19).
 - Editing items or content inside the app; any textbook other than Genki 3rd edition. [settled]
 
 ## 16. Phase 0 user story

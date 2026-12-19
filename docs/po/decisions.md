@@ -59,3 +59,29 @@ From now on (supersedes the per-ticket/per-phase gates of CLAUDE.md and PLAN §4
 - After Phase 7: PO reviews everything phase by phase against the requirements, with a few rounds of corrections (developer fixes, pushed).
 - The Phase 1 demo gate and the v0.1.1 demo-release procedure are folded into the final review/demo. Phase 1's 8 tickets were all PO-accepted before this change.
 - Things only the user can provide are still asked when needed (e.g. the Google OAuth client ID for Phase 5).
+
+## 2026-12-19 — GSR source after the English GSR takedown (user instruction)
+Context: the original English GSR removed its exercise pages and grammar index (publisher request); only jisho.js remains.
+- The user decided: **use the French fork** (https://brice.github.io/genki-study-resources-fr/lessons-3rd/, cloned at
+  `content-src/gsr/`) as the source for everything GSR provides: kanji meanings (R26), grammar instructions and
+  explanations (R30.2, R52.4), reading pages (Phase 6), and any other GSR text.
+- **Mixed English and French in the app is acceptable** to the user. This relaxes D5 ("interface and meanings in English")
+  for content that comes from GSR: French text from the fork is used as is; no English-language check, no translation.
+  The app's own interface stays in English. KANJIDIC2 is only a fallback where the fork has no meaning at all.
+- This supersedes Q-2's "original English GSR" source and the "no French text anywhere" rule.
+
+## 2026-12-19 — PO decisions (fast track, Phase 2 blocking points)
+Decided by the PO within its authority, from the user's decisions above. Not asked to the user.
+- **Q-A (architecture §11, grammar text R30.2 / R52.4)**: settled by the user's decision "GSR source after the English GSR
+  takedown": grammar instructions, page titles and grammar-index explanations come from the French fork as is (English or
+  French), no language check. A page title prefix "Lesson n" or "Leçon n" is removed for the grammar point's name (R52.4.1).
+  Reading pages (R38, Phase 6) also come from the fork.
+- **Kanji meanings (R26)**: fork meanings as is for all 317 kanji (L3–L12 French, L13–L23 English: the PO checked the 172
+  L13–L23 meanings, all English, which is the upstream Genki-style wording the user chose in Q-2); KANJIDIC2 only for a
+  kanji with no meaning in the fork; the private override file stays and still wins. ADR-007's "fork meanings never read"
+  is reversed.
+- **N-1 (R29 Lessons count)**: no change. R29's "about 870" / "about 2,330" were discovery estimates; the rule (Useful
+  Expressions + reading-passage words `読L<n>-I/II/III`, deduplicated) is unchanged and fully honours Q-1. The PO checked the
+  dictionary: the other `読` labels are kanji-table words (`読L<n>-漢字表`, excluded by Q-1) and Workbook words
+  (`ワークブック読L<n>`, not reading passages, excluded). About 1,810 words and expressions is accepted; the build report gives
+  the exact totals, which the final review will check against the pack.
