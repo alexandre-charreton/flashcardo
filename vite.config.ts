@@ -84,7 +84,12 @@ export default defineConfig({
         'src/app/update/useUpdatePrompt.ts',
       ],
       reporter: ['text', 'html', 'json-summary'],
-      thresholds: { 'src/domain/**': { statements: 95, branches: 95, functions: 95, lines: 95 } },
+      thresholds: {
+        'src/domain/**': { statements: 95, branches: 95, functions: 95, lines: 95 },
+        'src/content/**': { statements: 90, branches: 90, functions: 90, lines: 90 },
+        'src/data/**': { statements: 90, branches: 90, functions: 90, lines: 90 },
+        'tools/lib/pack/**': { statements: 90, branches: 90, functions: 90, lines: 90 },
+      },
     },
   },
 });
