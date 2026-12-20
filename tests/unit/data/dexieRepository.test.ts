@@ -35,11 +35,13 @@ describe('Dexie content repository', () => {
     expect(await repo.getPackText()).toBe(JSON.stringify(pack));
   });
 
-  it('R24: the database has the version-3 stores and indexes', async () => {
+  it('R24: the database has the version-4 stores and indexes', async () => {
     const db = new FlashcardoDb('flashcardo-schema');
     await db.open();
-    expect(db.verno).toBe(3);
-    expect(db.tables.map((t) => t.name).sort()).toEqual(['events', 'items', 'local', 'meta', 'packFile']);
+    expect(db.verno).toBe(4);
+    expect(db.tables.map((t) => t.name).sort()).toEqual(['events', 'items', 'local', 'meta', 'packFile', 'readings']);
+    expect(db.readings.schema.primKey.keyPath).toBe('id');
+    expect(db.readings.schema.indexes.map((i) => i.name)).toEqual(['order']);
     expect(db.packFile.schema.primKey.keyPath).toBe('key');
     expect(db.events.schema.primKey.keyPath).toBe('id');
     expect(db.events.schema.indexes.map((i) => i.name)).toEqual(['ts']);

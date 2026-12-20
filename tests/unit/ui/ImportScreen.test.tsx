@@ -86,9 +86,9 @@ describe('ImportScreen', () => {
 
   it('R24: a pack with another schema version asks for a rebuild', async () => {
     renderApp({ path: '/import' });
-    chooseFile(JSON.stringify({ ...makeSyntheticPack(), schemaVersion: 2 }));
+    chooseFile(JSON.stringify({ ...makeSyntheticPack(), schemaVersion: 3 }));
     const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toContain('schema version 2');
+    expect(alert.textContent).toContain('schema version 3');
     expect(alert.textContent).toContain('Rebuild it on the PC with "npm run build-content-pack"');
   });
 

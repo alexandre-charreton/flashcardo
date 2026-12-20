@@ -2,7 +2,14 @@
  * Safe parser for a content pack file chosen by the user (docs/architecture.md §10.2, ADR-006; R24).
  * Never throws: every failure becomes a PackError with a plain-English message.
  */
-import { ContentPackSchema, MAX_PACK_BYTES, PACK_FORMAT, PACK_SCHEMA_VERSION, type ContentPack } from './schema';
+import {
+  ContentPackSchema,
+  MAX_PACK_BYTES,
+  PACK_FORMAT,
+  PACK_SCHEMA_VERSION,
+  SUPPORTED_SCHEMA_VERSIONS,
+  type ContentPack,
+} from './schema';
 
 export type PackErrorKind = 'too-large' | 'not-json' | 'not-a-pack' | 'wrong-version' | 'invalid';
 export interface PackError {
@@ -40,7 +47,7 @@ export function parseContentPack(text: string, byteLength: number): ParsePackRes
 
   // A missing or non-numeric version is a damaged pack: the schema check below reports it.
   const version = value.schemaVersion;
-  if (typeof version === 'number' && version !== PACK_SCHEMA_VERSION) {
+  if (typeof version === 'number' && !SUPPORTED_SCHEMA_VERSIONS.includes(version)) {
     return fail(
       'wrong-version',
       `This content pack has schema version ${version}; this app needs version ${PACK_SCHEMA_VERSION}. ` +

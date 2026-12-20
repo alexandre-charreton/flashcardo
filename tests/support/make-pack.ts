@@ -3,7 +3,13 @@
  * dictionary word with an invented gloss. Nothing is copied from the deck, the book or GSR (R24).
  */
 import { createHash } from 'node:crypto';
-import { PACK_FORMAT, PACK_SCHEMA_VERSION, packIdInput, type ContentPack } from '../../src/content/schema';
+import {
+  PACK_FORMAT,
+  PACK_SCHEMA_VERSION,
+  packIdInput,
+  type ContentPack,
+  type ReadingEntry,
+} from '../../src/content/schema';
 
 const sha256 = (s: string): string => createHash('sha256').update(s, 'utf8').digest('hex');
 const extraId = (source: 'ue' | 'rw', written: string, reading: string): string =>
@@ -149,23 +155,78 @@ const LESSONS: ContentPack['lessons'] = [
   },
 ];
 
-/** A valid synthetic pack. `packId` and `counts` follow `kanji`/`lessons` unless they are overridden. */
+/** A 1×1 transparent PNG (a generic test image, not from any source). */
+export const SYNTHETIC_PNG =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
+/** Two invented readings (ADR-018): lesson 1 (kana) and lesson 3 (ruby, vertical text, glossary, a picture). */
+const READINGS: ReadingEntry[] = [
+  {
+    id: 'reading:1-literacy-7',
+    lesson: 1,
+    order: 0,
+    title: 'A synthetic self-introduction',
+    ref: 'page 1, problem I',
+    instructions: ['Read the text and answer the questions.'],
+    body: [
+      { t: 'div', roles: ['passage'], c: ['わたしは もりです。', { t: 'br' }, 'がくせいです。'] },
+      { t: 'div', roles: ['problem'], c: ['1. What is the name? ', { t: 'blank', n: 0 }] },
+      { t: 'div', roles: ['problem'], c: ['2. Pick a, b or c: ', { t: 'blank', n: 1 }] },
+    ],
+    blanks: [
+      { kind: 'auto', accepted: ['もり', 'モリ'] },
+      { kind: 'auto', accepted: ['b'] },
+    ],
+    images: {},
+  },
+  {
+    id: 'reading:3-literacy-10',
+    lesson: 3,
+    order: 1,
+    title: 'A synthetic walk by the river',
+    ref: 'page 3, problem II',
+    instructions: ['Read the passage.', { t: 'br' }, 'Answer in Japanese.'],
+    body: [
+      { t: 'h', c: ['かわ'] },
+      {
+        t: 'div',
+        roles: ['passage', 'vertical'],
+        c: [{ t: 'ruby', base: '山', rt: 'やま' }, 'のちかくに', { t: 'ruby', base: '川', rt: 'かわ' }, 'があります。'],
+      },
+      { t: 'div', roles: ['glossary'], c: [{ t: 'ruby', base: '近く', rt: 'ちかく' }, '　near'] },
+      { t: 'img', file: 'synthetic.png', alt: 'a synthetic picture' },
+      { t: 'div', roles: ['problem'], c: ['1. How many? ', { t: 'blank', n: 0 }] },
+      { t: 'div', roles: ['problem'], c: ['2. Write a sentence: ', { t: 'blank', n: 1 }] },
+      { t: 'div', roles: ['problem'], c: ['3. Notes: ', { t: 'blank', n: 2 }] },
+    ],
+    blanks: [
+      { kind: 'auto', accepted: ['3', 'みっつ'] },
+      { kind: 'self', accepted: ['やまのちかくにかわがありますよ。'], hint: 'a sentence' },
+      { kind: 'free', accepted: [] },
+    ],
+    images: { 'synthetic.png': SYNTHETIC_PNG },
+  },
+];
+
+/** A valid synthetic pack (schema v2). `packId` and `counts` follow the items and readings unless overridden. */
 export function makeSyntheticPack(overrides?: Partial<ContentPack>): ContentPack {
   const kanji = overrides?.kanji ?? structuredClone(KANJI);
   const lessons = overrides?.lessons ?? structuredClone(LESSONS);
+  const readings = overrides?.readings ?? structuredClone(READINGS);
   return {
     format: PACK_FORMAT,
     schemaVersion: PACK_SCHEMA_VERSION,
-    packId: sha256(packIdInput({ kanji, lessons })),
+    packId: sha256(packIdInput({ kanji, lessons, readings })),
     builtAt: '2026-12-19T10:00:00.000Z',
     sources: {
       deck: { file: 'synthetic-deck.apkg', sha256: sha256('synthetic deck'), notes: 4 },
       gsr: { commit: '0123456789abcdef0123456789abcdef01234567' },
       kanjidic: { sha256: sha256('synthetic kanjidic'), created: '2026-01-01' },
     },
-    counts: { kanji: kanji.length, lessonItems: lessons.length },
+    counts: { kanji: kanji.length, lessonItems: lessons.length, readings: readings.length },
     ...overrides,
     kanji,
     lessons,
+    readings,
   };
 }

@@ -2,7 +2,7 @@
  * The only way the UI reaches stored content (ADR-008, docs/architecture.md §10.5). Interface and types only: no
  * Dexie import here, so UI code and component tests depend on this file alone.
  */
-import type { ContentPack } from '../content/schema';
+import type { ContentPack, ReadingEntry } from '../content/schema';
 import type { Item } from '../domain/items';
 
 export interface PackInfo {
@@ -13,6 +13,17 @@ export interface PackInfo {
   readonly counts: Readonly<Record<string, number>>;
   readonly kanjiCount: number;
   readonly lessonCount: number;
+  /** 0 for a version 1 pack, and for a pack imported before Phase 6. */
+  readonly readingCount: number;
+}
+
+/** A reading without its content, for lists (ADR-018 §6). */
+export interface ReadingSummary {
+  readonly id: string;
+  readonly lesson: number;
+  readonly order: number;
+  readonly title: string;
+  readonly ref: string;
 }
 
 export interface ItemPageQuery {
@@ -38,4 +49,7 @@ export interface ContentRepository {
   listAllItems(category: 'kana' | 'kanji' | 'lesson'): Promise<Item[]>;
   /** The ids of every item of the category, in Genki order. */
   listItemIds(category: 'kana' | 'kanji' | 'lesson'): Promise<string[]>;
+  /** Every reading of the pack, in Genki order (ADR-018). */
+  listReadings(): Promise<ReadingSummary[]>;
+  getReading(id: string): Promise<ReadingEntry | null>;
 }

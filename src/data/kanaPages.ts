@@ -22,5 +22,6 @@ export function packInfoOf(pack: ContentPack, importedAt: string): PackInfo {
     counts: pack.counts,
     kanjiCount: pack.kanji.length,
     lessonCount: pack.lessons.length,
+    readingCount: pack.readings?.length ?? 0,
   };
 }

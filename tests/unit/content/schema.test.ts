@@ -43,10 +43,12 @@ describe('content-pack schema', () => {
     // Compile-time: what the schema parses fits the domain item types.
     expectTypeOf<z.infer<typeof KanjiItemSchema>>().toExtend<KanjiItem>();
     expectTypeOf<z.infer<typeof LessonItemSchema>>().toExtend<LessonItem>();
-    expect(pack.counts).toEqual({ kanji: 3, lessonItems: 6 });
+    expect(pack.counts).toEqual({ kanji: 3, lessonItems: 6, readings: 2 });
     expect(pack.packId).toMatch(/^[0-9a-f]{64}$/);
     expect(makeSyntheticPack().packId).toBe(pack.packId);
-    expect(packIdInput(pack)).toBe(JSON.stringify({ kanji: pack.kanji, lessons: pack.lessons }));
+    expect(packIdInput(pack)).toBe(
+      JSON.stringify({ kanji: pack.kanji, lessons: pack.lessons, readings: pack.readings }),
+    );
     // The fixture covers every kind of Lessons item the importer must handle.
     const ls = pack.lessons;
     expect(ls.some((l) => l.source === 'deck' && l.kanji.length > 1 && l.furigana.length === l.kanji.length)).toBe(

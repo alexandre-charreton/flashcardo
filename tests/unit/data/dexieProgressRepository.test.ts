@@ -61,7 +61,7 @@ describe('Dexie progress repository', () => {
     v1.close();
     const db = new FlashcardoDb(name);
     await db.open();
-    expect(db.verno).toBe(3);
+    expect(db.verno).toBe(4);
     expect(await createDexieRepository(db, clock).countItems('lesson')).toBe(6);
     expect((await createDexieRepository(db, clock).getPackInfo())?.packId).toBe(pack.packId);
     expect(await createDexieProgressRepository(db, () => 'd').listEvents()).toEqual([]);
@@ -112,7 +112,7 @@ describe('Dexie progress repository', () => {
     v2.close();
     const db = new FlashcardoDb(name);
     await db.open();
-    expect(db.verno).toBe(3);
+    expect(db.verno).toBe(4);
     const content = createDexieRepository(db, clock);
     expect((await content.getPackInfo())?.packId).toBe(pack.packId);
     expect(await content.countItems('kanji')).toBe(3);
@@ -125,5 +125,37 @@ describe('Dexie progress repository', () => {
       settings: { ...DEFAULT_SETTINGS, quizSize: 30 },
       savedAt: SAVED_BEFORE_SYNC,
     });
+  });
+
+  it('R38: a version 3 database keeps its pack after the version 4 upgrade, with no readings', async () => {
+    const name = 'flashcardo-upgrade-v3';
+    const v3 = new Dexie(name);
+    v3.version(3).stores({
+      meta: 'key',
+      items: 'id, category, [category+order], [category+lesson]',
+      events: 'id, ts',
+      local: 'key',
+      packFile: 'key',
+    });
+    const pack = makeSyntheticPack();
+    await v3.table('items').bulkPut([...pack.kanji, ...pack.lessons]);
+    await v3.table('meta').put({
+      key: 'pack',
+      packId: pack.packId,
+      schemaVersion: 1,
+      builtAt: pack.builtAt,
+      importedAt: 'x',
+      counts: pack.counts,
+      kanjiCount: 3,
+      lessonCount: 6,
+    });
+    v3.close();
+    const db = new FlashcardoDb(name);
+    await db.open();
+    expect(db.verno).toBe(4);
+    const content = createDexieRepository(db, clock);
+    expect(await content.getPackInfo()).toMatchObject({ packId: pack.packId, readingCount: 0 });
+    expect(await content.listReadings()).toEqual([]);
+    expect(await content.countItems('kanji')).toBe(3);
   });
 });

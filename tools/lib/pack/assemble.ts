@@ -13,6 +13,7 @@ import {
   packIdInput,
   type ContentPack,
   type PackSources,
+  type ReadingEntry,
 } from '../../../src/content/schema';
 import {
   LESSON_MAX,
@@ -28,6 +29,8 @@ import type { ExtraWord } from './extra';
 import type { Kanjidic } from './kanjidic';
 
 export interface AssembleInput {
+  /** The readings (ADR-018), Genki order; absent for a pack without readings (schema version 1). */
+  readonly readings?: readonly ReadingEntry[];
   /** Already ordered (orderDeckWords). */
   readonly deckWords: readonly DeckWord[];
   /** Already ordered (extraWords). */
@@ -271,15 +274,19 @@ export function assemblePack(input: AssembleInput): { readonly pack: ContentPack
   const warnings = unusedOverrides > 0 ? [`${unusedOverrides} furigana override(s) match no Lessons word`] : [];
 
   const kanji = [...input.kanji];
+  // A pack without readings stays version 1 (ADR-018 §1); the reading extractor (T-6-02) gives them.
+  const readings = input.readings === undefined ? undefined : [...input.readings];
+  if (readings !== undefined) counts.readings = readings.length;
   const candidate = {
     format: PACK_FORMAT,
-    schemaVersion: PACK_SCHEMA_VERSION,
-    packId: createHash('sha256').update(packIdInput({ kanji, lessons })).digest('hex'),
+    schemaVersion: readings === undefined ? 1 : PACK_SCHEMA_VERSION,
+    packId: createHash('sha256').update(packIdInput({ kanji, lessons, readings })).digest('hex'),
     builtAt: input.builtAt,
     sources: input.sources,
     counts,
     kanji,
     lessons,
+    ...(readings === undefined ? {} : { readings }),
   };
   const parsed = ContentPackSchema.safeParse(candidate);
   if (!parsed.success) {

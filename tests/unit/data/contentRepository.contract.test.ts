@@ -35,12 +35,13 @@ describe.each<[string, () => ContentRepository]>([
     const info = await repo.replacePack(pack);
     expect(info).toEqual({
       packId: pack.packId,
-      schemaVersion: 1,
+      schemaVersion: 2,
       builtAt: pack.builtAt,
       importedAt: NOW,
       counts: pack.counts,
       kanjiCount: 3,
       lessonCount: 6,
+      readingCount: 2,
     });
     expect(await repo.getPackInfo()).toEqual(info);
     expect(await repo.countItems('kanji')).toBe(3);
@@ -75,6 +76,40 @@ describe.each<[string, () => ContentRepository]>([
     await repo.replacePack(second);
     const again = await repo.getPackText();
     expect(again === null ? null : JSON.parse(again)).toEqual(second);
+  });
+
+  it('R38: the stored readings are listed in Genki order and read back whole', async () => {
+    const repo = make();
+    expect(await repo.listReadings()).toEqual([]);
+    expect(await repo.getReading('reading:1-literacy-7')).toBeNull();
+    const [first, second] = pack.readings ?? [];
+    if (!first || !second) throw new Error('fixture');
+    await repo.replacePack(
+      makeSyntheticPack({
+        readings: [
+          { ...second, order: 0 },
+          { ...first, order: 1 },
+        ],
+      }),
+    );
+    expect(await repo.listReadings()).toEqual([
+      { id: second.id, lesson: 3, order: 0, title: second.title, ref: second.ref },
+      { id: first.id, lesson: 1, order: 1, title: first.title, ref: first.ref },
+    ]);
+    expect(await repo.getReading(second.id)).toEqual({ ...second, order: 0 });
+    expect(await repo.getReading('reading:9-nope')).toBeNull();
+    await repo.replacePack(makeSyntheticPack({ readings: [first] }));
+    expect((await repo.listReadings()).map((r) => r.id)).toEqual([first.id]);
+  });
+
+  it('R38: a version 1 pack gives no readings', async () => {
+    const repo = make();
+    await repo.replacePack(pack);
+    const { readings: _r, ...v1 } = makeSyntheticPack();
+    void _r;
+    const info = await repo.replacePack({ ...v1, schemaVersion: 1 });
+    expect(info.readingCount).toBe(0);
+    expect(await repo.listReadings()).toEqual([]);
   });
 
   it('R25: the 228 Kanas items are available without any pack', async () => {

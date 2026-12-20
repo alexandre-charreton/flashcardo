@@ -2,9 +2,18 @@
 import Dexie from 'dexie';
 import { KANA_ITEMS, kanaItemById } from '../content/kana';
 import type { Item } from '../domain/items';
-import type { ContentRepository, PackInfo } from './contentRepository';
+import type { ReadingEntry } from '../content/schema';
+import type { ContentRepository, PackInfo, ReadingSummary } from './contentRepository';
 import type { FlashcardoDb } from './db';
 import { kanaCount, kanaPage, packInfoOf } from './kanaPages';
+
+export const summaryOf = (r: ReadingEntry): ReadingSummary => ({
+  id: r.id,
+  lesson: r.lesson,
+  order: r.order,
+  title: r.title,
+  ref: r.ref,
+});
 
 /** Returns a plain object (not a class instance) so it can be wrapped by spreading. */
 export function createDexieRepository(db: FlashcardoDb, now: () => Date): ContentRepository {
@@ -25,19 +34,32 @@ export function createDexieRepository(db: FlashcardoDb, now: () => Date): Conten
         counts: row.counts,
         kanjiCount: row.kanjiCount,
         lessonCount: row.lessonCount,
+        // Rows stored before Phase 6 have no reading count.
+        readingCount: row.readingCount ?? 0,
       };
     },
 
     async replacePack(pack) {
       const info = packInfoOf(pack, now().toISOString());
       // Any error aborts the transaction, so the previous pack stays: no catch here.
-      await db.transaction('rw', db.meta, db.items, db.packFile, async () => {
+      await db.transaction('rw', [db.meta, db.items, db.packFile, db.readings], async () => {
         await db.items.clear();
         await db.items.bulkPut([...pack.kanji, ...pack.lessons]);
+        await db.readings.clear();
+        await db.readings.bulkPut([...(pack.readings ?? [])]);
         await db.meta.put({ key: 'pack', ...info });
         await db.packFile.put({ key: 'pack', text: JSON.stringify(pack) });
       });
       return info;
+    },
+
+    async listReadings(): Promise<ReadingSummary[]> {
+      const rows = await db.readings.orderBy('order').toArray();
+      return rows.map(summaryOf);
+    },
+
+    async getReading(id): Promise<ReadingEntry | null> {
+      return (await db.readings.get(id)) ?? null;
     },
 
     async getPackText() {

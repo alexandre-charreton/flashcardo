@@ -1,13 +1,16 @@
 /** The device database (ADR-008, docs/architecture.md §10.5). Only src/data and src/app may import it. */
 import Dexie, { type Table } from 'dexie';
+import type { ReadingEntry } from '../content/schema';
 import type { ProgressEvent } from '../domain/events';
 import type { KanjiItem, LessonItem } from '../domain/items';
 import type { EngineSettings } from '../domain/settings';
 import type { PackInfo } from './contentRepository';
 import type { SyncState } from './syncStateRepository';
 
-export interface MetaRow extends PackInfo {
+/** readingCount is absent in rows stored before Phase 6. */
+export interface MetaRow extends Omit<PackInfo, 'readingCount'> {
   readonly key: 'pack';
+  readonly readingCount?: number;
 }
 export type StoredItem = KanjiItem | LessonItem;
 /** Per-device rows (ADR-014, ADR-016): the device id, the engine settings (with the time of the save, absent before
@@ -23,6 +26,8 @@ export interface PackFileRow {
 }
 
 export class FlashcardoDb extends Dexie {
+  /** Version 4 (Phase 6, ADR-018): the pack's readings. */
+  readings!: Table<ReadingEntry, string>;
   meta!: Table<MetaRow, string>;
   items!: Table<StoredItem, string>;
   events!: Table<ProgressEvent, string>;
@@ -36,5 +41,7 @@ export class FlashcardoDb extends Dexie {
     this.version(2).stores({ events: 'id, ts', local: 'key' });
     // Version 3 (Phase 5, ADR-016): the imported pack's JSON. A pack imported before has none until imported again.
     this.version(3).stores({ packFile: 'key' });
+    // Version 4 (Phase 6, ADR-018): the readings. A pack imported before has none until imported again.
+    this.version(4).stores({ readings: 'id, order' });
   }
 }
