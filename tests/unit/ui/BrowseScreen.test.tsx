@@ -30,26 +30,54 @@ function packWithLessons(n: number): ContentPack {
 }
 
 describe('BrowseScreen', () => {
-  it('R25: the Kanas tab shows the 228 kana as a chart without any pack', () => {
+  it('R25: the Kanas tab shows the hiragana chart by default, without any pack', () => {
     renderApp({ path: '/browse/kana' });
     expect(screen.getByRole('heading', { level: 1, name: 'Browse' })).toBeDefined();
     const tabs = within(screen.getByRole('navigation', { name: 'Categories' })).getAllByRole('link');
     expect(tabs.map((tab) => tab.textContent)).toEqual(['Kanas', 'Kanjis', 'Lessons', 'Reading']);
     expect(tabs.map((tab) => tab.getAttribute('aria-current'))).toEqual(['page', null, null, null]);
-    expect(screen.getByText('228 items')).toBeDefined();
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Hiragana', 'Katakana']);
+    const scripts = within(screen.getByRole('navigation', { name: 'Script' })).getAllByRole('link');
+    expect(scripts.map((s) => [s.textContent, s.getAttribute('aria-current')])).toEqual([
+      ['Hiragana', 'page'],
+      ['Katakana', null],
+    ]);
+    expect(screen.getByText('104 items')).toBeDefined();
     const tables = screen.getAllByRole('table');
     expect(tables.map((t) => t.getAttribute('aria-label'))).toEqual([
       'Hiragana, basic',
       'Hiragana, voiced',
       'Hiragana, combined',
+    ]);
+    expect(tables.flatMap((t) => within(t).getAllByRole('link'))).toHaveLength(104);
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
+  });
+
+  it('R25: the Katakana switch shows the katakana chart with the extended katakana, and back to Hiragana', async () => {
+    renderApp({ path: '/browse/kana' });
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Script' })).getByRole('link', { name: 'Katakana' }));
+    expect(await screen.findByText('124 items')).toBeDefined();
+    const tables = screen.getAllByRole('table');
+    expect(tables.map((t) => t.getAttribute('aria-label'))).toEqual([
       'Katakana, basic',
       'Katakana, voiced',
       'Katakana, combined',
       'Katakana, extended',
     ]);
-    expect(tables.flatMap((t) => within(t).getAllByRole('link'))).toHaveLength(228);
-    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
+    expect(tables.flatMap((t) => within(t).getAllByRole('link'))).toHaveLength(124);
+    const katakana = screen.getByRole('link', { name: 'Katakana' });
+    expect(katakana.getAttribute('aria-current')).toBe('page');
+    // A kana link remembers the script, so the detail page's back link returns to this chart.
+    fireEvent.click(within(tables[0] as HTMLElement).getAllByRole('link')[0] as HTMLElement);
+    fireEvent.click(await screen.findByRole('link', { name: 'Back to the list' }));
+    expect(await screen.findByText('124 items')).toBeDefined();
+    fireEvent.click(screen.getByRole('link', { name: 'Hiragana' }));
+    expect(await screen.findByText('104 items')).toBeDefined();
+  });
+
+  it('R25: an unknown script falls back to the hiragana chart', () => {
+    renderApp({ path: '/browse/kana?script=romaji' });
+    expect(screen.getByText('104 items')).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Hiragana' }).getAttribute('aria-current')).toBe('page');
   });
 
   it('R25: each kana row is a consonant and each column a vowel, with empty cells where no kana exists', () => {
@@ -68,8 +96,8 @@ describe('BrowseScreen', () => {
     expect(cells(rows[10])).toEqual(['んn', '', '', '', '']);
     const first = within(rows[0] as HTMLElement).getAllByRole('link')[0];
     expect(first?.getAttribute('href')).toBe('/browse/kana/kana%3A%E3%81%82');
-    const combined = screen.getByRole('table', { name: 'Katakana, combined' });
-    expect(cells(within(combined).getAllByRole('row')[0])).toEqual(['キャkya', 'キュkyu', 'キョkyo']);
+    const combined = screen.getByRole('table', { name: 'Hiragana, combined' });
+    expect(cells(within(combined).getAllByRole('row')[0])).toEqual(['きゃkya', 'きゅkyu', 'きょkyo']);
   });
 
   it('R26: the Kanjis tab lists kanji with their meanings and lessons', async () => {

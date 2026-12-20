@@ -41,11 +41,16 @@ test.describe('content flow', () => {
     const tabs = page.getByRole('navigation', { name: 'Categories' });
 
     await page.goto(`${app.appUrl}#/browse/kana`);
-    await expect(page.getByText('228 items')).toBeVisible();
+    await expect(page.getByText('104 items')).toBeVisible();
     const basic = page.getByRole('table', { name: 'Hiragana, basic' });
     await expect(basic.getByRole('link')).toHaveCount(46);
-    await expect(page.getByRole('main').getByRole('table').getByRole('link')).toHaveCount(228);
+    await expect(page.getByRole('main').getByRole('table').getByRole('link')).toHaveCount(104);
     await expectNoHorizontalOverflow(page, 'main a, main p, h1, main table');
+    await page.getByRole('navigation', { name: 'Script' }).getByRole('link', { name: 'Katakana' }).click();
+    await expect(page.getByText('124 items')).toBeVisible();
+    await expect(page.getByRole('main').getByRole('table').getByRole('link')).toHaveCount(124);
+    await expectNoHorizontalOverflow(page, 'main a, main p, h1, main table');
+    await page.getByRole('navigation', { name: 'Script' }).getByRole('link', { name: 'Hiragana' }).click();
     await basic.getByRole('link').first().click();
     await expect(page.getByText('Hiragana')).toBeVisible();
 

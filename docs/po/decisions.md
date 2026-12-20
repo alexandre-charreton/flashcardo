@@ -108,3 +108,6 @@ wa, n) and one column per vowel (a i u e o), with gaps where no kana exists (ya 
   requirement change, so it is not done unless the user asks.
 - All 228 kana are shown at once (no "Show more"): Hiragana then Katakana, each Basic, Voiced and Combined (3 columns:
   ya yu yo), then the 20 extended katakana, also placed by vowel. Architecture §10.6 updated.
+- Follow-up the same day: the user keeps the Genki spelling (no rōmaji change). Hiragana and katakana go on separate
+  pages, with a Hiragana | Katakana switch on the Kanas tab and Hiragana as the default. The extended katakana are on
+  the Katakana page.

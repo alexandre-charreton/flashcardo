@@ -96,13 +96,27 @@
 }
 
 /* Kana as gojūon grids: one row per consonant, one column per vowel, the way the syllabary is learned. */
-.kanaScript + .kanaScript {
-  margin-top: var(--space-4);
+/* Hiragana / Katakana: two joined options; the current one is inked in indigo. */
+.scriptSwitch {
+  display: inline-flex;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  overflow: hidden;
 }
 
-.kanaHeading {
-  margin: 0 0 var(--space-2);
-  font-size: 1.25rem;
+.scriptOption {
+  padding: var(--space-1) var(--space-3);
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+.scriptOption + .scriptOption {
+  border-left: 1px solid var(--color-accent);
+}
+
+.scriptOption[aria-current='page'] {
+  background: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 /* Equal cells of at most 4.5rem; the table's outer spacing hangs into the margin so the tiles align with the text. */
