@@ -148,7 +148,7 @@ const grammar = (lesson: number, slug: string, pointId?: string): Omit<GrammarIt
   ...(pointId === undefined ? {} : { pointId }),
   ref: 'Genki I: p.1',
   instruction: ['Choose the right word.'],
-  cues: [{ prompt: ['これは＿＿です。'], options: [['ほん'], ['はし']], correct: 0 }],
+  cues: [{ prompt: ['これは＿＿です。'], options: [['ほん'], ['はし']], correct: [0] }],
   images: {},
 });
 const POINT: GrammarPoint = { id: 'l3-p1', lesson: 3, title: 'XはYです', ref: 'Genki I: p.1', body: ['Synthetic.'] };

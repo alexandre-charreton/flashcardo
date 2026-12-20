@@ -10,7 +10,7 @@ import { REPORT_COUNT_KEYS } from '../../../../tools/lib/pack/assemble';
 import { buildContentPack, gitHead, type BuildPaths } from '../../../../tools/lib/pack/build';
 import { PackBuildError } from '../../../../tools/lib/pack/errors';
 import { writeApkg, type SyntheticNote } from '../../../support/make-apkg';
-import { writeGsrTree } from '../../../support/make-gsr';
+import { writeGsrTree, type SyntheticGsr } from '../../../support/make-gsr';
 import { writeKanjidicGz } from '../../../support/make-kanjidic';
 
 // Synthetic sources only (R24): common words, invented glosses, readings written for the test.
@@ -39,40 +39,70 @@ const NOTES: SyntheticNote[] = [
   note(8, 4, 'ほん', '本'),
 ];
 
+const GSR: SyntheticGsr = {
+  kanjiPages: [
+    { lesson: 3, quizlet: { 学: 'がく|まな', 生: 'せい|い' } },
+    { lesson: 3, quizlet: { 学: 'syn study', 生: 'sens inventé; vie' }, kind: 'meanings' },
+    { lesson: 4, quizlet: { 日: 'にち|ひ', 本: 'ほん|もと' } },
+    { lesson: 4, quizlet: { 日: 'syn day', 本: '' }, kind: 'meanings' },
+  ],
+  jisho: [
+    { ja: 'てすとです', en: 'syn this is a test', l: '会L3(e)' },
+    { ja: '本だな|ほんだな', en: 'syn shelf', l: '読L4-I' },
+    { ja: '学生|がくせい', en: 'syn deck duplicate', l: '読L3-II' },
+    { ja: '学|がく', en: 'syn kanji table word', l: '読L3-漢字表' },
+    { ja: '生|せい', en: 'syn workbook word', l: 'ワークブック読L3' },
+  ],
+  readingPages: [
+    {
+      lesson: 3,
+      slug: 'literacy-9',
+      title: 'A synthetic reading',
+      keywords: 'Synthetic I, page 5, problem I',
+      info: 'Read and answer.',
+      quizlet:
+        '<div class="text-passage">がくせいです。</div>{!IMG|syn.png|a picture}' +
+        '<div class="problem">{がくせい|学生|answer}</div><div class="problem">{b}</div>',
+    },
+  ],
+  pictures: { 'syn.png': Buffer.from('89504e47', 'hex') },
+};
+
+/** Synthetic grammar pages (ADR-020): lesson 3 has two, lesson 4 one, and one typed-only page is left out. */
+const multiPage = (lesson: number, slug: string, info: string, cues: { question: string; answers: string[] }[]) => ({
+  lesson,
+  slug,
+  title: `Exercice: Synthetic ${slug}`,
+  keywords: 'Synthetic I, page 7',
+  type: ['multi', 'fill'],
+  info: [info, 'Type it.'],
+  quizlet: [cues, '{x}'],
+});
+const GRAMMAR_GSR: SyntheticGsr = {
+  ...GSR,
+  grammarPages: [
+    multiPage(3, 'grammar-10', 'Second page.', [{ question: 'に', answers: ['Aにです', 'にます'] }]),
+    multiPage(3, 'grammar-2', 'See {!GRI|here|l3-p1}.', [
+      { question: '{!IMG|syn.png|x} ねこ', answers: ['Aねこです', 'Aねこでございます', 'いぬです'] },
+    ]),
+    multiPage(4, 'grammar-1', 'See {!GRI|there|l4-p2}.', [{ question: 'ほん', answers: ['ほんだ', 'Aほんです'] }]),
+    { lesson: 4, slug: 'grammar-2', title: 'Exercice: typed', keywords: '', type: 'fill', info: 'x', quizlet: '{x}' },
+  ],
+  grammarIndex: [
+    { id: 'l3-p1', number: 1, title: 'Synthetic point one', ref: 'Synthetic I: p.1', body: '<p>One.</p>' },
+    { id: 'l3-p9', number: 9, title: 'Never linked', ref: 'Synthetic I: p.9', body: '<p>Nine.</p>' },
+    { id: 'l4-p2', number: 2, title: 'Synthetic point two', ref: 'Synthetic I: p.2', body: '<p>Two.</p>' },
+  ],
+};
+
 let dir: string;
 let paths: BuildPaths;
+let grammarPaths: BuildPaths;
 
 beforeAll(async () => {
   dir = mkdtempSync(join(tmpdir(), 'flashcardo-build-'));
   const deck = await writeApkg(dir, 'deck', { kind: 'anki21', notes: NOTES });
-  const gsrRoot = writeGsrTree(join(dir, 'gsr'), {
-    kanjiPages: [
-      { lesson: 3, quizlet: { 学: 'がく|まな', 生: 'せい|い' } },
-      { lesson: 3, quizlet: { 学: 'syn study', 生: 'sens inventé; vie' }, kind: 'meanings' },
-      { lesson: 4, quizlet: { 日: 'にち|ひ', 本: 'ほん|もと' } },
-      { lesson: 4, quizlet: { 日: 'syn day', 本: '' }, kind: 'meanings' },
-    ],
-    jisho: [
-      { ja: 'てすとです', en: 'syn this is a test', l: '会L3(e)' },
-      { ja: '本だな|ほんだな', en: 'syn shelf', l: '読L4-I' },
-      { ja: '学生|がくせい', en: 'syn deck duplicate', l: '読L3-II' },
-      { ja: '学|がく', en: 'syn kanji table word', l: '読L3-漢字表' },
-      { ja: '生|せい', en: 'syn workbook word', l: 'ワークブック読L3' },
-    ],
-    readingPages: [
-      {
-        lesson: 3,
-        slug: 'literacy-9',
-        title: 'A synthetic reading',
-        keywords: 'Synthetic I, page 5, problem I',
-        info: 'Read and answer.',
-        quizlet:
-          '<div class="text-passage">がくせいです。</div>{!IMG|syn.png|a picture}' +
-          '<div class="problem">{がくせい|学生|answer}</div><div class="problem">{b}</div>',
-      },
-    ],
-    pictures: { 'syn.png': Buffer.from('89504e47', 'hex') },
-  });
+  const gsrRoot = writeGsrTree(join(dir, 'gsr'), GSR);
   const kanjidicDir = join(dir, 'kanjidic');
   mkdirSync(kanjidicDir);
   const kanjidicGz = writeKanjidicGz(kanjidicDir, [
@@ -80,6 +110,7 @@ beforeAll(async () => {
     { literal: '校', meanings: ['dic school'], on: ['コウ'] },
   ]);
   paths = { deck, gsrRoot, kanjidicGz, overridesDir: join(dir, 'overrides') };
+  grammarPaths = { ...paths, gsrRoot: writeGsrTree(join(dir, 'gsr-grammar'), GRAMMAR_GSR) };
 });
 afterAll(() => {
   rmSync(dir, { recursive: true, force: true });
@@ -118,6 +149,47 @@ describe('buildContentPack', () => {
     expect(reportMarkdown).not.toContain('がくせい');
     const wrong = await buildError(buildContentPack(paths, { builtAt: T1, expectedReadingCount: 30 }));
     expect(wrong.message).toBe('expected 30 readings, found 1');
+  });
+
+  it('R29, R30: grammar items come after the words of their lesson, in page order, with the points they link', async () => {
+    const { pack, reportMarkdown } = await buildContentPack(grammarPaths, { builtAt: T1, expectedGrammarCount: 3 });
+    expect(pack.schemaVersion).toBe(3);
+    expect(ContentPackSchema.safeParse(pack).success).toBe(true);
+    expect(pack.lessons.map((l) => `${String(l.lesson)} ${l.subtype === 'grammar' ? l.id : 'word'}`)).toEqual([
+      '1 word',
+      '2 word',
+      '3 word',
+      '3 word',
+      '3 word',
+      '3 word',
+      '3 lesson:gr:3-grammar-2',
+      '3 lesson:gr:3-grammar-10',
+      '4 word',
+      '4 word',
+      '4 word',
+      '4 word',
+      '4 lesson:gr:4-grammar-1',
+    ]);
+    expect(pack.lessons.map((l) => l.order)).toEqual(pack.lessons.map((_, n) => n));
+    // Only the linked sections are stored, in the order the items link them.
+    expect(pack.grammarPoints?.map((p) => [p.id, p.lesson, p.title])).toEqual([
+      ['l3-p1', 3, 'Synthetic point one'],
+      ['l4-p2', 4, 'Synthetic point two'],
+    ]);
+    expect(pack.counts).toMatchObject({ grammarItems: 3, grammarPoints: 2, grammarCues: 3, grammarLeftOut: 1 });
+    expect(reportMarkdown).toContain('## Grammar (3 items, 2 points)');
+    expect(reportMarkdown).toMatch(/Left out \(no multiple-choice variant\)\n\n- L4 grammar-2/);
+    expect(reportMarkdown).not.toContain('ねこ');
+    const wrong = await buildError(buildContentPack(grammarPaths, { builtAt: T1, expectedGrammarCount: 214 }));
+    expect(wrong.message).toBe('expected 214 grammar items, found 3');
+    const cues = await buildError(buildContentPack(grammarPaths, { builtAt: T1, expectedGrammarCues: 2222 }));
+    expect(cues.message).toBe('expected 2222 grammar cues, found 3');
+  });
+
+  it('R24: grammar pages without the grammar index fail the build', async () => {
+    const root = writeGsrTree(join(dir, 'gsr-no-index'), { ...GRAMMAR_GSR, grammarIndex: undefined });
+    const error = await buildError(buildContentPack({ ...paths, gsrRoot: root }, { builtAt: T1 }));
+    expect(error.message).toMatch(/grammar index/);
   });
 
   it('R24: a pack is built from synthetic sources and passes the schema', async () => {

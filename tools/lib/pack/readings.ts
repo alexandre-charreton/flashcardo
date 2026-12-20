@@ -45,8 +45,14 @@ const TAGS: Readonly<Record<string, ReadingTag>> = {
   h2: 'h',
   h3: 'h',
   h4: 'h',
+  // ADR-020 §1: a link keeps its text only; struck, underlined and numbered text keep their meaning.
+  a: 'span',
+  strike: 's',
+  s: 's',
+  u: 'u',
+  ol: 'ol',
 };
-const BLOCKS: ReadonlySet<string> = new Set(['div', 'p', 'h', 'ul', 'li', 'table', 'tr', 'td', 'hr']);
+const BLOCKS: ReadonlySet<string> = new Set(['div', 'p', 'h', 'ul', 'ol', 'li', 'table', 'tr', 'td', 'hr']);
 const ROLE_OF_CLASS: Readonly<Record<string, ReadingRole>> = {
   'text-passage': 'passage',
   'vertical-text': 'vertical',
@@ -62,6 +68,11 @@ const ROLE_OF_CLASS: Readonly<Record<string, ReadingRole>> = {
   center: 'center',
   'big-label': 'label',
   label: 'label',
+  // ADR-020 §1 (grammar pages and the grammar index).
+  'main-color': 'emphasis',
+  example: 'example',
+  'box-color': 'box',
+  't-bold': 'bold',
 };
 const MIME: Readonly<Record<string, string>> = {
   png: 'image/png',
@@ -91,7 +102,7 @@ function decode(text: string): string {
 }
 
 /** Tags removed (furigana text with them), entities decoded, whitespace collapsed, trimmed. */
-function plain(html: string): string {
+export function plain(html: string): string {
   return decode(html.replace(/<rt>[\s\S]*?<\/rt>/gi, '').replace(/<[^>]*>/g, ''))
     .replace(/\s+/g, ' ')
     .trim();
@@ -160,7 +171,8 @@ type Frame =
     }
   | { readonly kind: 'root'; readonly name: ''; readonly node: { c: ReadingNode[] } }
   | { readonly kind: 'drop'; readonly name: string }
-  | { readonly kind: 'ruby'; readonly name: 'ruby'; base: string; rt: string; inRt: boolean };
+  /** `depth`: rubies opened inside this one; their base and reading join this one's. */
+  | { readonly kind: 'ruby'; readonly name: 'ruby'; base: string; rt: string; inRt: boolean; depth: number };
 
 function attributes(text: string): Map<string, string> {
   const out = new Map<string, string>();
@@ -187,26 +199,32 @@ function tidy(children: ReadingNode[]): ReadingNode[] {
   });
 }
 
-/**
- * HTML → nodes (ADR-018 §2). `blanks` receives the parsed `{…}` blanks (null: braces stay text). `{!IMG|file|alt}`
- * becomes a picture node. An unknown tag throws, naming `where`.
- */
+/** What `htmlToNodes` reads in braces: `blanks` receives the `{…}` blanks (null: braces stay text, ADR-018 §2), and
+ *  `pictures` turns `{!IMG|file|alt}` into a picture node (ADR-020 §5: grammar cues have pictures but no blanks). */
+export interface NodeOptions {
+  readonly blanks: ReadingBlank[] | null;
+  readonly pictures: boolean;
+}
+
+/** HTML → nodes (ADR-018 §2, ADR-020 §1). An unknown tag throws, naming `where`. */
 export function htmlToNodes(
   html: string,
-  blanks: ReadingBlank[] | null,
   where: string,
+  options: NodeOptions,
   dropped: Dropped = { buttons: 0, icons: 0 },
 ): ReadingNode[] {
+  const { blanks } = options;
   const pictures: { file: string; alt: string }[] = [];
   const marked =
-    blanks === null
+    blanks === null && !options.pictures
       ? html
-      : html.replace(/\{([^{}]*)\}/g, (_whole, inner: string) => {
+      : html.replace(/\{([^{}]*)\}/g, (whole, inner: string) => {
           const data = inner.split('|');
-          if (data[0] === '!IMG') {
+          if (data[0] === '!IMG' && options.pictures) {
             pictures.push({ file: data[1] ?? '', alt: plain(data[2] ?? '') });
             return `${PICTURE}${pictures.length - 1}${PICTURE}`;
           }
+          if (blanks === null) return whole;
           if (/^!/.test(data[0] ?? '')) return '';
           blanks.push(parseBlank(inner));
           return `${BLANK}${blanks.length - 1}${BLANK}`;
@@ -270,9 +288,12 @@ export function htmlToNodes(
     }
     const name = rawName.toLowerCase();
     if (slash === '/') {
-      if (name === 'rt') {
-        const frame = top();
-        if (frame.kind === 'ruby') frame.inRt = false;
+      const frame = top();
+      if (frame.kind === 'ruby') {
+        // Markup inside a ruby is not kept, so its closing tags must not close an outer element (ADR-020 §1).
+        if (name === 'rt') frame.inRt = false;
+        else if (name === 'ruby' && frame.depth > 0) frame.depth -= 1;
+        else if (name === 'ruby') close(name);
       } else close(name);
       continue;
     }
@@ -284,6 +305,7 @@ export function htmlToNodes(
     if (frame.kind === 'ruby') {
       if (name === 'rt') frame.inRt = true;
       else if (name === 'rp') stack.push({ kind: 'drop', name });
+      else if (name === 'ruby') frame.depth += 1;
       continue;
     }
     const attrs = attributes(rawAttrs ?? '');
@@ -296,7 +318,7 @@ export function htmlToNodes(
     } else if (name === 'i' && classes.includes('fa')) {
       dropped.icons += 1;
       stack.push({ kind: 'drop', name });
-    } else if (name === 'ruby') stack.push({ kind: 'ruby', name: 'ruby', base: '', rt: '', inRt: false });
+    } else if (name === 'ruby') stack.push({ kind: 'ruby', name: 'ruby', base: '', rt: '', inRt: false, depth: 0 });
     else {
       const tag = TAGS[name];
       if (tag === undefined) throw new PackBuildError(`unknown tag <${name}> in ${where}`, where);
@@ -322,22 +344,37 @@ function picturesOf(nodes: readonly ReadingNode[], into: Set<string>): Set<strin
   return into;
 }
 
-export function buildReading(source: ReadingSource, order: number, readImage: (file: string) => Buffer): ReadingBuild {
-  const where = `L${source.lesson} ${source.slug}`;
-  const dropped: Dropped = { buttons: 0, icons: 0 };
-  const blanks: ReadingBlank[] = [];
-  const body = htmlToNodes(source.quizlet, blanks, where, dropped);
-  // Genki.lang placeholders (a shared instruction the page does not spell out) give no instructions.
-  const info = source.info.startsWith('[Genki.lang.') ? '' : source.info;
-  const instructions = htmlToNodes(info, null, where, dropped);
+/** The pictures of the trees as data URLs (ADR-018 §4): a plain PNG, JPEG or GIF file name, read by `readImage`. */
+export function imagesOf(
+  trees: readonly (readonly ReadingNode[])[],
+  where: string,
+  readImage: (file: string) => Buffer,
+): Record<string, string> {
+  const files = new Set<string>();
+  for (const tree of trees) picturesOf(tree, files);
   const images: Record<string, string> = {};
-  for (const file of picturesOf(body, new Set())) {
+  for (const file of files) {
     const mime = MIME[file.split('.').pop()?.toLowerCase() ?? ''];
     if (!/^[A-Za-z0-9._-]+$/.test(file) || mime === undefined) {
       throw new PackBuildError(`picture "${file}" is not a plain PNG, JPEG or GIF file name in ${where}`, where);
     }
     images[file] = `data:${mime};base64,${readImage(file).toString('base64')}`;
   }
+  return images;
+}
+
+/** The book page and problem of a page's `keywords`, e.g. "page 12, problem II"; empty when absent. */
+export const bookRef = (keywords: string): string => /page \d+(?:, problem [IVXLC]+)?/i.exec(keywords)?.[0] ?? '';
+
+export function buildReading(source: ReadingSource, order: number, readImage: (file: string) => Buffer): ReadingBuild {
+  const where = `L${source.lesson} ${source.slug}`;
+  const dropped: Dropped = { buttons: 0, icons: 0 };
+  const blanks: ReadingBlank[] = [];
+  const body = htmlToNodes(source.quizlet, where, { blanks, pictures: true }, dropped);
+  // Genki.lang placeholders (a shared instruction the page does not spell out) give no instructions.
+  const info = source.info.startsWith('[Genki.lang.') ? '' : source.info;
+  const instructions = htmlToNodes(info, where, { blanks: null, pictures: false }, dropped);
+  const images = imagesOf([body], where, readImage);
   const title = source.title.replace(/^Reading Exerci[cs]e\s*[:：]\s*/i, '').trim();
   return {
     entry: {
@@ -345,7 +382,7 @@ export function buildReading(source: ReadingSource, order: number, readImage: (f
       lesson: source.lesson,
       order,
       title: title === '' ? source.title : title,
-      ref: /page \d+(?:, problem [IVXLC]+)?/i.exec(source.keywords)?.[0] ?? '',
+      ref: bookRef(source.keywords),
       instructions,
       body,
       blanks,

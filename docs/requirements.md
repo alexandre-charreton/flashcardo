@@ -44,6 +44,8 @@ Change log
   the cue's hand-written options as authored (usually 4; 2–6 in the source), instead of exactly 4. R50's "4 options"
   does not apply to grammar. R52.4.1: the grammar point's name is the heading of the linked grammar-index section (the
   link labels are mostly sentence fragments such as "Click here"). No R-number added or removed.
+- v1.0, T-7-02 decision (2026-12-20, decisions.md "Grammar cues with several correct options") — R30: a cue may have
+  several correct options (166 of 2,222 cues in the source); picking any of them is a correct answer, as in GSR.
 
 ## 1. Vision
 An interactive Japanese learning and spaced-repetition app, similar to Memrise around 2015: you learn a few new
@@ -185,8 +187,8 @@ Facts, not rules. Sources: `docs/discovery/apkg-report.md`, `docs/discovery/gsr-
   report). It belongs to the page's lesson and comes after all words of that lesson, in GSR page order. It has one score,
   scored like every other item (R13–R16). Its only question format: the page's instruction, then **one of the page's
   cues** chosen at random (not the same cue as the previous question on this item when the page has more than one), with
-  that cue's **hand-written options** as authored (one correct; usually 4, from 2 to 6 in the source) [decided
-  2026-12-20]. These options replace the generated wrong options of R50.
+  that cue's **hand-written options** as authored (usually 4, from 2 to 6 in the source) [decided 2026-12-20]. One or
+  more of them are correct, as GSR marks them; picking any correct one is a correct answer [decided 2026-12-20]. These options replace the generated wrong options of R50.
   1. **Time allowed** [decided Q-18]: **double the normal time** of R47 for the same score, i.e. 2 × (T0 − (T0 − T10) × s / 10)
      seconds. With the default T0 = 12 s and T10 = 4 s: **24 s at score 0, 16 s at score 5, 8 s at score 10**. Changing T0 or
      T10 in Settings changes grammar times the same way. The timer bar and countdown of R22 apply unchanged.

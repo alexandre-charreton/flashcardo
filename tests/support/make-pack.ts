@@ -192,14 +192,14 @@ const GRAMMAR: ContentPack['lessons'] = [
     cues: [
       {
         prompt: ['みる'],
-        options: [['みてください。'], ['みるください。'], ['みたください。'], ['みください。']],
-        correct: 0,
+        options: [['みてください。'], ['みるください。'], ['ごらんください。'], ['みください。']],
+        correct: [0, 2],
       },
-      { prompt: ['たべる'], options: [['たべるください。'], ['たべてください。'], ['たべください。']], correct: 1 },
+      { prompt: ['たべる'], options: [['たべるください。'], ['たべてください。'], ['たべください。']], correct: [1] },
       {
         prompt: [{ t: 'ruby', base: '書', rt: 'か' }, 'く'],
         options: [['かいてください。'], ['かくてください。']],
-        correct: 0,
+        correct: [0],
       },
     ],
     images: {},
@@ -217,7 +217,7 @@ const GRAMMAR: ContentPack['lessons'] = [
       {
         prompt: ['How many?', { t: 'img', file: 'grammar.png', alt: 'three dots' }],
         options: [['ひとつ'], ['ふたつ'], ['みっつ'], ['よっつ'], ['いつつ'], ['むっつ']],
-        correct: 2,
+        correct: [2],
       },
     ],
     images: { 'grammar.png': SYNTHETIC_PNG },

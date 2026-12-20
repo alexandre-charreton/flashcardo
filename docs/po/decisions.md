@@ -134,3 +134,11 @@ multiple-choice variant; 2,222 cues; options per cue: 4 for 2,046 cues, 3 for 11
   reference; a page without a link uses its title without the "Exercice:" / "Lesson n" prefix. Reason: the link labels
   are mostly sentence fragments ("Click here" on 33 pages, "combine them using te-forms", "Grammar 1"). R52.4.1 amended.
 
+## 2026-12-20 — Grammar cues with several correct options (user answer)
+Asked while building T-7-02: the GSR source marks 2 or 3 options as correct (`A` prefix) in 166 of the 2,222 grammar
+cues, on 30 pages. They are real alternatives (two spellings or readings of the same answer, or two acceptable word
+orders), and GSR counts a click on any of them as right. R30 said "one correct".
+- **Any marked option is right**, as in GSR: the cue shows all its options, picking any marked one is a correct answer,
+  and the feedback shows every right option. R30 amended ("one or more correct"). The pack keeps the indexes of all
+  marked options (ADR-020 §2); a cue needs at least one marked and at least one unmarked option.
+

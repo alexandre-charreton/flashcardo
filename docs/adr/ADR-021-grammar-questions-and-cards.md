@@ -13,7 +13,9 @@ of Phase 3 builds questions from item faces (ADR-012); grammar has no faces of t
    items get no other format. `Face` gains `{ kind: 'rich', nodes: RichNode[] }`. `Question` gains optional
    `instruction: RichNode[]`, `images: Record<file, dataUrl>` and `cue: number`. For a grammar question, the prompt is
    the cue's prompt as a rich face, and the options are the cue's options as rich faces (`itemId` = the grammar item for
-   each), shuffled; `correctIndex` points at the authored correct one. No distractor is generated (R50 exception), so
+   each), shuffled; `correctIndex` points at the first authored correct one and `correctIndexes` lists every correct one (a
+   cue may have several, decisions.md "Grammar cues with several correct options"); picking any of them is a correct
+   answer, and the feedback marks them all. No distractor is generated (R50 exception), so
    R33 does not apply.
 2. **Cue choice**: `QuestionContext` gains `lastCueOf(itemId): number | undefined`. With more than one cue, the cue is
    chosen at random among the others; otherwise cue 0. The previous cue comes from the log: `AnswerEvent` gains an

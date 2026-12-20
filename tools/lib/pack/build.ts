@@ -14,6 +14,7 @@ import { wordKey } from './clean';
 import { deckNotesOf, orderDeckWords, parseDeckNote } from './deck';
 import { PackBuildError } from './errors';
 import { extraWords } from './extra';
+import { buildGrammarItem, buildGrammarPoint, grammarIndex, grammarReportSection, grammarSources } from './grammar';
 import { kanjiCurriculum, kanjiItems, parseKanjiMeaningOverrides } from './kanji';
 import { readKanjidicGz } from './kanjidic';
 import { buildReading, lessonImageReader, readingSources } from './readings';
@@ -25,11 +26,13 @@ export interface BuildPaths {
   readonly kanjidicGz: string;
   readonly overridesDir: string;
 }
-/** The CLI passes expectedKanjiCount 317 and expectedReadingCount 30. */
+/** The CLI passes the counts of the fork on 2026-12-20 (317 kanji, 30 readings, 214 grammar items, 2,222 cues). */
 export interface BuildOptions {
   readonly builtAt: string;
   readonly expectedKanjiCount?: number;
   readonly expectedReadingCount?: number;
+  readonly expectedGrammarCount?: number;
+  readonly expectedGrammarCues?: number;
 }
 export interface BuildOutput {
   readonly pack: ContentPack;
@@ -99,8 +102,19 @@ export async function buildContentPack(paths: BuildPaths, options: BuildOptions)
     dropped: dropped.buttons + dropped.icons,
   }));
 
+  // Grammar (T-7-02, ADR-020): one item per page with a multiple-choice variant, and the index sections they link.
+  const grammar = buildGrammar(paths.gsrRoot, readImage);
+  const expect = (expected: number | undefined, found: number, what: string): void => {
+    if (expected !== undefined && found !== expected) {
+      throw new PackBuildError(`expected ${String(expected)} ${what}, found ${String(found)}`, 'grammar pages');
+    }
+  };
+  expect(options.expectedGrammarCount, grammar?.items.length ?? 0, 'grammar items');
+  expect(options.expectedGrammarCues, grammar?.items.reduce((s, i) => s + i.cues.length, 0) ?? 0, 'grammar cues');
+
   const { pack, report } = assemblePack({
     readings: builtReadings.map((r) => r.entry),
+    ...(grammar === null ? {} : { grammar: grammar.items, grammarPoints: grammar.points }),
     deckWords,
     extraWords: extra.words,
     kanji: kanji.items,
@@ -124,7 +138,35 @@ export async function buildContentPack(paths: BuildPaths, options: BuildOptions)
       extraMergedDuplicates: extra.mergedDuplicates,
       extraIgnoredEntries: extra.ignoredEntries,
       deckNotesOfOtherTypes: ignored,
+      ...(grammar === null
+        ? {}
+        : {
+            grammarItems: grammar.items.length,
+            grammarPoints: grammar.points.length,
+            grammarCues: grammar.items.reduce((s, i) => s + i.cues.length, 0),
+            grammarLeftOut: grammar.leftOut.length,
+          }),
     },
   });
-  return { pack, report, reportMarkdown: renderBuildReport(report, pack, readingRows) };
+  const grammarLines =
+    grammar === null ? [] : grammarReportSection(grammar.rows, grammar.leftOut, grammar.points.length);
+  return { pack, report, reportMarkdown: [renderBuildReport(report, pack, readingRows), ...grammarLines].join('\n') };
+}
+
+/** The grammar items and points of the fork; null when the fork has no grammar pages (a pack below version 3). */
+function buildGrammar(gsrRoot: string, readImage: (file: string) => Buffer) {
+  const { sources, leftOut } = grammarSources(gsrRoot);
+  if (sources.length === 0) return null;
+  const indexPath = join(gsrRoot, 'lessons-3rd', 'appendix', 'grammar-index', 'index.html');
+  if (!existsSync(indexPath)) throw new PackBuildError('the grammar index page is missing', 'grammar index');
+  const index = grammarIndex(readFileSync(indexPath, 'utf8'));
+  const built = sources.map((source) => buildGrammarItem(source, index, readImage));
+  const items = built.map((b) => b.item);
+  const linked = [...new Set(items.flatMap((i) => (i.pointId === undefined ? [] : [i.pointId])))];
+  const points = linked.map((id) => {
+    const section = index.get(id);
+    if (section === undefined) throw new PackBuildError(`missing grammar-index section "${id}"`, 'grammar index');
+    return buildGrammarPoint(section);
+  });
+  return { items, points, leftOut, rows: built.map((b) => b.report) };
 }

@@ -27,10 +27,36 @@ export interface SyntheticReadingPage {
   readonly quizlet: string;
 }
 
+/** A grammar page (ADR-020): written as lessons-3rd/lesson-<n>/<slug>/index.html with format 'practice'. */
+export interface SyntheticGrammarPage {
+  readonly lesson: number;
+  /** e.g. 'grammar-1'. */
+  readonly slug: string;
+  /** The whole title, e.g. 'Exercice: A synthetic point'. */
+  readonly title: string;
+  readonly keywords: string;
+  readonly type: string | readonly string[];
+  /** A string or a list (one per variant), or JavaScript source such as `Genki.lang.std_multi`. */
+  readonly info: string | readonly string[] | { readonly js: string };
+  readonly quizlet: unknown;
+}
+
+/** One section of the synthetic grammar index (lessons-3rd/appendix/grammar-index/index.html). */
+export interface SyntheticGrammarSection {
+  readonly id: string;
+  readonly number: number;
+  readonly title: string;
+  readonly ref: string;
+  readonly body: string;
+}
+
 export interface SyntheticGsr {
   readonly kanjiPages?: readonly SyntheticKanjiPage[];
   readonly jisho?: readonly JishoEntry[];
   readonly readingPages?: readonly SyntheticReadingPage[];
+  readonly grammarPages?: readonly SyntheticGrammarPage[];
+  /** Sections of the grammar index, grouped under one lesson heading each (by the lesson of their id). */
+  readonly grammarIndex?: readonly SyntheticGrammarSection[];
   /** Written to resources/images/lesson-images/<file>. */
   readonly pictures?: Readonly<Record<string, Buffer>>;
 }
@@ -49,6 +75,56 @@ function readingHtml(page: SyntheticReadingPage): string {
       info : ${JSON.stringify(page.info)},
       quizlet : ${JSON.stringify(page.quizlet)}
     });</script>
+  </body>
+</html>
+`;
+}
+
+function grammarHtml(page: SyntheticGrammarPage): string {
+  const info = typeof page.info === 'object' && 'js' in page.info ? page.info.js : JSON.stringify(page.info);
+  return `<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>${page.title} - Leçon ${page.lesson} | Synthetic</title>
+    <meta name="keywords" content="${page.keywords}" />
+  </head>
+  <body>
+    <script>Genki.generateQuiz({
+      format : 'practice',
+      type : ${JSON.stringify(page.type)},
+      info : ${info},
+      quizlet : ${JSON.stringify(page.quizlet)}
+    });</script>
+  </body>
+</html>
+`;
+}
+
+/** The grammar index page, shaped like the fork's: a lesson heading, a toggle button, then the sections. */
+export function grammarIndexHtml(sections: readonly SyntheticGrammarSection[]): string {
+  const lessons = [...new Set(sections.map((s) => Number(/^l(\d+)-/.exec(s.id)?.[1] ?? 0)))];
+  const parts = lessons.map((lesson) => {
+    const own = sections.filter((s) => s.id.startsWith(`l${String(lesson)}-`));
+    return `<h2 id="lesson-grammar-${String(lesson)}" class="lesson-title">Lesson ${String(lesson)} <span class="page-data">Synthetic</span></h2>
+        <div class="center"><button class="button grammar-toggler"><i class="fa">&#xf07c;</i><span>Show</span></button></div>
+        <div id="exercises-${String(lesson)}" class="lesson-exercises">
+${own
+  .map(
+    (s) =>
+      `          <h3 id="${s.id}" class="workbook-title" data-keywords="synthetic">${String(s.number)}. ${s.title} <span class="page-data">${s.ref}</span></h3>\n          ${s.body}`,
+  )
+  .join('\n')}
+        </div>`;
+  });
+  return `<!doctype html>
+<html lang="fr">
+  <head><meta charset="utf-8" /><title>Synthetic grammar index</title></head>
+  <body>
+    <h1>Synthetic grammar index</h1>
+    ${parts.join('\n    ')}
+    <h3 id="note-1">A synthetic note</h3>
+    <script>GRIndex.jump();</script>
   </body>
 </html>
 `;
@@ -96,6 +172,16 @@ export function writeGsrTree(root: string, gsr: SyntheticGsr): string {
     const dir = join(root, 'lessons-3rd', `lesson-${page.lesson}`, page.slug);
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'index.html'), readingHtml(page), 'utf8');
+  }
+  for (const page of gsr.grammarPages ?? []) {
+    const dir = join(root, 'lessons-3rd', `lesson-${page.lesson}`, page.slug);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'index.html'), grammarHtml(page), 'utf8');
+  }
+  if (gsr.grammarIndex !== undefined) {
+    const dir = join(root, 'lessons-3rd', 'appendix', 'grammar-index');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'index.html'), grammarIndexHtml(gsr.grammarIndex), 'utf8');
   }
   const pictureDir = join(root, 'resources', 'images', 'lesson-images');
   for (const [file, bytes] of Object.entries(gsr.pictures ?? {})) {

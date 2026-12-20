@@ -36,6 +36,8 @@ describe('content pack schema: grammar', () => {
     expect(plain?.pointId).toBeUndefined();
     expect(plain?.cues[0]?.options).toHaveLength(6);
     expect(plain?.images['grammar.png']).toBe(SYNTHETIC_PNG);
+    // A cue may mark several options as correct (decisions.md 2026-12-20).
+    expect(linked?.cues.map((c) => c.correct)).toEqual([[0, 2], [1], [0]]);
     // After every word of lesson 4, in page order (R30, R29).
     expect(pack.lessons.map((i) => i.order)).toEqual(pack.lessons.map((_, n) => n));
     expect(pack.lessons.slice(-2).map((i) => i.id)).toEqual(['lesson:gr:4-grammar-1', 'lesson:gr:4-grammar-2']);
@@ -49,9 +51,12 @@ describe('content pack schema: grammar', () => {
     if (!cue) throw new Error('fixture grammar has no cue');
     const cases: [Partial<PackGrammar>, string][] = [
       [{ cues: [] }, 'cues'],
-      [{ cues: [{ ...cue, options: [['only one']], correct: 0 }] }, 'options'],
+      [{ cues: [{ ...cue, options: [['only one']], correct: [0] }] }, 'options'],
       [{ cues: [{ ...cue, options: Array.from({ length: 7 }, () => ['x']) }] }, 'options'],
-      [{ cues: [{ ...cue, correct: 4 }] }, 'correct'],
+      [{ cues: [{ ...cue, correct: [4] }] }, 'correct'],
+      [{ cues: [{ ...cue, correct: [] }] }, 'correct'],
+      [{ cues: [{ ...cue, correct: [1, 1] }] }, 'correct'],
+      [{ cues: [{ ...cue, correct: [0, 1, 2, 3] }] }, 'at least one wrong option'],
       [{ id: 'lesson:gr:x' }, 'id'],
       [{ pointId: 'l9-p9' }, 'l9-p9'],
       [{ instruction: [nested(17)] }, 'deeper than'],

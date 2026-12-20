@@ -970,7 +970,7 @@ accessibility and performance check (decisions.md "Phase 7: grammar options and 
 - `src/domain/richText.ts`: `RichNode` (the ADR-018 tree, moved; tags + `ol`, `u`, `s`; roles + `emphasis`, `example`,
   `box`, `bold`). `src/content/schema.ts` keeps `ReadingNode` as an alias and one tree check for every tree.
 - `GrammarItem` (category `lesson`, subtype `grammar`; `title`, `pointId?`, `ref`, `instruction`, `cues`, `images`),
-  `GrammarCue { prompt, options, correct }`, `GrammarPoint { id, lesson, title, ref, body }`.
+  `GrammarCue { prompt, options, correct: number[] }` (one or more correct options), `GrammarPoint { id, lesson, title, ref, body }`.
 - Pack schema version 3: `lessons` holds words and grammar; `grammarPoints` required from version 3; versions 1 and 2
   still import. Dexie version 5: `grammarPoints: 'id'`; `ContentRepository.getGrammarPoint(id)`;
   `PackInfo.grammarCount`.

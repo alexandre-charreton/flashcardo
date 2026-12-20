@@ -96,12 +96,12 @@ export interface LessonItem {
   readonly example?: { readonly jp: readonly RubySegment[]; readonly en: string };
 }
 
-/** One cue of a grammar page (R30): its prompt and its hand-written options, the correct one at `correct`. */
+/** One cue of a grammar page (R30): its prompt and its hand-written options; `correct` lists the right ones (1 or more). */
 export interface GrammarCue {
   readonly prompt: readonly RichNode[];
   /** As authored, in source order: 2 to 6 (decisions.md 2026-12-20). */
   readonly options: readonly (readonly RichNode[])[];
-  readonly correct: number;
+  readonly correct: readonly number[];
 }
 
 /** A GSR grammar page with a multiple-choice variant (R30, R52.4; ADR-020 §2). */

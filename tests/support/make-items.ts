@@ -60,7 +60,7 @@ export function grammarItem(slug: string, overrides: Partial<GrammarItem> = {}):
     title: `Synthetic point ${slug}`,
     ref: 'Genki I: p.1',
     instruction: ['Choose the right word.'],
-    cues: [{ prompt: ['これは＿＿です。'], options: [['ねこ'], ['いぬ']], correct: 0 }],
+    cues: [{ prompt: ['これは＿＿です。'], options: [['ねこ'], ['いぬ']], correct: [0] }],
     images: {},
     ...overrides,
   };

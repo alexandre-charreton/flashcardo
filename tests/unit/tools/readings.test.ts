@@ -97,7 +97,7 @@ describe('reading extractor', () => {
 
   it('R40: a blank keeps every accepted alternate, with %() groups expanded', () => {
     const blanks: ReadingBlank[] = [];
-    htmlToNodes('{%(あの/この/)いぬ|%(a/b)c|answer}', blanks, 'test');
+    htmlToNodes('{%(あの/この/)いぬ|%(a/b)c|answer}', 'test', { blanks, pictures: true });
     expect(blanks[0]?.accepted).toEqual(['あのいぬ', 'このいぬ', 'いぬ', 'ac', 'bc']);
     expect(parseBlank('ねこ|猫|answer')).toEqual({ kind: 'auto', accepted: ['ねこ', '猫'] });
     expect(parseBlank('ねこ|a cat')).toEqual({ kind: 'auto', accepted: ['ねこ'], hint: 'a cat' });
@@ -136,7 +136,7 @@ describe('reading extractor', () => {
       '<button>{!IMG|map.png|a map}</button>',
       '<i class="fa fa-x">{こたえ}</i>',
     ]) {
-      expect(() => htmlToNodes(html, [], 'L4 test-page')).toThrow(
+      expect(() => htmlToNodes(html, 'L4 test-page', { blanks: [], pictures: true })).toThrow(
         /a blank or picture inside <(ruby|button|i)> in L4 test-page/,
       );
     }
@@ -167,8 +167,8 @@ describe('reading extractor', () => {
       '&#65;&#x42;&unknown;<!-- note -->a < b</div><ruby>山</ruby>' +
         '<ruby>川<rp>(</rp><rt>かわ</rt><rp>)</rp></ruby>{!AUDIO|track}' +
         '<button><span>x</span><br><hr></button><b>c</b> <i>d</i><div>e</div> <div>f</div>',
-      [],
       'test',
+      { blanks: [], pictures: true },
     );
     expect(nodes).toEqual([
       'AB&unknown;a < b山',
@@ -180,7 +180,57 @@ describe('reading extractor', () => {
       { t: 'div', c: ['f'] },
     ]);
     // Without a blank list, braces stay text (the instructions).
-    expect(htmlToNodes('{a}', null, 'test')).toEqual(['{a}']);
+    expect(htmlToNodes('{a}', 'test', { blanks: null, pictures: false })).toEqual(['{a}']);
+  });
+
+  it('R30, R52: markup inside a ruby keeps the ruby whole, even a closing tag that matches an outer element', () => {
+    const options = { blanks: null, pictures: false };
+    expect(htmlToNodes('<span>a<ruby><span>見</span><rt>み</rt></ruby>る</span>', 'test', options)).toEqual([
+      { t: 'span', c: ['a', { t: 'ruby', base: '見', rt: 'み' }, 'る'] },
+    ]);
+    expect(
+      htmlToNodes(
+        '<u><ruby><u>山</u><rt>やま</rt></ruby></u><strong><ruby>川<strong></strong><rt>かわ</rt></ruby></strong>',
+        'test',
+        options,
+      ),
+    ).toEqual([
+      { t: 'u', c: [{ t: 'ruby', base: '山', rt: 'やま' }] },
+      { t: 'b', c: [{ t: 'ruby', base: '川', rt: 'かわ' }] },
+    ]);
+    // A ruby inside a ruby joins its base and its reading to the outer one.
+    expect(htmlToNodes('<ruby><ruby>漢<rt>かん</rt></ruby>字<rt>じ</rt></ruby>', 'test', options)).toEqual([
+      { t: 'ruby', base: '漢字', rt: 'かんじ' },
+    ]);
+  });
+
+  it('R30: pictures can be read without blanks, and braces that are not pictures then stay text', () => {
+    expect(htmlToNodes('{!IMG|pic.png|a <b>cat</b>} {a}', 'test', { blanks: null, pictures: true })).toEqual([
+      { t: 'img', file: 'pic.png', alt: 'a cat' },
+      ' {a}',
+    ]);
+    expect(htmlToNodes('{!IMG|pic.png|x}', 'test', { blanks: null, pictures: false })).toEqual(['{!IMG|pic.png|x}']);
+  });
+
+  it('R30, R52: links, struck, underlined and numbered text and the GSR text classes are kept', () => {
+    const nodes = htmlToNodes(
+      '<a href="#l1-p1" target="_blank">see</a><strike>no</strike><u>yes</u><ol><li>one</li></ol>' +
+        '<span class="main-color">m</span><div class="example">e</div><div class="box-color">b</div>' +
+        '<span class="t-bold">t</span><span class="spoiler">s</span>',
+      'test',
+      { blanks: null, pictures: false },
+    );
+    expect(nodes).toEqual([
+      { t: 'span', c: ['see'] },
+      { t: 's', c: ['no'] },
+      { t: 'u', c: ['yes'] },
+      { t: 'ol', c: [{ t: 'li', c: ['one'] }] },
+      { t: 'span', c: ['m'], roles: ['emphasis'] },
+      { t: 'div', c: ['e'], roles: ['example'] },
+      { t: 'div', c: ['b'], roles: ['box'] },
+      { t: 'span', c: ['t'], roles: ['bold'] },
+      { t: 'span', c: ['s'] },
+    ]);
   });
 
   it('R41: an answer of signs only is self-marked; an empty last segment is not a flag', () => {

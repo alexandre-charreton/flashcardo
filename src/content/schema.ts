@@ -254,11 +254,15 @@ export const GrammarCueSchema = z
   .strictObject({
     prompt: nodeList,
     options: z.array(nodeList).min(2).max(6),
-    correct: z.number().int().nonnegative(),
+    /** The indexes of the options marked correct: one or more (decisions.md 2026-12-20), ascending. */
+    correct: z.array(z.number().int().nonnegative()).min(1).max(5),
   })
   .superRefine((cue, ctx) => {
-    if (cue.correct >= cue.options.length)
-      ctx.addIssue({ code: 'custom', message: 'correct must name one of the options', path: ['correct'] });
+    const issue = (message: string): void => ctx.addIssue({ code: 'custom', message, path: ['correct'] });
+    if (cue.correct.some((n) => n >= cue.options.length)) issue('correct must name options of the cue');
+    if (cue.correct.some((n, i) => i > 0 && n <= (cue.correct[i - 1] ?? -1)))
+      issue('correct must list each option once, in ascending order');
+    if (cue.correct.length >= cue.options.length) issue('a cue needs at least one wrong option');
   });
 
 export const GrammarItemSchema = z

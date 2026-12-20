@@ -10,6 +10,9 @@ import { EXPECTED_KANJI_COUNT } from './lib/pack/kanji';
 
 /** The fork's reading pages, lessons 1–23 (R38). */
 const EXPECTED_READING_COUNT = 30;
+/** The fork's grammar pages with a multiple-choice variant, and their cues (R30, ADR-020; probe of 2026-12-20). */
+const EXPECTED_GRAMMAR_COUNT = 214;
+const EXPECTED_GRAMMAR_CUES = 2222;
 import { buildContentPack } from './lib/pack/build';
 import { assertInsideContentSrc, findDeck, parseBuildArgs } from './lib/pack/cli';
 import { PackBuildError } from './lib/pack/errors';
@@ -32,6 +35,8 @@ async function main(): Promise<void> {
       builtAt: new Date().toISOString(),
       expectedKanjiCount: EXPECTED_KANJI_COUNT,
       expectedReadingCount: EXPECTED_READING_COUNT,
+      expectedGrammarCount: EXPECTED_GRAMMAR_COUNT,
+      expectedGrammarCues: EXPECTED_GRAMMAR_CUES,
     },
   );
   mkdirSync(args.out, { recursive: true });
