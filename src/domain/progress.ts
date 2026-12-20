@@ -1,0 +1,121 @@
+/**
+ * Progress projection (ADR-011): replays the event log into scores, learned items, sessions and last activity.
+ * Pure; the input is never mutated.
+ */
+import { compareEvents, type ProgressEvent, type SessionMode } from './events';
+import type { Category } from './items';
+import { INITIAL_SCORE, isKnown, scoreAfterQuizAnswer } from './score';
+
+export interface ItemProgress {
+  readonly score: number;
+  readonly learnedAt: number | null;
+  readonly lastAskedAt: number | null;
+}
+
+export interface SessionSummary {
+  readonly sessionId: string;
+  readonly category: Category;
+  readonly mode: SessionMode;
+  readonly startedAt: number;
+  /** Items with at least one answer in the session, in first-answer order. */
+  readonly askedItemIds: readonly string[];
+}
+
+export interface Progress {
+  readonly items: ReadonlyMap<string, ItemProgress>;
+  /** In start order. */
+  readonly sessions: readonly SessionSummary[];
+  readonly lastActivity: ReadonlyMap<Category, number>;
+}
+
+interface MutableSession {
+  sessionId: string;
+  category: Category;
+  mode: SessionMode;
+  startedAt: number;
+  askedItemIds: string[];
+}
+
+export function projectProgress(events: readonly ProgressEvent[]): Progress {
+  const unique = new Map<string, ProgressEvent>();
+  for (const event of events) if (!unique.has(event.id)) unique.set(event.id, event);
+  const ordered = [...unique.values()].sort(compareEvents);
+
+  const items = new Map<string, ItemProgress>();
+  const sessions = new Map<string, MutableSession>();
+  const lastActivity = new Map<Category, number>();
+  const itemOf = (id: string): ItemProgress =>
+    items.get(id) ?? { score: INITIAL_SCORE, learnedAt: null, lastAskedAt: null };
+
+  for (const event of ordered) {
+    if (event.kind === 'sessionStarted') {
+      if (!sessions.has(event.sessionId)) {
+        sessions.set(event.sessionId, {
+          sessionId: event.sessionId,
+          category: event.category,
+          mode: event.mode,
+          startedAt: event.ts,
+          askedItemIds: [],
+        });
+      }
+    }
+    const session = sessions.get(event.sessionId);
+    if (!session) continue; // An event of an unknown session cannot be placed in a mode or a category.
+    lastActivity.set(session.category, event.ts);
+
+    if (event.kind === 'answer') {
+      const current = itemOf(event.itemId);
+      items.set(event.itemId, {
+        ...current,
+        score: session.mode === 'quiz' ? scoreAfterQuizAnswer(current.score, event.outcome) : current.score,
+        lastAskedAt: event.ts,
+      });
+      if (!session.askedItemIds.includes(event.itemId)) session.askedItemIds.push(event.itemId);
+    } else if (event.kind === 'learned') {
+      for (const id of event.itemIds) {
+        const current = itemOf(id);
+        if (current.learnedAt === null) items.set(id, { ...current, learnedAt: event.ts });
+      }
+    }
+  }
+
+  return {
+    items,
+    sessions: [...sessions.values()].sort((a, b) => a.startedAt - b.startedAt),
+    lastActivity,
+  };
+}
+
+export function scoreOf(progress: Progress, itemId: string): number {
+  return progress.items.get(itemId)?.score ?? INITIAL_SCORE;
+}
+
+export function isLearned(progress: Progress, itemId: string): boolean {
+  return (progress.items.get(itemId)?.learnedAt ?? null) !== null;
+}
+
+export interface CategoryStatus {
+  readonly known: number;
+  readonly learned: number;
+  readonly total: number;
+}
+
+/** R2: known (learned, score ≥ 8, R4) and learned items out of the category's items. */
+export function categoryStatus(progress: Progress, categoryItemIds: readonly string[]): CategoryStatus {
+  let known = 0;
+  let learned = 0;
+  for (const id of categoryItemIds) {
+    if (!isLearned(progress, id)) continue;
+    learned++;
+    if (isKnown(scoreOf(progress, id))) known++;
+  }
+  return { known, learned, total: categoryItemIds.length };
+}
+
+/** R44: items asked in the last `sessionCount` Revision or Quiz sessions of the category that asked at least one item. */
+export function recentlyAskedItems(progress: Progress, category: Category, sessionCount = 4): ReadonlySet<string> {
+  const recent = progress.sessions
+    .filter((s) => s.category === category && s.mode !== 'learn' && s.askedItemIds.length > 0)
+    .slice(-sessionCount);
+  return new Set(recent.flatMap((s) => s.askedItemIds));
+}
