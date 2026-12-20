@@ -232,7 +232,8 @@ change; both discovery reports must regenerate byte-identical).
   **not** happen, at most 3 s, with a comment.
 
 ## 5. Data model (sketch for Phases 2–7; PLAN §2.3 adjusted to requirements v1.0)
-Items: the Phase 2 types in §10.1 replace the `Item` sketch below. The event sketch stays the Phase 3 starting point.
+Items: the Phase 2 types in §10.1 replace the `Item` sketch below. Events: §12.2 and ADR-011 replace the event sketch
+(schema 1: `sessionStarted`, `answer` with `outcome`, `learned`; reading and settings events come in Phases 4–6).
 
 ```ts
 type Category = 'kana' | 'kanji' | 'lesson' | 'reading';
@@ -286,7 +287,7 @@ file picker, stored in IndexedDB, uploaded to Drive appdata (Phase 5).
 | Phase | Design focus |
 |---|---|
 | 2 Content | Designed in §10 (ADR-006 … ADR-010). |
-| 3 Engine | `src/domain`: scoring, pools, spacing, weighted selection, timer formula, formats, distractors (R33, R50), normalization (R40); ≥ 95 % coverage; property tests with seeded Rng. |
+| 3 Engine | Designed in §12 (ADR-011 … ADR-013). |
 | 4 Core UI | Home tiles, Learn/Revise/Quiz, TimerBar (`requestAnimationFrame`, injected clock), Settings, dark mode (`prefers-color-scheme` + `data-theme`). |
 | 5 Sync | Drive adapter behind `SyncPort`, FakeAdapter for tests, sync status UI. |
 | 6 Reading | GSR extractor from the **fork** (the English clone has no exercise pages, ADR-007); reading pages (R38) taken from the fork as is, English or French (D5 relaxed, decisions.md 2026-12-19); pack schema v2 (`readings`, `assets` for pictures), unlock rule R39, typed answers R40/R41, self-marking. |
@@ -585,3 +586,104 @@ pipeline diagram, `counts` at the pack's top level as in §10.2 and the T-2-01 c
 the two wording touch-ups to T-2-01's code); T-2-06 (R29 label rule + test); T-2-08 (synthetic meanings pages, report
 keys); T-2-12 (test title); T-2-13 (README credits, demo step 5); this file (§5, §8, §10.1, §10.3, §10.4, §10.7, §11).
 T-2-01 was not touched.
+
+## 12. Phase 3 slice in detail: the engine (ADR-011 … ADR-013)
+
+Scope (PLAN §3): `src/domain` holds every learning rule as pure, deterministic functions with ≥ 95 % coverage. The clock
+and the randomness are injected (`Clock`, `Rng` in `src/domain/types.ts`). No storage and no UI in this phase. Phase 4
+stores the events (Dexie) and builds the screens on these functions. Demo (fast track: no gate): the rule-by-rule test
+report `docs/reviews/phase-3-rules-report.md`, written by `npm run rules-report`.
+
+Rules realised here: R2, R3, R4 (status), R13–R16, R43 (score), R17, R18, R44, R45, R46 (pools and sizes), R19–R21,
+R25, R27, R37 (formats), R33, R34, R35, R36 (option faces), R50 (options), R22, R23, R30.1, R47 (timer values,
+colours, feedback delay), R48 (learning plan), R39 (reading unlock counts), R40 (typed-answer matching). R30 grammar
+questions, R41/R42 reading grading and R52 cards come in Phases 6–7.
+
+### 12.1 Modules (`src/domain/`)
+| File | Content | Rules |
+|---|---|---|
+| `random.ts` | `seededRng` (mulberry32), `randomInt`, `pickOne`, `shuffle`, `weightedSample` (without replacement) | ADR-013 |
+| `score.ts` | score constants, `scoreAfterQuizAnswer`, `isKnown` | R4, R13–R16, R43 |
+| `settings.ts` | `EngineSettings`, `DEFAULT_SETTINGS`, `SETTING_LIMITS`, `validateSettings` | R46, R47, R48.1 |
+| `timer.ts` | `timeAllowedMs`, `timerColour`, `secondsLeftLabel`, `CORRECT_FEEDBACK_MS` | R22, R23, R30.1, R47 |
+| `events.ts` | progress event types (schema 1), `compareEvents` | ADR-011 |
+| `progress.ts` | `projectProgress`, `scoreOf`, `isLearned`, `categoryStatus`, `recentlyAskedItems` | R2, R3, R4, R13–R16, R43, R44 |
+| `pools.ts` | `revisionCandidates`, `quizCandidates`, `planPractice` | R11, R12, R17, R18, R44, R45, R46 |
+| `formats.ts` | `QuestionFormat`, `formatsFor`, `meaningText` | R19–R21, R25, R27, R35, R37 |
+| `distractors.ts` | `pickDistractors` (R33 key sets, nearest lessons first, script groups) | R25, R27, R33, R50 |
+| `questions.ts` | `Face`, `Option`, `Question`, `buildQuestion` | R19–R21, R27, R34, R36, R37, R50 |
+| `learning.ts` | `nextItemsToLearn`, `weakOlderItems`, `planLearningChecks` | R10, R48 |
+| `readingRules.ts` | `itemsLeftToUnlock`, `normalizeTypedAnswer`, `typedAnswerMatches` | R39, R40 |
+
+### 12.2 Progress = events, everything else = projections (ADR-011)
+Schema 1 events: `sessionStarted { sessionId, category, mode: 'learn' | 'revise' | 'quiz' }`,
+`answer { sessionId, itemId, outcome: 'correct' | 'wrong' | 'timeout' }`, `learned { sessionId, itemIds }`. Each has
+`id` (unique, from the app), `ts` (ms, from the injected clock) and `device`. `projectProgress(events)` removes
+duplicate ids (sync is a union), sorts by `(ts, id)` and replays:
+- score: only answers of a `quiz` session change it: +1 / −2 / −2 for a time-out, clamped 0..10, from 0 (R13–R16, R43);
+- learned: the first `learned` event of an item (a second one, e.g. from another device, changes nothing);
+- last asked (R48.2 ties): the latest answer of the item in any mode;
+- sessions: per session its category, mode, start and the items it asked (items with at least one answer);
+- last activity (R3): the latest event `ts` of each category's sessions.
+`recentlyAskedItems(progress, category)` = the items asked in the last 4 revise/quiz sessions of the category that asked
+at least one item (R44: an interrupted session counts with what it asked).
+
+### 12.3 Practice sessions (R45, R46)
+`planPractice(mode, categoryItemIds, progress, settings, rng)` returns `{ kind: 'empty' }` or
+`{ kind: 'ready', itemIds }`. Revision candidates: learned, score < 10, weight 3 when score ≤ 7 and 1 when 8 or 9.
+Quiz candidates: learned, weight 1. In both, an item with score ≥ 8 that is in `recentlyAskedItems` is left out. The
+draw is `weightedSample` without replacement (each item at most once), of size min(setting, candidates).
+
+### 12.4 Questions (ADR-012)
+Formats: kana `kana-to-romaji`, `romaji-to-kana`; kanji `kanji-to-meaning`, `meaning-to-kanji`, `kanji-to-reading`
+(only with at least one reading; `々` has none); words and expressions `word-to-meaning`, `meaning-to-word`,
+`written-to-reading` (only when the written form has kanji and every one is a learned Kanjis item; a kanji Genki never
+teaches is never learned, so R37.2 follows). `buildQuestion(item, ctx, rng)` picks a random valid format (R50), builds
+the prompt face, the correct option and 3 distractors, and shuffles the 4 options. A face is data, not markup:
+`word` faces carry the furigana segments and a `furigana` flag (false only in the `written-to-reading` prompt, R36);
+`meaning` faces carry the meaning text with "(tr.)" / "(intr.)" (R35) and never the hints, which travel on the
+question (R34). The UI (Phase 4) renders faces with `WrittenForm` and the learned-kanji predicate.
+
+Distractors (R33, R50): candidates are the category's items of the same subtype (kana: same script; basic and extended
+katakana together), other than the target, that have the field the format needs. They are grouped by lesson distance
+(own lesson, ±1, ±2, …; kana have one group), shuffled within each group, and taken in order while valid. A candidate is
+**invalid** when its option text is already an option, when its answer is a correct answer for the prompt (any item
+whose prompt keys meet the target's prompt keys counts: e.g. じ and ぢ for "ji"), or, for words, when it shares the
+written form, the reading or any meaning sense with the target. Kanji readings: the correct option is one random reading
+of the target; a distractor shows one random reading of its kanji that is not a reading of the target (R27).
+
+### 12.5 Learning (R48)
+`nextItemsToLearn(categoryItems, progress, n, fromLesson)`: the first n unlearned items in Genki order; with a start
+lesson, those from that lesson on first, then the earliest unlearned ones. `weakOlderItems(categoryItems, progress)`: the
+3 learned items with the lowest scores, ties by least recently asked (never asked first), then Genki order.
+`planLearningChecks(newItems, weakItems, rng)`: every new and weak item once, shuffled. The `learned` event is written by
+the UI at the result screen (Phase 4).
+
+### 12.6 Timer (R22, R23, R30.1, R47)
+`timeAllowedMs(score, settings, kind)` = (T0 − (T0 − T10) × score / 10) s, × 2 for grammar, in whole ms.
+`timerColour(remainingMs, allowedMs)`: green above 75 % left, yellow above 50 %, orange above 25 %, red at 25 % or less.
+`secondsLeftLabel(ms)` = "⌈ms / 1000⌉ s", never negative. `CORRECT_FEEDBACK_MS = 1200` (R47.1).
+
+### 12.7 Reading rules usable now (R39, R40)
+`itemsLeftToUnlock(lesson, items, isLearned)` gives the counts still to learn per category (all kana; kanji and Lessons
+items of lessons 1..N). `normalizeTypedAnswer` applies NFKC (full/half width), lower case, katakana → hiragana, removes
+。、 and trims; `typedAnswerMatches(given, accepted)` is false for an empty answer. Phase 6 wires them to readings.
+
+### 12.8 Tests
+Unit tests per module with synthetic items (`tests/support/make-items.ts`). Property-style tests run each invariant over
+many seeds of `seededRng` (ADR-013): options always 4 distinct, exactly one correct, never ambiguous (R33); samples never
+repeat an item; scores stay in 0..10. `npm run rules-report` runs the domain tests with Vitest's JSON reporter and
+writes, per R-number of Phase 3, the test titles and their results.
+
+### 12.9 Ticket map
+| Ticket | Title | Depends on |
+|---|---|---|
+| T-3-01 | Seeded randomness, score rules, engine settings | — |
+| T-3-02 | Timer values, colours and countdown label | T-3-01 |
+| T-3-03 | Progress events and projections | T-3-01 |
+| T-3-04 | Revision and Quiz pools and session plans | T-3-03 |
+| T-3-05 | Question formats and meaning text | T-3-01 |
+| T-3-06 | Distractors and question building | T-3-05 |
+| T-3-07 | Learning session plan | T-3-03, T-3-06 |
+| T-3-08 | Reading unlock counts and typed-answer matching | T-3-03 |
+| T-3-09 | Phase 3 closure: traceability, rules report, property tests | all |

@@ -21,9 +21,10 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
   - Phase close: /code-review (high) on 1b302be..b7d4806 gave 4 findings, all fixed test-first in "Phase 2 close"
     (GSR commit read from an enclosing repo; huge files read before the size check; no retry after a failed import /
     same file not choosable again; extra words with a lesson outside 0–23 silently dropped).
-- Next: **Phase 3 — Engine** (PLAN §3): design first (architecture.md, ADRs, tickets T-3-xx), then build. If a ticket is
-  `in-progress` on resume, read its Dev report / progress note and `git status`.
-- Phases 3–7: not started.
+- Phase 3 (engine, pure `src/domain`): design done (architecture §12, ADR-011 … ADR-013, tickets T-3-01 … T-3-09).
+  Build in order: T-3-01, T-3-02, T-3-03, T-3-04, T-3-05, T-3-06, T-3-07, T-3-08, T-3-09. If a ticket is `in-progress`
+  on resume, read its Dev report / progress note and `git status`.
+- Phases 4–7: not started.
 
 ## Key decisions to remember (details in docs/po/decisions.md)
 - GSR: use the **French fork** (content-src/gsr/) for all GSR text; mixed English/French OK; app UI stays English.
