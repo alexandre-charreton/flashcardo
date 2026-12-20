@@ -1,0 +1,68 @@
+/** The app's ContentRepository on Dexie (ADR-008, docs/architecture.md §10.5). */
+import Dexie from 'dexie';
+import { kanaItemById } from '../content/kana';
+import type { Item } from '../domain/items';
+import type { ContentRepository, PackInfo } from './contentRepository';
+import type { FlashcardoDb } from './db';
+import { kanaCount, kanaPage, packInfoOf } from './kanaPages';
+
+/** Returns a plain object (not a class instance) so it can be wrapped by spreading. */
+export function createDexieRepository(db: FlashcardoDb, now: () => Date): ContentRepository {
+  const inLesson = (category: 'kanji' | 'lesson', lesson: number) =>
+    db.items.where('[category+lesson]').equals([category, lesson]);
+  const inCategory = (category: 'kanji' | 'lesson') =>
+    db.items.where('[category+order]').between([category, Dexie.minKey], [category, Dexie.maxKey]);
+
+  return {
+    async getPackInfo(): Promise<PackInfo | null> {
+      const row = await db.meta.get('pack');
+      if (!row) return null;
+      return {
+        packId: row.packId,
+        schemaVersion: row.schemaVersion,
+        builtAt: row.builtAt,
+        importedAt: row.importedAt,
+        counts: row.counts,
+        kanjiCount: row.kanjiCount,
+        lessonCount: row.lessonCount,
+      };
+    },
+
+    async replacePack(pack) {
+      const info = packInfoOf(pack, now().toISOString());
+      // Any error aborts the transaction, so the previous pack stays: no catch here.
+      await db.transaction('rw', db.meta, db.items, async () => {
+        await db.items.clear();
+        await db.items.bulkPut([...pack.kanji, ...pack.lessons]);
+        await db.meta.put({ key: 'pack', ...info });
+      });
+      return info;
+    },
+
+    async countItems(category, lesson) {
+      if (category === 'kana') return lesson === undefined ? kanaCount() : 0;
+      return lesson === undefined ? inCategory(category).count() : inLesson(category, lesson).count();
+    },
+
+    async listItems({ category, lesson, offset, limit }): Promise<Item[]> {
+      if (category === 'kana') return lesson === undefined ? kanaPage(offset, limit) : [];
+      if (lesson === undefined) return inCategory(category).offset(offset).limit(limit).toArray();
+      const sorted = await inLesson(category, lesson).sortBy('order');
+      return sorted.slice(offset, offset + limit);
+    },
+
+    async lessonsOf(category) {
+      const keys = await db.items
+        .where('[category+lesson]')
+        .between([category, Dexie.minKey], [category, Dexie.maxKey])
+        .uniqueKeys();
+      // Compound keys come back as [category, lesson], already in ascending order.
+      return keys.flatMap((k) => (Array.isArray(k) && typeof k[1] === 'number' ? [k[1]] : []));
+    },
+
+    async getItem(id) {
+      if (id.startsWith('kana:')) return kanaItemById(id) ?? null;
+      return (await db.items.get(id)) ?? null;
+    },
+  };
+}

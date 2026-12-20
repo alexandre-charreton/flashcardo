@@ -65,6 +65,22 @@ export default defineConfig([
     },
   },
   {
+    files: ['src/ui/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['dexie', 'fake-indexeddb*', '**/data/db', '**/data/dexieRepository'],
+              message: 'UI talks to storage only through ContentRepository (ADR-008).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['tests/e2e/**/*.spec.ts'],
     rules: {
       'no-restricted-syntax': [
