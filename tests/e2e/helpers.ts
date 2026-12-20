@@ -2,11 +2,15 @@
 import { expect, type BrowserContext, type Page } from '@playwright/test';
 import type { PagesServer } from './server';
 
-/** Counts main-frame navigations of `page` from now on. */
+/**
+ * Counts main-frame document loads of `page` from now on (each one sends a navigation request, also when the service
+ * worker answers it). Not `framenavigated`: that also fires for same-document history changes, such as the router's
+ * startup `history.replaceState`, which are not reloads.
+ */
 export function trackNavigations(page: Page): { readonly count: () => number } {
   let navigations = 0;
-  page.on('framenavigated', (frame) => {
-    if (frame === page.mainFrame()) navigations += 1;
+  page.on('request', (request) => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) navigations += 1;
   });
   return { count: () => navigations };
 }

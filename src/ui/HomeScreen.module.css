@@ -1,0 +1,19 @@
+.title {
+  font-size: clamp(1.75rem, 6vw, 2.5rem);
+  overflow-wrap: anywhere;
+}
+
+.content {
+  width: 100%;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.alert {
+  color: #b00020;
+}

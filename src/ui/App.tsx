@@ -1,23 +1,24 @@
 import type * as React from 'react';
-import styles from './App.module.css';
-import { UpdateBanner } from './UpdateBanner';
+import { useMemo } from 'react';
+import type { DataRouter } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
+import type { ContentRepository } from '../data/contentRepository';
+import { AppServicesContext } from './appContext';
 import type { UpdatePrompt } from './updatePrompt';
 
 export interface AppProps {
   readonly versionLabel: string;
   readonly update: UpdatePrompt;
+  readonly repository: ContentRepository;
+  /** Hash router in the app, memory router in tests. */
+  readonly router: DataRouter;
 }
 
-export function App({ versionLabel, update }: AppProps): React.JSX.Element {
+export function App({ versionLabel, update, repository, router }: AppProps): React.JSX.Element {
+  const services = useMemo(() => ({ versionLabel, update, repository }), [versionLabel, update, repository]);
   return (
-    <>
-      <main className={styles.main}>
-        <h1 className={styles.title}>Hello Flashcardo</h1>
-        <p className={styles.version} data-testid="version-label">
-          {versionLabel}
-        </p>
-      </main>
-      {update.visible && <UpdateBanner updating={update.updating} onUpdate={update.update} onLater={update.later} />}
-    </>
+    <AppServicesContext.Provider value={services}>
+      <RouterProvider router={router} />
+    </AppServicesContext.Provider>
   );
 }
