@@ -143,6 +143,9 @@ export type ContentPack = z.infer<typeof ContentPackSchema>;
 export type PackSources = z.infer<typeof PackSourcesSchema>;
 
 /** Stable JSON used for packId: JSON.stringify({ kanji, lessons }) (key order as built). */
-export function packIdInput(pack: Pick<ContentPack, 'kanji' | 'lessons'>): string {
+export function packIdInput(pack: {
+  readonly kanji: readonly unknown[];
+  readonly lessons: readonly unknown[];
+}): string {
   return JSON.stringify({ kanji: pack.kanji, lessons: pack.lessons });
 }

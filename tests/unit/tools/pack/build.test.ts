@@ -1,0 +1,165 @@
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ContentPackSchema } from '../../../../src/content/schema';
+import { REPORT_COUNT_KEYS } from '../../../../tools/lib/pack/assemble';
+import { buildContentPack, gitHead, type BuildPaths } from '../../../../tools/lib/pack/build';
+import { PackBuildError } from '../../../../tools/lib/pack/errors';
+import { writeApkg, type SyntheticNote } from '../../../support/make-apkg';
+import { writeGsrTree } from '../../../support/make-gsr';
+import { writeKanjidicGz } from '../../../support/make-kanjidic';
+
+// Synthetic sources only (R24): common words, invented glosses, readings written for the test.
+const note = (
+  id: number,
+  lesson: number,
+  japanese: string,
+  ukanji: string,
+  extra: Record<string, string> = {},
+): SyntheticNote => ({
+  id,
+  tags: [`genki-L0${lesson}`],
+  fields: { English: `syn gloss ${id}`, Japanese: japanese, UKanji: ukanji, Part: 'noun', ...extra },
+});
+const NOTES: SyntheticNote[] = [
+  note(1, 1, 'すし', ''),
+  note(2, 2, 'これ', ''),
+  note(3, 3, 'がくせい', '学生', {
+    JpSentence: '<ruby>学生<rt>がくせい</rt></ruby>です。',
+    EnSentence: 'syn I am a student.',
+  }),
+  note(4, 3, 'がっこう', '学校'),
+  note(5, 3, 'いきる', '生きる'),
+  note(6, 4, 'にほん', '日本'),
+  note(7, 4, 'がくせい', '学生'),
+  note(8, 4, 'ほん', '本'),
+];
+
+let dir: string;
+let paths: BuildPaths;
+
+beforeAll(async () => {
+  dir = mkdtempSync(join(tmpdir(), 'flashcardo-build-'));
+  const deck = await writeApkg(dir, 'deck', { kind: 'anki21', notes: NOTES });
+  const gsrRoot = writeGsrTree(join(dir, 'gsr'), {
+    kanjiPages: [
+      { lesson: 3, quizlet: { 学: 'がく|まな', 生: 'せい|い' } },
+      { lesson: 3, quizlet: { 学: 'syn study', 生: 'sens inventé; vie' }, kind: 'meanings' },
+      { lesson: 4, quizlet: { 日: 'にち|ひ', 本: 'ほん|もと' } },
+      { lesson: 4, quizlet: { 日: 'syn day', 本: '' }, kind: 'meanings' },
+    ],
+    jisho: [
+      { ja: 'てすとです', en: 'syn this is a test', l: '会L3(e)' },
+      { ja: '本だな|ほんだな', en: 'syn shelf', l: '読L4-I' },
+      { ja: '学生|がくせい', en: 'syn deck duplicate', l: '読L3-II' },
+      { ja: '学|がく', en: 'syn kanji table word', l: '読L3-漢字表' },
+      { ja: '生|せい', en: 'syn workbook word', l: 'ワークブック読L3' },
+    ],
+  });
+  const kanjidicDir = join(dir, 'kanjidic');
+  mkdirSync(kanjidicDir);
+  const kanjidicGz = writeKanjidicGz(kanjidicDir, [
+    { literal: '本', meanings: ['dic book'], on: ['ホン'], kun: ['もと'] },
+    { literal: '校', meanings: ['dic school'], on: ['コウ'] },
+  ]);
+  paths = { deck, gsrRoot, kanjidicGz, overridesDir: join(dir, 'overrides') };
+});
+afterAll(() => {
+  rmSync(dir, { recursive: true, force: true });
+});
+
+function buildError(promise: Promise<unknown>): Promise<PackBuildError> {
+  return promise.then(
+    () => {
+      throw new Error('expected a PackBuildError');
+    },
+    (e: unknown) => {
+      if (e instanceof PackBuildError) return e;
+      throw e;
+    },
+  );
+}
+
+const T1 = '2026-12-20T10:00:00.000Z';
+const T2 = '2026-12-21T11:30:00.000Z';
+
+describe('buildContentPack', () => {
+  it('R24: a pack is built from synthetic sources and passes the schema', async () => {
+    const { pack } = await buildContentPack(paths, { builtAt: T1, expectedKanjiCount: 4 });
+    expect(ContentPackSchema.safeParse(pack).success).toBe(true);
+    expect(pack.kanji.map((k) => k.kanji)).toEqual(['学', '生', '日', '本']);
+    expect(pack.counts).toMatchObject({
+      kanji: 4,
+      deckWords: 8,
+      usefulExpressions: 1,
+      readingWords: 1,
+      extraSkippedAsDeckWord: 1,
+      lessonItems: 10,
+      deckWordsWithExample: 1,
+    });
+    for (const key of REPORT_COUNT_KEYS) expect(pack.counts[key]).toBeTypeOf('number');
+    expect(pack.sources).toEqual({
+      deck: {
+        file: 'deck.apkg',
+        sha256: createHash('sha256').update(readFileSync(paths.deck)).digest('hex'),
+        notes: 8,
+      },
+      gsr: { commit: null },
+      kanjidic: {
+        sha256: createHash('sha256').update(readFileSync(paths.kanjidicGz)).digest('hex'),
+        created: '2026-01-01',
+      },
+    });
+    // gitHead gives the commit of a git checkout, and null outside one.
+    expect(gitHead(fileURLToPath(new URL('../../../..', import.meta.url)))).toMatch(/^[0-9a-f]{40}$/);
+    expect(gitHead(dir)).toBeNull();
+  });
+
+  it('R24: two builds of the same sources are identical except for the build time', async () => {
+    const a = await buildContentPack(paths, { builtAt: T1 });
+    const b = await buildContentPack(paths, { builtAt: T2 });
+    expect(b.pack.builtAt).toBe(T2);
+    expect(JSON.stringify({ ...b.pack, builtAt: T1 })).toBe(JSON.stringify(a.pack));
+    expect(b.reportMarkdown.replace(T2, T1)).toBe(a.reportMarkdown);
+  });
+
+  it('R26: the build fails when the number of kanji is not the expected one', async () => {
+    const error = await buildError(buildContentPack(paths, { builtAt: T1, expectedKanjiCount: 317 }));
+    expect(error.message).toBe('expected 317 kanji, found 4');
+    expect(error.ref).toBe('kanji curriculum');
+  });
+
+  it('R26: missing override files are treated as empty', async () => {
+    const none = await buildContentPack(paths, { builtAt: T1 });
+    expect(none.pack.counts).toMatchObject({ kanjiMeaningsFromOverride: 0, furiganaFromOverride: 0 });
+    // Present files are used: the contrast shows the missing ones were read as empty, not ignored.
+    const overridesDir = join(dir, 'overrides-present');
+    mkdirSync(overridesDir);
+    writeFileSync(join(overridesDir, 'kanji-meanings.json'), '{ "学": ["over study"] }');
+    writeFileSync(
+      join(overridesDir, 'furigana.json'),
+      '{ "学校|がっこう": [{ "text": "学校", "reading": "がっこう", "kanji": ["学", "校"] }] }',
+    );
+    const some = await buildContentPack({ ...paths, overridesDir }, { builtAt: T1 });
+    expect(some.pack.counts).toMatchObject({ kanjiMeaningsFromOverride: 1, furiganaFromOverride: 1 });
+    expect(some.pack.kanji[0]?.meanings).toEqual(['over study']);
+  });
+
+  it('R26: the build report counts kanji meanings from overrides, the fork and KANJIDIC2', async () => {
+    const { pack, report, reportMarkdown } = await buildContentPack(paths, { builtAt: T1 });
+    expect(report.counts).toMatchObject({
+      kanjiMeaningsFromOverride: 0,
+      kanjiMeaningsFromFork: 3,
+      kanjiMeaningsFromKanjidic: 1,
+      kanjiWithoutReadings: 0,
+    });
+    expect(pack.kanji.find((k) => k.kanji === '生')?.meanings).toEqual(['sens inventé', 'vie']);
+    expect(pack.kanji.find((k) => k.kanji === '本')?.meanings).toEqual(['dic book']);
+    expect(reportMarkdown).toContain('| kanjiMeaningsFromFork | 3 |');
+    expect(reportMarkdown).toContain('| kanjiMeaningsFromKanjidic | 1 |');
+    expect('kanjiMeaningsFromFallback' in report.counts).toBe(false);
+  });
+});
