@@ -92,6 +92,7 @@ Phase 3 modules for reference (all in `src/domain`, pure, clock/RNG injected; RN
 - e2e flake: the local test server sometimes resets a connection (`net::ERR_CONNECTION_RESET`), which fails the
   console-error fixture (seen in T-3-03 on pixel7 `content.spec.ts`; passed on rerun). If it becomes frequent, find the
   cause in `tests/e2e/server.ts` (systematic-debugging) instead of retrying.
+  Seen again in T-5-06 (content.spec, pixel7, passed on rerun): a third time means it is frequent.
 - T-3-06: a meaning distractor is refused when any one of its senses equals a sense of the answer, which is stricter than
   ADR-012 §3's whole-text wording. It's safer for R33; PO to confirm.
 - T-3-08: R39 "once unlocked, stays unlocked" needs stored state and is left to Phase 6. `itemsLeftToUnlock` only

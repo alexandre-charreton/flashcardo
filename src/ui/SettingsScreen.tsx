@@ -9,6 +9,7 @@ import {
   type SettingKey,
 } from '../domain/settings';
 import { useAppServices } from './appContext';
+import { SyncPanel } from './SyncPanel';
 import styles from './SettingsScreen.module.css';
 import type { ThemeChoice } from './theme';
 
@@ -174,7 +175,7 @@ type LoadState =
   | { readonly status: 'ready' };
 
 export function SettingsScreen(): React.JSX.Element {
-  const { progress, clock } = useAppServices();
+  const { progress, clock, sync } = useAppServices();
   const [load, setLoad] = useState<LoadState>({ status: 'loading' });
   const [form, setForm] = useState<SettingsForm>(() => formOf(DEFAULT_SETTINGS));
   const [problems, setProblems] = useState<Problems>({});
@@ -216,6 +217,7 @@ export function SettingsScreen(): React.JSX.Element {
     progress.saveSettings(settings, clock.now()).then(
       () => {
         setSaved('Settings saved.');
+        sync.requestSync(); // settings sync, the newest save wins (R46, decisions.md 2026-12-20)
       },
       (error: unknown) => {
         setSaved(`The settings could not be saved: ${error instanceof Error ? error.message : String(error)}`);
@@ -299,6 +301,7 @@ export function SettingsScreen(): React.JSX.Element {
         </form>
       )}
       <ThemePicker />
+      <SyncPanel />
     </div>
   );
 }

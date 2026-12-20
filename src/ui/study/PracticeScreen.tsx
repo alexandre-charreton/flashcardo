@@ -110,7 +110,7 @@ function PracticeRun({
   readonly onAgain: () => void;
 }): React.JSX.Element {
   const services = useAppServices();
-  const { clock, rng } = services;
+  const { clock, rng, sync } = services;
 
   // Fixed for the whole run: the progress at its start, its plan, its recorder and its first question.
   const [start] = useState(() => {
@@ -155,6 +155,17 @@ function PracticeRun({
     started.current = true;
     start.recorder.start().catch(failed);
   }, [start, failed]);
+
+  // A finished session asks for a sync once its writes have settled (ADR-017 §4).
+  const syncAsked = useRef(false);
+  const done = finished || current === null;
+  useEffect(() => {
+    if (!done || start.first === null || syncAsked.current) return;
+    syncAsked.current = true;
+    void start.recorder.settled().then(() => {
+      sync.requestSync();
+    });
+  }, [done, start, sync]);
 
   const onAnswered = useCallback(
     (outcome: AnswerOutcome) => {

@@ -4,6 +4,7 @@ import { createContext, useContext } from 'react';
 import type { ContentRepository } from '../data/contentRepository';
 import type { ProgressRepository } from '../data/progressRepository';
 import type { Clock, Rng } from '../domain/types';
+import type { SyncController } from '../sync/controller';
 import type { ThemeStore } from './theme';
 import type { UpdatePrompt } from './updatePrompt';
 
@@ -15,6 +16,8 @@ export interface CoreServices {
   readonly rng: Rng;
   readonly newId: () => string;
   readonly theme: ThemeStore;
+  /** Google Drive sync (ADR-017 §4); 'off' when the build has no client id. */
+  readonly sync: SyncController;
 }
 
 export interface AppServices extends CoreServices {

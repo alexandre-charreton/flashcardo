@@ -25,7 +25,11 @@ for (const name of names) {
   execFileSync(
     process.execPath,
     [resolve('node_modules/vite/bin/vite.js'), 'build', '--outDir', `dist-e2e/${name}`, '--emptyOutDir'],
-    { stdio: 'inherit', env: { ...process.env, ...env } },
+    // A fake Google client id: the e2e flows stand in for Google with Playwright routes (ADR-017 §6).
+    {
+      stdio: 'inherit',
+      env: { ...process.env, ...env, VITE_GOOGLE_CLIENT_ID: 'e2e-client.apps.googleusercontent.com' },
+    },
   );
   const violations = checkDist(readDistFiles(`dist-e2e/${name}`));
   if (violations.length > 0) {

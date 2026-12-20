@@ -8,7 +8,9 @@ import { CategoryTile, ReadingTile } from './CategoryTile';
 import styles from './HomeScreen.module.css';
 import { utcDay } from './packSummary';
 import { useStudyData } from './study/useStudyData';
+import { SyncStatusLine } from './SyncStatusLine';
 import { usePackInfo } from './usePackInfo';
+import { useSyncRevision } from './useSync';
 
 const STUDY_CATEGORIES = ['kana', 'kanji', 'lesson'] as const;
 type StudyCategory = (typeof STUDY_CATEGORIES)[number];
@@ -23,6 +25,7 @@ const messageOf = (error: unknown): string => (error instanceof Error ? error.me
 
 function useCategoryIds(): IdsState {
   const repository = useRepository();
+  const revision = useSyncRevision();
   const [state, setState] = useState<IdsState>({ status: 'loading' });
   useEffect(() => {
     let active = true;
@@ -37,7 +40,7 @@ function useCategoryIds(): IdsState {
     return () => {
       active = false;
     };
-  }, [repository]);
+  }, [repository, revision]);
   return state;
 }
 
@@ -119,6 +122,7 @@ export function HomeScreen(): React.JSX.Element {
   return (
     <>
       <h1 className={styles.title}>Hello Flashcardo</h1>
+      <SyncStatusLine />
       <Tiles />
       <section aria-labelledby="content-heading" className={styles.content}>
         <h2 id="content-heading">Content</h2>

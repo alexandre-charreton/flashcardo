@@ -1,0 +1,114 @@
+/* Sync status (T-5-06). One mark carries the state: a small ink dot, matsu when synced, kihada when a tap is
+   needed, beni when it failed, indigo while it runs. Everything else stays quiet. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 var(--space-3);
+  width: 100%;
+  margin: 0 0 var(--space-3);
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.line::before,
+.state::before {
+  content: '';
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--dot, var(--color-track));
+}
+
+[data-state='ok'] {
+  --dot: var(--timer-green);
+}
+
+[data-state='needs-tap'] {
+  --dot: var(--timer-yellow);
+}
+
+[data-state='error'] {
+  --dot: var(--timer-red);
+}
+
+[data-state='syncing'] {
+  --dot: var(--color-accent);
+}
+
+.lineButton {
+  min-height: 2.75rem;
+  padding: 0 var(--space-2);
+  font: inherit;
+  color: var(--color-accent);
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.panel {
+  border-top: 1px solid var(--color-rule);
+  margin: 0;
+  padding: var(--space-3) 0 var(--space-4);
+}
+
+.heading {
+  margin: 0 0 var(--space-2);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.state {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+}
+
+.state::before {
+  transform: translateY(-0.1em);
+}
+
+/* No state to show yet: the line is only a link, the panel only an explanation. */
+.line[data-state='disconnected']::before,
+[data-state='off'] .state::before,
+[data-state='disconnected'] .state::before {
+  display: none;
+}
+
+.note {
+  margin: 0 0 var(--space-3);
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.actions button {
+  min-height: 2.75rem;
+  padding: 0 var(--space-3);
+  font: inherit;
+  color: var(--color-accent);
+  background: transparent;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.actions .primary {
+  color: var(--color-accent-text);
+  background: var(--color-accent);
+}
+
+.actions button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}

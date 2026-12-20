@@ -4,6 +4,8 @@ import { FlashcardoDb } from '../data/db';
 import { createDexieProgressRepository } from '../data/dexieProgressRepository';
 import { createDexieRepository } from '../data/dexieRepository';
 import type { ProgressRepository } from '../data/progressRepository';
+import { createDexieSyncStateRepository } from '../data/dexieSyncStateRepository';
+import type { SyncStateRepository } from '../data/syncStateRepository';
 
 /** The app's repository: Dexie, plus a best-effort navigator.storage.persist() after each successful import. */
 export function openAppRepository(db: FlashcardoDb = new FlashcardoDb()): ContentRepository {
@@ -22,7 +24,12 @@ export function openAppRepository(db: FlashcardoDb = new FlashcardoDb()): Conten
 export function openAppStorage(newId: () => string): {
   readonly repository: ContentRepository;
   readonly progress: ProgressRepository;
+  readonly syncState: SyncStateRepository;
 } {
   const db = new FlashcardoDb();
-  return { repository: openAppRepository(db), progress: createDexieProgressRepository(db, newId) };
+  return {
+    repository: openAppRepository(db),
+    progress: createDexieProgressRepository(db, newId),
+    syncState: createDexieSyncStateRepository(db),
+  };
 }

@@ -9,7 +9,7 @@ import { MAX_PACK_BYTES, type ContentPack } from '../content/schema';
 import { parseContentPack, type PackError, type ParsePackResult } from '../content/parsePack';
 import type { PackInfo } from '../data/contentRepository';
 import styles from './ImportScreen.module.css';
-import { useRepository } from './appContext';
+import { useAppServices, useRepository } from './appContext';
 import { summarizePack, summarizePackInfo, utcDay, type PackSummary } from './packSummary';
 import { usePackInfo } from './usePackInfo';
 
@@ -81,6 +81,7 @@ export function ImportScreen(): React.JSX.Element {
 
 function ImportFlow(): React.JSX.Element {
   const repository = useRepository();
+  const { sync } = useAppServices();
   const [state, dispatch] = useReducer(reducer, { status: 'idle' });
   const input = useRef<HTMLInputElement>(null);
   // Only the latest file choice may update the screen (a slow read must not overwrite a newer one).
@@ -133,6 +134,7 @@ function ImportFlow(): React.JSX.Element {
     repository.replacePack(pack).then(
       (info) => {
         dispatch({ type: 'stored', info });
+        sync.requestSync(); // send the new pack to the other devices (R24)
       },
       (error: unknown) => {
         dispatch({ type: 'failed', message: messageOf(error) });

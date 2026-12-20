@@ -84,7 +84,7 @@ function LearnRun({
   readonly onAgain: () => void;
 }): React.JSX.Element {
   const services = useAppServices();
-  const { clock, rng } = services;
+  const { clock, rng, sync } = services;
 
   const [start] = useState(() => {
     const data = studyDataOf(setup.events);
@@ -138,7 +138,11 @@ function LearnRun({
     if (phase.kind !== 'result' || learned.current) return;
     learned.current = true;
     start.recorder.learned(start.newItems.map((i) => i.id)).catch(failed);
-  }, [phase.kind, start, failed]);
+    // Then a sync, once the session's writes have settled (ADR-017 §4).
+    void start.recorder.settled().then(() => {
+      sync.requestSync();
+    });
+  }, [phase.kind, start, failed, sync]);
 
   const toChecksFrom = useCallback(
     (from: number) => {

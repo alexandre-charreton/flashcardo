@@ -6,11 +6,13 @@ import type { ContentRepository } from '../../src/data/contentRepository';
 import type { ProgressRepository } from '../../src/data/progressRepository';
 import { seededRng } from '../../src/domain/random';
 import type { Clock, Rng } from '../../src/domain/types';
+import type { SyncController } from '../../src/sync/controller';
 import { App } from '../../src/ui/App';
 import type { CoreServices } from '../../src/ui/appContext';
 import { appRoutes } from '../../src/ui/routes';
 import type { ThemeStore } from '../../src/ui/theme';
 import { NO_UPDATE, type UpdatePrompt } from '../../src/ui/updatePrompt';
+import { createFakeSync } from './fake-sync';
 import { createMemoryProgressRepository } from './memory-progress';
 import { createMemoryRepository } from './memory-repository';
 import { counterIds, fixedClock, memoryThemeStore } from './study-services';
@@ -23,6 +25,7 @@ export interface RenderAppOptions {
   rng?: Rng;
   newId?: () => string;
   theme?: ThemeStore;
+  sync?: SyncController;
   update?: UpdatePrompt;
   versionLabel?: string;
 }
@@ -38,6 +41,7 @@ export function renderApp(
     rng: options.rng ?? seededRng(1),
     newId: options.newId ?? counterIds('e'),
     theme: options.theme ?? memoryThemeStore(),
+    sync: options.sync ?? createFakeSync(),
   };
   const result = render(
     <App

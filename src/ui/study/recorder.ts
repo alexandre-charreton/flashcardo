@@ -22,6 +22,8 @@ export interface SessionRecorder {
   start(): Promise<SessionStartedEvent>;
   answer(itemId: string, outcome: AnswerOutcome): Promise<AnswerEvent>;
   learned(itemIds: readonly string[]): Promise<LearnedEvent>;
+  /** Resolves when every write queued so far has settled (stored or failed). */
+  settled(): Promise<void>;
 }
 
 /** Writes go one after the other. An answer or learned event is stored only once its session start is: a stored
@@ -47,6 +49,7 @@ export function createSessionRecorder(deps: RecorderDeps, category: Category, mo
   };
   return {
     sessionId,
+    settled: () => queue.then(() => undefined),
     start: () => {
       const event: SessionStartedEvent = { ...base(), kind: 'sessionStarted', category, mode };
       startEvent = event;

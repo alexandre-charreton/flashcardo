@@ -35,11 +35,12 @@ export class TokenPopupError extends Error {
   override readonly name = 'TokenPopupError';
 }
 
+/** getStatus, getRevision and subscribe are plain functions (no `this`), so useSyncExternalStore can take them as is. */
 export interface SyncController {
-  getStatus(): SyncStatus;
+  readonly getStatus: () => SyncStatus;
   /** Goes up when a run changed local data, so the screens read it again. */
-  getRevision(): number;
-  subscribe(listener: () => void): () => void;
+  readonly getRevision: () => number;
+  readonly subscribe: (listener: () => void) => () => void;
   start(): Promise<void>;
   /** From a tap. */
   connect(): Promise<void>;

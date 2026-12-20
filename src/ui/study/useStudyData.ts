@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { ProgressEvent } from '../../domain/events';
 import { isLearned, projectProgress, type Progress } from '../../domain/progress';
 import { useAppServices } from '../appContext';
+import { useSyncRevision } from '../useSync';
 
 export interface StudyData {
   readonly events: readonly ProgressEvent[];
@@ -21,9 +22,10 @@ export type StudyDataState =
   | { readonly status: 'error'; readonly message: string }
   | ({ readonly status: 'ready' } & StudyData);
 
-/** Loads the event log once on mount. */
+/** Loads the event log on mount, and again after a sync that changed it. */
 export function useStudyData(): StudyDataState {
   const { progress } = useAppServices();
+  const revision = useSyncRevision();
   const [state, setState] = useState<StudyDataState>({ status: 'loading' });
   useEffect(() => {
     let active = true;
@@ -38,7 +40,7 @@ export function useStudyData(): StudyDataState {
     return () => {
       active = false;
     };
-  }, [progress]);
+  }, [progress, revision]);
   return state;
 }
 
