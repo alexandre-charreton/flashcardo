@@ -99,3 +99,12 @@ recognised, safe open-source skills for the development and the architecture. Su
 - T-2-05: the code written before this change is kept. Its tests are written now, and each one is proven able to fail by
   temporarily breaking the code it covers. Strict test-first applies from T-2-06 on.
 - The final review after Phase 7 stays with the **product-owner** agent (user's choice: an independent second pair of eyes).
+
+## 2026-12-20 — Kanas browse chart in gojūon grids (user request)
+The user asked for the Kanas tab to show the kana "by vowel": one row per consonant (a, ka, sa, ta, na, ha, ma, ya, ra,
+wa, n) and one column per vowel (a i u e o), with gaps where no kana exists (ya _ yu _ yo, wa _ _ _ wo).
+- Display only: the R25 item order (Learning, quizzes) and the rōmaji are unchanged. The rōmaji stays Hepburn as in
+  Genki (R25: chi, fu, を = o). The user's sketch wrote "tchi", "hu" and "wo"; changing the rōmaji would be a
+  requirement change, so it is not done unless the user asks.
+- All 228 kana are shown at once (no "Show more"): Hiragana then Katakana, each Basic, Voiced and Combined (3 columns:
+  ya yu yo), then the 20 extended katakana, also placed by vowel. Architecture §10.6 updated.

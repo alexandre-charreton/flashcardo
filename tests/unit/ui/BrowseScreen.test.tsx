@@ -30,17 +30,46 @@ function packWithLessons(n: number): ContentPack {
 }
 
 describe('BrowseScreen', () => {
-  it('R25: the Kanas tab lists 228 items in table order without any pack', async () => {
+  it('R25: the Kanas tab shows the 228 kana as a chart without any pack', () => {
     renderApp({ path: '/browse/kana' });
     expect(screen.getByRole('heading', { level: 1, name: 'Browse' })).toBeDefined();
     const tabs = within(screen.getByRole('navigation', { name: 'Categories' })).getAllByRole('link');
     expect(tabs.map((tab) => tab.textContent)).toEqual(['Kanas', 'Kanjis', 'Lessons', 'Reading']);
     expect(tabs.map((tab) => tab.getAttribute('aria-current'))).toEqual(['page', null, null, null]);
-    const rows = await rowsOf('228 items');
-    expect(rows).toHaveLength(50);
-    expect(rows[0]?.textContent).toBe('あa');
-    expect(rows[0]?.getAttribute('href')).toBe('/browse/kana/kana%3A%E3%81%82');
-    expect(rows[1]?.textContent).toBe('いi');
+    expect(screen.getByText('228 items')).toBeDefined();
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Hiragana', 'Katakana']);
+    const tables = screen.getAllByRole('table');
+    expect(tables.map((t) => t.getAttribute('aria-label'))).toEqual([
+      'Hiragana, basic',
+      'Hiragana, voiced',
+      'Hiragana, combined',
+      'Katakana, basic',
+      'Katakana, voiced',
+      'Katakana, combined',
+      'Katakana, extended',
+    ]);
+    expect(tables.flatMap((t) => within(t).getAllByRole('link'))).toHaveLength(228);
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
+  });
+
+  it('R25: each kana row is a consonant and each column a vowel, with empty cells where no kana exists', () => {
+    renderApp({ path: '/browse/kana' });
+    const basic = screen.getByRole('table', { name: 'Hiragana, basic' });
+    const rows = within(basic).getAllByRole('row');
+    const cells = (row: HTMLElement | undefined) =>
+      within(row as HTMLElement)
+        .getAllByRole('cell')
+        .map((c) => c.textContent);
+    expect(rows).toHaveLength(11);
+    expect(cells(rows[0])).toEqual(['あa', 'いi', 'うu', 'えe', 'おo']);
+    expect(cells(rows[1])).toEqual(['かka', 'きki', 'くku', 'けke', 'こko']);
+    expect(cells(rows[7])).toEqual(['やya', '', 'ゆyu', '', 'よyo']);
+    expect(cells(rows[9])).toEqual(['わwa', '', '', '', 'をo']);
+    expect(cells(rows[10])).toEqual(['んn', '', '', '', '']);
+    const first = within(rows[0] as HTMLElement).getAllByRole('link')[0];
+    expect(first?.getAttribute('href')).toBe('/browse/kana/kana%3A%E3%81%82');
+    const combined = screen.getByRole('table', { name: 'Katakana, combined' });
+    expect(cells(within(combined).getAllByRole('row')[0])).toEqual(['キャkya', 'キュkyu', 'キョkyo']);
   });
 
   it('R26: the Kanjis tab lists kanji with their meanings and lessons', async () => {

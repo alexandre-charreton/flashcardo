@@ -42,9 +42,11 @@ test.describe('content flow', () => {
 
     await page.goto(`${app.appUrl}#/browse/kana`);
     await expect(page.getByText('228 items')).toBeVisible();
-    await expect(items(page)).toHaveCount(50);
-    await expectNoHorizontalOverflow(page, 'main a, main p, h1');
-    await items(page).first().click();
+    const basic = page.getByRole('table', { name: 'Hiragana, basic' });
+    await expect(basic.getByRole('link')).toHaveCount(46);
+    await expect(page.getByRole('main').getByRole('table').getByRole('link')).toHaveCount(228);
+    await expectNoHorizontalOverflow(page, 'main a, main p, h1, main table');
+    await basic.getByRole('link').first().click();
     await expect(page.getByText('Hiragana')).toBeVisible();
 
     await page.goto(`${app.appUrl}#/browse/kana`);

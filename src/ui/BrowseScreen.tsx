@@ -2,10 +2,11 @@
 import type * as React from 'react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useParams, useSearchParams } from 'react-router';
-import { LESSON_MAX, LESSON_MIN, type Category, type Item } from '../domain/items';
+import { LESSON_MAX, LESSON_MIN, type Category, type Item, type KanjiItem, type LessonItem } from '../domain/items';
 import styles from './BrowseScreen.module.css';
 import { useRepository } from './appContext';
 import { CATEGORY_LABELS, isBrowsableCategory, itemCount, itemPath, meaningWithTransitivity } from './itemText';
+import { KanaChart } from './KanaChart';
 import { NotFoundScreen } from './NotFoundScreen';
 import { useItemPages } from './useItemPages';
 import { usePackInfo } from './usePackInfo';
@@ -13,8 +14,10 @@ import { WrittenForm } from './WrittenForm';
 
 const CATEGORIES: readonly Category[] = ['kana', 'kanji', 'lesson', 'reading'];
 const notLearned = (): boolean => false;
-const ROW_CLASS: Readonly<Record<Item['category'], string | undefined>> = {
-  kana: styles.kanaTile,
+/** The kana have their own chart (KanaChart.tsx). */
+type ListItem = KanjiItem | LessonItem;
+const isListItem = (item: Item): item is ListItem => item.category !== 'kana';
+const ROW_CLASS: Readonly<Record<ListItem['category'], string | undefined>> = {
   kanji: styles.row,
   lesson: [styles.row, styles.wordRow].join(' '),
 };
@@ -31,20 +34,11 @@ export interface ListLinkState {
   readonly listSearch: string;
 }
 
-function Row({ item }: { readonly item: Item }): React.JSX.Element {
+function Row({ item }: { readonly item: ListItem }): React.JSX.Element {
   const { search } = useLocation();
   const state: ListLinkState = { listSearch: search };
   let content: React.JSX.Element;
-  if (item.category === 'kana') {
-    content = (
-      <>
-        <span className={styles.glyph} lang="ja">
-          {item.kana}
-        </span>
-        <span className={styles.text}>{item.romaji}</span>
-      </>
-    );
-  } else if (item.category === 'kanji') {
+  if (item.category === 'kanji') {
     content = (
       <>
         <span className={styles.glyph} lang="ja">
@@ -130,7 +124,7 @@ function ItemList({
   category,
   lesson,
 }: {
-  readonly category: 'kana' | 'kanji' | 'lesson';
+  readonly category: 'kanji' | 'lesson';
   readonly lesson: number | undefined;
 }): React.JSX.Element {
   const { state, showMore } = useItemPages(category, lesson);
@@ -138,7 +132,7 @@ function ItemList({
     <>
       <div className={styles.toolbar}>
         <p className={styles.count}>{state.status === 'ready' ? itemCount(state.total) : ' '}</p>
-        {category !== 'kana' && <LessonFilter category={category} lesson={lesson} />}
+        <LessonFilter category={category} lesson={lesson} />
       </div>
       {state.status === 'loading' && <p>Loading…</p>}
       {state.status === 'error' && (
@@ -148,8 +142,8 @@ function ItemList({
       )}
       {state.status === 'ready' && (
         <>
-          <ul aria-label="Items" className={category === 'kana' ? styles.kanaChart : styles.list}>
-            {state.items.map((item) => (
+          <ul aria-label="Items" className={styles.list}>
+            {state.items.filter(isListItem).map((item) => (
               <Row key={item.id} item={item} />
             ))}
           </ul>
@@ -198,7 +192,7 @@ export function BrowseScreen(): React.JSX.Element {
           </NavLink>
         ))}
       </nav>
-      {category === 'kana' && <ItemList category="kana" lesson={undefined} />}
+      {category === 'kana' && <KanaChart />}
       {(category === 'kanji' || category === 'lesson') && <StoredItems key={category} category={category} />}
       {category === 'reading' && (
         <>
