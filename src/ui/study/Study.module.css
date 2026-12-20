@@ -1,0 +1,210 @@
+/* Question screens (ADR-015). The prompt sits in a genkōyōshi square; everything else stays quiet. */
+
+.question {
+  width: 100%;
+  text-align: left;
+}
+
+.instruction {
+  margin: 0 0 var(--space-3);
+  color: var(--color-muted);
+}
+
+.prompt {
+  display: flex;
+  justify-content: center;
+  margin: var(--space-3) 0 var(--space-4);
+}
+
+.glyph {
+  display: grid;
+  place-items: center;
+  width: 7.5rem;
+  height: 7.5rem;
+  font-size: 4.5rem;
+  line-height: 1;
+  background:
+    linear-gradient(var(--color-rule), var(--color-rule)) center / 1px 100% no-repeat,
+    linear-gradient(var(--color-rule), var(--color-rule)) center / 100% 1px no-repeat,
+    var(--color-surface);
+  border: 1px solid var(--color-rule);
+}
+
+.jaPrompt {
+  font-size: clamp(2rem, 9vw, 3rem);
+  line-height: 1.6;
+  text-align: center;
+}
+
+.textPrompt {
+  font-size: clamp(1.25rem, 5vw, 1.625rem);
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.ja {
+  font-size: 1.375rem;
+}
+
+.hint {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-3);
+  text-align: center;
+  color: var(--color-muted);
+}
+
+.options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-2);
+}
+
+.option {
+  position: relative;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: var(--space-2) var(--space-4);
+  font: inherit;
+  text-align: center;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.option:not(:disabled):hover {
+  border-color: var(--color-accent);
+}
+
+.option:disabled {
+  cursor: default;
+}
+
+/* The key that answers this option, on devices with a keyboard and a mouse. Alt text '' keeps it out of the name. */
+@media (hover: hover) and (pointer: fine) {
+  .option::before {
+    content: attr(data-key) / '';
+    position: absolute;
+    left: var(--space-2);
+    top: var(--space-1);
+    font-size: 0.75rem;
+    color: var(--color-muted);
+  }
+}
+
+.option[data-result='correct'] {
+  background: var(--color-correct-soft);
+  border: 2px solid var(--color-correct);
+}
+
+.option[data-result='answer'] {
+  background: var(--color-answer-soft);
+  border: 2px dashed var(--color-correct);
+}
+
+.option[data-result='wrong'] {
+  background: var(--color-wrong-soft);
+  border: 2px solid var(--color-wrong);
+}
+
+.option[data-result]::after {
+  position: absolute;
+  right: var(--space-2);
+  top: 50%;
+  transform: translateY(-50%);
+  font-weight: 700;
+}
+
+.option[data-result='correct']::after,
+.option[data-result='answer']::after {
+  content: '✓' / '';
+  color: var(--color-correct);
+}
+
+.option[data-result='wrong']::after {
+  content: '✗' / '';
+  color: var(--color-wrong);
+}
+
+.feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  min-height: 3.5rem;
+  margin-top: var(--space-3);
+}
+
+.status {
+  margin: 0;
+  font-weight: 600;
+}
+
+.status[data-outcome='correct'] {
+  color: var(--color-correct);
+}
+
+.status[data-outcome='wrong'],
+.status[data-outcome='timeout'] {
+  color: var(--color-wrong);
+}
+
+.continue {
+  min-height: 2.75rem;
+  padding: 0 var(--space-4);
+  font: inherit;
+  color: var(--color-accent-text);
+  background: var(--color-accent);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+/* R22: full width at the very top of the screen, emptying as the time runs out. */
+.timer {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 10;
+  padding-top: env(safe-area-inset-top);
+  pointer-events: none;
+}
+
+.timerTrack {
+  height: 8px;
+  background: var(--color-track);
+}
+
+.timerFill {
+  height: 100%;
+  background: var(--timer-green);
+}
+
+.timer[data-colour='yellow'] .timerFill {
+  background: var(--timer-yellow);
+}
+
+.timer[data-colour='orange'] .timerFill {
+  background: var(--timer-orange);
+}
+
+.timer[data-colour='red'] .timerFill {
+  background: var(--timer-red);
+}
+
+.timerLabel {
+  position: absolute;
+  right: var(--space-2);
+  top: calc(env(safe-area-inset-top) + 10px);
+  padding: 0 var(--space-2);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border-radius: calc(var(--radius) / 2);
+}
