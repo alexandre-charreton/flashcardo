@@ -5,16 +5,24 @@
 }
 
 :root {
-  --color-bg: #ffffff;
-  --color-text: #1a1a2e;
-  --color-accent: #3949ab;
+  /* Design tokens (T-2-12): cool paper, sumi ink, ai-zome indigo; shu vermilion only marks the current tab. */
+  --color-bg: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-text: #1c2233;
+  --color-muted: #545c70;
+  --color-rule: #d8dce4;
+  --color-accent: #26407a;
   --color-accent-text: #ffffff;
+  --color-shu: #b8402e;
+  --color-error: #a3261b;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 16px;
   --space-4: 24px;
   --radius: 8px;
   --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Japanese in a mincho from the device: no web font, so the app stays small and works offline. */
+  --font-jp: 'Yu Mincho', YuMincho, 'Hiragino Mincho ProN', 'Noto Serif CJK JP', 'Noto Serif JP', serif;
 }
 
 body {
@@ -22,4 +30,26 @@ body {
   font-family: var(--font-body);
   color: var(--color-text);
   background: var(--color-bg);
+}
+
+body {
+  line-height: 1.5;
+}
+
+:lang(ja) {
+  font-family: var(--font-jp);
+}
+
+rt {
+  font-size: 0.5em;
+  color: var(--color-muted);
+}
+
+a {
+  color: var(--color-accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }

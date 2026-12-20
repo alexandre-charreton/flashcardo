@@ -1,0 +1,89 @@
+.screen {
+  width: 100%;
+  text-align: left;
+}
+
+.back {
+  display: inline-block;
+  padding: var(--space-1) 0;
+}
+
+.title {
+  margin: var(--space-2) 0 var(--space-3);
+  font-size: 1.5rem;
+}
+
+.fields {
+  margin: 0;
+  border-top: 1px solid var(--color-rule);
+}
+
+.field {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.field dt {
+  color: var(--color-muted);
+}
+
+.field dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * Genkōyōshi square: the box with a dashed centre cross that learners write kanji in. The one bold element of the
+ * browser; everything around it stays plain.
+ */
+.square {
+  display: inline-grid;
+  place-items: center;
+  width: 7rem;
+  aspect-ratio: 1;
+  font-size: 4.5rem;
+  line-height: 1;
+  color: var(--color-text);
+  background:
+    linear-gradient(var(--color-rule), var(--color-rule)) center / 100% 1px no-repeat,
+    linear-gradient(var(--color-rule), var(--color-rule)) center / 1px 100% no-repeat,
+    var(--color-surface);
+  border: 2px solid var(--color-accent);
+}
+
+.written {
+  font-size: 2.25rem;
+  line-height: 1.9;
+}
+
+.example {
+  display: block;
+  font-size: 1.25rem;
+  line-height: 2;
+}
+
+.example strong {
+  font-weight: 700;
+  color: var(--color-accent);
+}
+
+.english {
+  display: block;
+  color: var(--color-muted);
+}
+
+.alert {
+  color: var(--color-error);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 30rem) {
+  .field {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}

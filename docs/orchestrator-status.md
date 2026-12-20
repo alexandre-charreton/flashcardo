@@ -17,10 +17,10 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
 ## Where we are (2026-12-20)
 - Phase 0, Phase 1: done.
 - Phase 2 (content pipeline, tickets T-2-01 … T-2-13 in docs/tasks/):
-  - T-2-01 … T-2-11: dev-done, pushed (T-2-11 last). Real pack built: content-src/build/.
+  - T-2-01 … T-2-12: dev-done, pushed (T-2-12 last). Real pack built: content-src/build/.
   - Design updates for the French GSR source: applied and pushed (ae51f21). Process change: 7d40438.
   - KANJIDIC2 is downloaded on the dev PC (content-src/kanjidic/, git-ignored; details in T-2-05 Dev report).
-  - Next: T-2-12, T-2-13 in `depends-on` order. If a ticket is
+  - Next: T-2-13 (Phase 2 closure), then /code-review on the Phase 2 diff. If a ticket is
     `in-progress` on resume, read its Dev report / progress note and `git status`.
 - Phases 3–7: not started.
 
@@ -48,3 +48,5 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
 - T-2-05: readings with no `|` are on'yomi (the fork's own quiz code says so; KANJIDIC2 cross-check agrees) — settled.
 - T-2-01 parser wording: a damaged pack with one problem reads "(1 problems found)" (seen in T-2-11). Fix the plural if the
   PO agrees.
+- T-2-12: Japanese uses a device mincho (no web font). Windows lacks Yu Mincho by default; ask the user at the demo
+  whether the PC font is fine.

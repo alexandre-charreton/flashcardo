@@ -1,0 +1,195 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { ContentPack } from '../../../src/content/schema';
+import type { ContentRepository } from '../../../src/data/contentRepository';
+import { itemPath } from '../../../src/ui/itemText';
+import { makeSyntheticPack } from '../../support/make-pack';
+import { createMemoryRepository } from '../../support/memory-repository';
+import { renderApp } from '../../support/render-app';
+
+afterEach(() => {
+  cleanup();
+});
+
+const clock = (): Date => new Date('2026-12-20T09:00:00.000Z');
+const withPack = (pack: ContentPack = makeSyntheticPack()): ContentRepository => createMemoryRepository(clock, pack);
+
+/** The links of the item list, once it shows `count` items. */
+async function rowsOf(count: string): Promise<HTMLElement[]> {
+  expect(await screen.findByText(count)).toBeDefined();
+  return within(screen.getByRole('list', { name: 'Items' })).getAllByRole('link');
+}
+
+/** A pack with `n` Lessons items (1 per order, lessons 1..3); the memory repository does not validate it. */
+function packWithLessons(n: number): ContentPack {
+  const base = makeSyntheticPack().lessons[0];
+  if (!base) throw new Error('fixture has no Lessons item');
+  const lessons = Array.from({ length: n }, (_, i) => ({ ...base, id: `lesson:deck:${2000 + i}`, order: i }));
+  return makeSyntheticPack({ lessons });
+}
+
+describe('BrowseScreen', () => {
+  it('R25: the Kanas tab lists 228 items in table order without any pack', async () => {
+    renderApp({ path: '/browse/kana' });
+    expect(screen.getByRole('heading', { level: 1, name: 'Browse' })).toBeDefined();
+    const tabs = within(screen.getByRole('navigation', { name: 'Categories' })).getAllByRole('link');
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['Kanas', 'Kanjis', 'Lessons', 'Reading']);
+    expect(tabs.map((tab) => tab.getAttribute('aria-current'))).toEqual(['page', null, null, null]);
+    const rows = await rowsOf('228 items');
+    expect(rows).toHaveLength(50);
+    expect(rows[0]?.textContent).toBe('あa');
+    expect(rows[0]?.getAttribute('href')).toBe('/browse/kana/kana%3A%E3%81%82');
+    expect(rows[1]?.textContent).toBe('いi');
+  });
+
+  it('R26: the Kanjis tab lists kanji with their meanings and lessons', async () => {
+    renderApp({ path: '/browse/kanji', repository: withPack() });
+    const rows = await rowsOf('3 items');
+    expect(rows.map((row) => row.textContent)).toEqual(['山mountainL3', '川river, streamL3', '田rice fieldL4']);
+    expect(rows[0]?.getAttribute('href')).toBe('/browse/kanji/kanji%3A%E5%B1%B1');
+  });
+
+  it('R28: the Lessons tab lists words in Genki order with their meanings', async () => {
+    const pack = makeSyntheticPack();
+    renderApp({ path: '/browse/lesson', repository: withPack(pack) });
+    const rows = await rowsOf('6 items');
+    expect(rows.map((row) => row.getAttribute('href'))).toEqual(pack.lessons.map(itemPath));
+    expect(rows[2]?.textContent).toContain('hills and streams');
+    expect(rows[2]?.textContent).toContain('L3');
+    expect(rows[2]?.querySelectorAll('rt')).toHaveLength(2);
+    expect(rows[3]?.textContent).toContain('to wake up (intr.)');
+  });
+
+  it('R31: expressions carry an expression label in the list', async () => {
+    renderApp({ path: '/browse/lesson', repository: withPack() });
+    const rows = await rowsOf('6 items');
+    expect(rows.map((row) => within(row).queryByText('expression') !== null)).toEqual([
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+    ]);
+  });
+
+  it('R28: the lesson filter shows only that lesson and survives a reload of the address', async () => {
+    const repository = withPack();
+    const { router } = renderApp({ path: '/browse/lesson', repository });
+    await rowsOf('6 items');
+    const select = screen.getByLabelText<HTMLSelectElement>('Lesson');
+    expect(await within(select).findByRole('option', { name: 'Lesson 4' })).toBeDefined();
+    expect([...select.options].map((option) => option.textContent)).toEqual([
+      'All lessons',
+      'Lesson 1',
+      'Lesson 2',
+      'Lesson 3',
+      'Lesson 4',
+    ]);
+    fireEvent.change(select, { target: { value: '3' } });
+    expect((await rowsOf('2 items')).map((row) => row.getAttribute('href'))).toEqual([
+      '/browse/lesson/lesson%3Adeck%3A1001',
+      '/browse/lesson/lesson%3Adeck%3A1003',
+    ]);
+    expect(router.state.location.search).toBe('?lesson=3');
+    cleanup();
+
+    renderApp({ path: '/browse/lesson?lesson=3', repository });
+    expect(await rowsOf('2 items')).toHaveLength(2);
+    await within(screen.getByLabelText('Lesson')).findByRole('option', { name: 'Lesson 3' });
+    expect(screen.getByLabelText<HTMLSelectElement>('Lesson').value).toBe('3');
+  });
+
+  it('R26: the Kanjis tab can be filtered by lesson', async () => {
+    renderApp({ path: '/browse/kanji?lesson=4', repository: withPack() });
+    expect((await rowsOf('1 item')).map((row) => row.textContent)).toEqual(['田rice fieldL4']);
+  });
+
+  it('R29: Show more loads the next page until every item is shown', async () => {
+    renderApp({ path: '/browse/lesson', repository: withPack(packWithLessons(120)) });
+    expect(await rowsOf('120 items')).toHaveLength(50);
+    fireEvent.click(screen.getByRole('button', { name: 'Show more' }));
+    await waitFor(() => {
+      expect(screen.getAllByRole('link', { name: /apple/ })).toHaveLength(100);
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Show more' }));
+    await waitFor(() => {
+      expect(screen.getAllByRole('link', { name: /apple/ })).toHaveLength(120);
+    });
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
+    const hrefs = screen.getAllByRole('link', { name: /apple/ }).map((row) => row.getAttribute('href'));
+    expect(new Set(hrefs).size).toBe(120);
+  });
+
+  it('R24: Kanjis and Lessons ask for an import when no pack is stored', async () => {
+    for (const category of ['kanji', 'lesson']) {
+      renderApp({ path: `/browse/${category}` });
+      expect(await screen.findByText('Import a content pack to see these items.')).toBeDefined();
+      expect(within(screen.getByRole('main')).getByRole('link', { name: 'Import' }).getAttribute('href')).toBe(
+        '/import',
+      );
+      expect(screen.queryByRole('list', { name: 'Items' })).toBeNull();
+      cleanup();
+    }
+  });
+
+  it('R1: the Reading tab says readings come in a later version', async () => {
+    renderApp({ path: '/browse/reading', repository: withPack() });
+    expect(await screen.findByText('Readings will be added in a later version.')).toBeDefined();
+    expect(screen.getByText('0 items')).toBeDefined();
+  });
+
+  it('R1: an unknown category shows Page not found', () => {
+    renderApp({ path: '/browse/grammar' });
+    expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeDefined();
+  });
+
+  it('R28: an address with a lesson that is not a Genki lesson lists every lesson', async () => {
+    const repository = withPack();
+    for (const lesson of ['abc', '99', '-1', '3.5']) {
+      renderApp({ path: `/browse/lesson?lesson=${lesson}`, repository });
+      expect(await rowsOf('6 items')).toHaveLength(6);
+      expect(screen.getByLabelText<HTMLSelectElement>('Lesson').value).toBe('');
+      cleanup();
+    }
+  });
+
+  it('R28: a word written in kana does not repeat its reading, a word with kanji shows it', async () => {
+    renderApp({ path: '/browse/lesson', repository: withPack() });
+    const rows = await rowsOf('6 items');
+    expect(rows[0]?.textContent).toBe('りんごappleL1');
+    expect(rows[2]?.textContent).toBe('山やま川かわやまかわhills and streamsL3');
+  });
+
+  it('R24: a storage error in the list is shown instead of the items', async () => {
+    const memory = withPack();
+    const broken: ContentRepository = {
+      ...memory,
+      listItems: () => Promise.reject(new Error('the database is blocked')),
+    };
+    renderApp({ path: '/browse/lesson', repository: broken });
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Could not read the stored content: the database is blocked',
+    );
+    expect(screen.queryByRole('list', { name: 'Items' })).toBeNull();
+  });
+
+  it('R29: a storage error while showing more is shown instead of the items', async () => {
+    const memory = withPack(packWithLessons(60));
+    let calls = 0;
+    const flaky: ContentRepository = {
+      ...memory,
+      listItems: (query) => {
+        calls += 1;
+        return calls === 1 ? memory.listItems(query) : Promise.reject(new Error('the database is blocked'));
+      },
+    };
+    renderApp({ path: '/browse/lesson', repository: flaky });
+    expect(await rowsOf('60 items')).toHaveLength(50);
+    fireEvent.click(screen.getByRole('button', { name: 'Show more' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Could not read the stored content: the database is blocked',
+    );
+  });
+});

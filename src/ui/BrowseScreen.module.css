@@ -1,0 +1,198 @@
+.screen {
+  width: 100%;
+  text-align: left;
+}
+
+.title {
+  margin: 0 0 var(--space-3);
+  font-size: 1.75rem;
+}
+
+/* Tabs: plain words on a rule; the current one stands on a short vermilion stroke. */
+.tabs {
+  display: flex;
+  gap: var(--space-4);
+  border-bottom: 1px solid var(--color-rule);
+  overflow-x: auto;
+}
+
+.tab {
+  position: relative;
+  padding: var(--space-2) 0 var(--space-2);
+  color: var(--color-muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tab[aria-current='page'] {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.tab[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-shu);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-3) 0 var(--space-2);
+}
+
+.count {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.filter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.filter select {
+  min-height: 2.75rem;
+  padding: 0 var(--space-2);
+  font: inherit;
+  color: inherit;
+  background: var(--color-surface);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--color-rule);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-1);
+  border-bottom: 1px solid var(--color-rule);
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .row:hover,
+  .kanaTile:hover {
+    background: var(--color-surface);
+  }
+}
+
+/* Kana as a chart: one tile per kana, glyph over rōmaji, the way the syllabary is learned. */
+.kanaChart {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr));
+  gap: var(--space-2);
+}
+
+.kanaTile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-2) 0;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius);
+  color: inherit;
+  text-decoration: none;
+}
+
+.kanaTile .text {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+/* Words are wider than one glyph: their written form gets its own line on narrow screens. */
+.wordRow {
+  grid-template-columns: minmax(6rem, auto) minmax(0, 1fr) auto;
+}
+
+.glyph {
+  font-size: 1.75rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.word {
+  font-size: 1.375rem;
+  line-height: 1.6;
+}
+
+.text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.reading {
+  color: var(--color-muted);
+}
+
+.tag {
+  font-size: 0.8125rem;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-accent);
+  border-radius: 999px;
+  color: var(--color-accent);
+}
+
+.lessonNo {
+  font-size: 0.875rem;
+  color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.more {
+  display: block;
+  margin: var(--space-3) auto;
+  min-height: 2.75rem;
+  padding: 0 var(--space-4);
+  font: inherit;
+  color: var(--color-accent);
+  background: var(--color-surface);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.empty {
+  margin: var(--space-4) 0;
+}
+
+.alert {
+  color: var(--color-error);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 30rem) {
+  .wordRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0;
+  }
+
+  .wordRow .word {
+    grid-column: 1 / -1;
+  }
+}
