@@ -5,6 +5,7 @@
  * `読L<n>-I|II|III` (→ vocab). Every other label (main lists, kanji tables, Workbook, culture, grammar index, …) is
  * ignored. Words already in the deck are dropped; repeats merge into their earliest lesson.
  */
+import { LESSON_MAX, LESSON_MIN } from '../../../src/domain/items';
 import type { JishoEntry } from '../gsr';
 import { cleanText, splitHint, splitMeanings, wordKey } from './clean';
 import { PackBuildError } from './errors';
@@ -91,6 +92,10 @@ export function extraWords(entries: readonly JishoEntry[], deckKeys: ReadonlySet
     if (labels.ue.length === 0 && labels.rw.length === 0) {
       ignoredEntries++;
       return;
+    }
+    const outside = [...labels.ue, ...labels.rw].find((n) => n < LESSON_MIN || n > LESSON_MAX);
+    if (outside !== undefined) {
+      throw new PackBuildError(`lesson ${outside} is outside ${LESSON_MIN}–${LESSON_MAX}`, `jisho entry ${index}`);
     }
     const word = parseEntry(entry, index);
     const key = wordKey(word.written, word.reading);

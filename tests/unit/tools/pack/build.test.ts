@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -116,6 +117,28 @@ describe('buildContentPack', () => {
     // gitHead gives the commit of a git checkout, and null outside one.
     expect(gitHead(fileURLToPath(new URL('../../../..', import.meta.url)))).toMatch(/^[0-9a-f]{40}$/);
     expect(gitHead(dir)).toBeNull();
+  });
+
+  it('R24: a GSR folder that is not its own git checkout records no commit, even inside another repository', () => {
+    const outer = join(dir, 'outer');
+    const inner = join(outer, 'content-src', 'gsr');
+    mkdirSync(inner, { recursive: true });
+    execFileSync('git', ['init', '-q', outer]);
+    execFileSync('git', [
+      '-C',
+      outer,
+      '-c',
+      'user.name=t',
+      '-c',
+      'user.email=t@example.invalid',
+      'commit',
+      '-q',
+      '--allow-empty',
+      '-m',
+      'x',
+    ]);
+    expect(gitHead(outer)).toMatch(/^[0-9a-f]{40}$/);
+    expect(gitHead(inner)).toBeNull();
   });
 
   it('R24: two builds of the same sources are identical except for the build time', async () => {

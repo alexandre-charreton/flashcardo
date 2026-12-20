@@ -176,4 +176,16 @@ describe('extraWords', () => {
     // An entry with no qualifying label is ignored before it is checked.
     expect(extraWords([e('空|', '', '会L3')], NO_DECK).ignoredEntries).toBe(1);
   });
+
+  it('R29: an entry labelled with a lesson outside 0–23 fails the build instead of being left out', () => {
+    const ok = e('良|りょう', 'syn good', '読L3-I');
+    for (const label of ['会L24(e)', '読L25-II']) {
+      const error = buildError(() => extraWords([ok, e('空|くう', 'syn sky', label)], NO_DECK));
+      expect(error.ref).toBe('jisho entry 1');
+      expect(error.message).toContain('lesson');
+    }
+    expect(
+      extraWords([e('空|くう', 'syn sky', '会L0(e)'), e('海|うみ', 'syn sea', '読L23-III')], NO_DECK).words,
+    ).toHaveLength(2);
+  });
 });

@@ -16,12 +16,13 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
 
 ## Where we are (2026-12-20)
 - Phase 0, Phase 1: done.
-- Phase 2 (content pipeline, tickets T-2-01 … T-2-13 in docs/tasks/):
-  - T-2-01 … T-2-13: dev-done, pushed (T-2-13 last). Real pack built: content-src/build/.
-  - Design updates for the French GSR source: applied and pushed (ae51f21). Process change: 7d40438.
-  - KANJIDIC2 is downloaded on the dev PC (content-src/kanjidic/, git-ignored; details in T-2-05 Dev report).
-  - Next: /code-review on the Phase 2 diff (from the Phase 2 design commit), fix findings, then Phase 3. If a ticket is
-    `in-progress` on resume, read its Dev report / progress note and `git status`.
+- Phase 2 (content pipeline): **done**. T-2-01 … T-2-13 dev-done and pushed. Real pack built and imported in a real
+  browser (counts in the T-2-13 Dev report). KANJIDIC2 is downloaded on the dev PC (content-src/kanjidic/, git-ignored).
+  - Phase close: /code-review (high) on 1b302be..b7d4806 gave 4 findings, all fixed test-first in "Phase 2 close"
+    (GSR commit read from an enclosing repo; huge files read before the size check; no retry after a failed import /
+    same file not choosable again; extra words with a lesson outside 0–23 silently dropped).
+- Next: **Phase 3 — Engine** (PLAN §3): design first (architecture.md, ADRs, tickets T-3-xx), then build. If a ticket is
+  `in-progress` on resume, read its Dev report / progress note and `git status`.
 - Phases 3–7: not started.
 
 ## Key decisions to remember (details in docs/po/decisions.md)
@@ -50,3 +51,5 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
   PO agrees.
 - T-2-12: Japanese uses a device mincho (no web font). Windows lacks Yu Mincho by default; ask the user at the demo
   whether the PC font is fine.
+- Phase 2 close: Vite warns that the app chunk is > 500 kB (532 KB with zod for the in-browser pack check; the project
+  limit is 1 MiB). Code-split the import screen later if the size grows.

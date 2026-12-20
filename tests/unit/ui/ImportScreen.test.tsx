@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
-import type { ContentPack } from '../../../src/content/schema';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MAX_PACK_BYTES, type ContentPack } from '../../../src/content/schema';
 import type { ContentRepository, PackInfo } from '../../../src/data/contentRepository';
 import { makeSyntheticPack } from '../../support/make-pack';
 import { createMemoryRepository } from '../../support/memory-repository';
@@ -169,5 +169,52 @@ describe('ImportScreen', () => {
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Import' }));
     expect(await screen.findByLabelText('Content pack file')).toBeDefined();
     expect(screen.queryByText('Content pack imported.')).toBeNull();
+  });
+
+  it('R24: a file larger than a content pack can be is rejected before it is read', async () => {
+    renderApp({ path: '/import' });
+    const text = vi.fn(() => Promise.resolve('{}'));
+    const huge = { name: 'video.mp4', size: MAX_PACK_BYTES + 1, text };
+    fireEvent.change(screen.getByLabelText('Content pack file'), { target: { files: [huge] } });
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'This file is too large to be a Flashcardo content pack.',
+    );
+    expect(text).not.toHaveBeenCalled();
+  });
+
+  it('R24: after a failed import the same pack can be imported again', async () => {
+    const memory = createMemoryRepository(clock);
+    let attempts = 0;
+    const repository: ContentRepository = {
+      ...memory,
+      replacePack: (pack) => {
+        attempts += 1;
+        return attempts === 1 ? Promise.reject(new Error('the disk is full')) : memory.replacePack(pack);
+      },
+    };
+    renderApp({ path: '/import', repository });
+    const pack = makeSyntheticPack();
+    choosePack(pack);
+    fireEvent.click(await screen.findByRole('button', { name: 'Import' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Import failed: the disk is full.');
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+    expect((await screen.findByRole('status')).textContent).toBe('Content pack imported.');
+    expect((await memory.getPackInfo())?.packId).toBe(pack.packId);
+  });
+
+  it('R24: the file input is cleared after each choice, so the same file can be chosen again', async () => {
+    renderApp({ path: '/import' });
+    const input = screen.getByLabelText<HTMLInputElement>('Content pack file');
+    const cleared = vi.fn();
+    Object.defineProperty(input, 'value', {
+      configurable: true,
+      get: () => '',
+      set: (value: string) => {
+        if (value === '') cleared();
+      },
+    });
+    chooseFile('{"hello": "world"}', 'notes.json');
+    await screen.findByRole('alert');
+    expect(cleared).toHaveBeenCalled();
   });
 });

@@ -5,8 +5,8 @@
 import type * as React from 'react';
 import { useReducer, useRef } from 'react';
 import { Link, useLocation } from 'react-router';
-import type { ContentPack } from '../content/schema';
-import { parseContentPack, type PackError } from '../content/parsePack';
+import { MAX_PACK_BYTES, type ContentPack } from '../content/schema';
+import { parseContentPack, type PackError, type ParsePackResult } from '../content/parsePack';
 import type { PackInfo } from '../data/contentRepository';
 import styles from './ImportScreen.module.css';
 import { useRepository } from './appContext';
@@ -20,7 +20,12 @@ type ImportState =
   | { readonly status: 'rejected'; readonly error: PackError }
   | { readonly status: 'importing'; readonly pack: ContentPack; readonly summary: PackSummary }
   | { readonly status: 'done'; readonly info: PackInfo }
-  | { readonly status: 'failed'; readonly message: string };
+  | {
+      readonly status: 'failed';
+      readonly pack: ContentPack;
+      readonly summary: PackSummary;
+      readonly message: string;
+    };
 
 type ImportAction =
   | { readonly type: 'read' }
@@ -42,11 +47,16 @@ function reducer(state: ImportState, action: ImportAction): ImportState {
     case 'cancel':
       return { status: 'idle' };
     case 'import':
-      return state.status === 'chosen' ? { ...state, status: 'importing' } : state;
+      return state.status === 'chosen' || state.status === 'failed'
+        ? { status: 'importing', pack: state.pack, summary: state.summary }
+        : state;
     case 'stored':
       return { status: 'done', info: action.info };
     case 'failed':
-      return { status: 'failed', message: action.message };
+      // The chosen pack stays, so Import can be tried again.
+      return state.status === 'importing'
+        ? { status: 'failed', pack: state.pack, summary: state.summary, message: action.message }
+        : state;
   }
 }
 
@@ -87,12 +97,20 @@ function ImportFlow(): React.JSX.Element {
       dispatch({ type: 'cancel' });
       return;
     }
+    // Cleared at once, so choosing the same file again (after a fix or a failure) is a new choice.
+    clearInput();
+    const settle = (result: ParsePackResult): void => {
+      dispatch(result.ok ? { type: 'parsed', pack: result.pack } : { type: 'rejected', error: result.error });
+    };
+    // The parser's size check, before anything is read: a huge file is never loaded into memory.
+    if (file.size > MAX_PACK_BYTES) {
+      settle(parseContentPack('', file.size));
+      return;
+    }
     dispatch({ type: 'read' });
     file.text().then(
       (text) => {
-        if (ticket !== choice.current) return;
-        const result = parseContentPack(text, file.size);
-        dispatch(result.ok ? { type: 'parsed', pack: result.pack } : { type: 'rejected', error: result.error });
+        if (ticket === choice.current) settle(parseContentPack(text, file.size));
       },
       (error: unknown) => {
         if (ticket !== choice.current) return;
@@ -158,7 +176,7 @@ function ImportFlow(): React.JSX.Element {
               )}
             </div>
           )}
-          {(state.status === 'chosen' || state.status === 'importing') && (
+          {(state.status === 'chosen' || state.status === 'importing' || state.status === 'failed') && (
             <section aria-label="Pack summary" className={styles.summary}>
               <ul>
                 <li>Kanji: {state.summary.kanji}</li>

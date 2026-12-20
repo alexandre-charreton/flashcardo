@@ -37,6 +37,8 @@ export interface BuildOutput {
 
 /** `git -C dir rev-parse HEAD`, null on any failure. */
 export function gitHead(dir: string): string | null {
+  // Only a checkout of its own: git would otherwise answer with the HEAD of an enclosing repository (e.g. Flashcardo's).
+  if (!existsSync(join(dir, '.git'))) return null;
   try {
     const out = execFileSync('git', ['-C', dir, 'rev-parse', 'HEAD'], {
       encoding: 'utf8',
