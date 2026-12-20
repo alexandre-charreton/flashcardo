@@ -7,6 +7,7 @@ import { ImportScreen } from './ImportScreen';
 import { ItemDetailScreen } from './ItemDetailScreen';
 import { NotFoundScreen } from './NotFoundScreen';
 import { SettingsScreen } from './SettingsScreen';
+import { LearnScreen } from './study/LearnScreen';
 import { PracticeScreen } from './study/PracticeScreen';
 
 export const appRoutes: RouteObject[] = [
@@ -16,6 +17,7 @@ export const appRoutes: RouteObject[] = [
       { index: true, element: <HomeScreen /> },
       { path: 'import', element: <ImportScreen /> },
       { path: 'settings', element: <SettingsScreen /> },
+      { path: 'learn/:category', element: <LearnScreen /> },
       { path: 'revise/:category', element: <PracticeScreen mode="revise" /> },
       { path: 'quiz/:category', element: <PracticeScreen mode="quiz" /> },
       { path: 'browse/:category', element: <BrowseScreen /> },
