@@ -4,6 +4,7 @@ import {
   CATEGORY_LABELS,
   PAGE_SIZE,
   isBrowsableCategory,
+  itemCount,
   itemPath,
   meaningWithTransitivity,
   sourceLabel,
@@ -35,5 +36,12 @@ describe('itemText', () => {
     expect(kana).toBeDefined();
     if (kana) expect(itemPath(kana)).toBe('/browse/kana/kana%3A%E3%81%82');
     expect(PAGE_SIZE).toBe(50);
+  });
+
+  it('R29: item counts read 1 item, 228 items and 1,809 items', () => {
+    expect(itemCount(0)).toBe('0 items');
+    expect(itemCount(1)).toBe('1 item');
+    expect(itemCount(228)).toBe('228 items');
+    expect(itemCount(1809)).toBe('1,809 items');
   });
 });

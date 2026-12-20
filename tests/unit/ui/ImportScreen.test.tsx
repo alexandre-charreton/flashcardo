@@ -160,4 +160,14 @@ describe('ImportScreen', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByText('Kanji: 3')).toBeDefined();
   });
+
+  it('R24: choosing Import in the menu after an import starts a new import', async () => {
+    renderApp({ path: '/import' });
+    choosePack(makeSyntheticPack());
+    fireEvent.click(await screen.findByRole('button', { name: 'Import' }));
+    await screen.findByRole('status');
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Import' }));
+    expect(await screen.findByLabelText('Content pack file')).toBeDefined();
+    expect(screen.queryByText('Content pack imported.')).toBeNull();
+  });
 });

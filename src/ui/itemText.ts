@@ -32,9 +32,9 @@ export function itemPath(item: Item): string {
   return `/browse/${item.category}/${encodeURIComponent(item.id)}`;
 }
 
-/** '1 item', '228 items'. */
+/** '1 item', '228 items', '1,809 items'. */
 export function itemCount(n: number): string {
-  return n === 1 ? '1 item' : `${n} items`;
+  return n === 1 ? '1 item' : `${n.toLocaleString('en-US')} items`;
 }
 
 export const PAGE_SIZE = 50;

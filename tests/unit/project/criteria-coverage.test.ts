@@ -22,6 +22,22 @@ function testSources(dir = join(repoRoot, 'tests')): string[] {
   return sources;
 }
 
+const PHASE_2_RULES = [
+  'R24',
+  'R25',
+  'R26',
+  'R27',
+  'R28',
+  'R29',
+  'R31',
+  'R32',
+  'R34',
+  'R35',
+  'R36',
+  'R37',
+  'R49',
+] as const;
+
 const autoIds = (phase: number) =>
   parsePhaseCriteria(requirements, phase)
     .filter((criterion) => criterion.kinds.includes('auto'))
@@ -32,6 +48,12 @@ describe('criteria coverage', () => {
     const cited = citedIds(testSources());
     const uncited = autoIds(1).filter((id) => !cited.has(id));
     expect(uncited, `(auto) criteria with no test title citing them: ${uncited.join(', ')}`).toEqual([]);
+  });
+
+  it('Phase 2 traceability: every Phase 2 rule is cited by at least one test title', () => {
+    const cited = citedIds(testSources());
+    const uncited = PHASE_2_RULES.filter((id) => !cited.has(id));
+    expect(uncited, `Phase 2 rules with no test title citing them: ${uncited.join(', ')}`).toEqual([]);
   });
 
   it('US-1.7.5: the Phase 1 stories have the expected (auto) criteria', () => {

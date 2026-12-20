@@ -4,7 +4,7 @@
  */
 import type * as React from 'react';
 import { useReducer, useRef } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import type { ContentPack } from '../content/schema';
 import { parseContentPack, type PackError } from '../content/parsePack';
 import type { PackInfo } from '../data/contentRepository';
@@ -64,6 +64,12 @@ function ReplaceWarning(): React.JSX.Element | null {
 }
 
 export function ImportScreen(): React.JSX.Element {
+  // Keyed by the navigation: choosing Import again (e.g. from the menu after an import) starts a new import.
+  const { key } = useLocation();
+  return <ImportFlow key={key} />;
+}
+
+function ImportFlow(): React.JSX.Element {
   const repository = useRepository();
   const [state, dispatch] = useReducer(reducer, { status: 'idle' });
   const input = useRef<HTMLInputElement>(null);
