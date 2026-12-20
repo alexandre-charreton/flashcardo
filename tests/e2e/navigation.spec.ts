@@ -4,9 +4,10 @@ import { expectNoHorizontalOverflow } from './helpers';
 test.describe('navigation', () => {
   test('R24: the published app shows the content status on the home page with no pack', async ({ page, app }) => {
     await page.goto(app.appUrl);
-    await expect(page.getByRole('heading', { level: 2, name: 'Content' })).toBeVisible();
-    await expect(page.getByText('No content pack imported yet.')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Import content pack' })).toBeVisible();
+    const content = page.getByRole('region', { name: 'Content' });
+    await expect(content.getByRole('heading', { level: 2, name: 'Content' })).toBeVisible();
+    await expect(content.getByText('No content pack imported yet.')).toBeVisible();
+    await expect(content.getByRole('link', { name: 'Import content pack' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
     await expectNoHorizontalOverflow(page, 'nav a, h1, h2, p, main a');
   });

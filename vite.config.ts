@@ -73,6 +73,9 @@ export default defineConfig({
     include: ['tests/unit/**/*.test.{ts,tsx}'],
     environment: 'node',
     restoreMocks: true,
+    // No unit test waits in real time (fake timers), so the timeout only catches hangs. Property tests (many seeds) and
+    // git-based guard tests take 1–3 s alone but 7–10 s in the full parallel run on the dev PC (T-4-04 dev report).
+    testTimeout: 30_000,
     coverage: {
       provider: 'v8',
       include: ['src/**', 'tools/lib/**', 'tools/wait-for-deploy.ts'],
