@@ -23,5 +23,6 @@ export function packInfoOf(pack: ContentPack, importedAt: string): PackInfo {
     kanjiCount: pack.kanji.length,
     lessonCount: pack.lessons.length,
     readingCount: pack.readings?.length ?? 0,
+    grammarCount: pack.lessons.filter((item) => item.subtype === 'grammar').length,
   };
 }

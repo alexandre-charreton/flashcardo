@@ -3,7 +3,7 @@
  * Shared by questions.ts and distractors.ts.
  */
 import { meaningText, type QuestionFormat } from './formats';
-import type { Item, WrittenSegment } from './items';
+import { isGrammar, isWord, type Item, type WrittenSegment } from './items';
 
 export type Face =
   | { readonly kind: 'kana'; readonly text: string }
@@ -40,10 +40,10 @@ export function sideTexts(item: Item, side: Side): string[] {
     case 'kanji':
       return item.category === 'kanji' ? [item.kanji] : [];
     case 'word':
-      return item.category === 'lesson' ? [item.written] : [];
+      return isWord(item) ? [item.written] : [];
     case 'reading':
       if (item.category === 'kanji') return [...item.on, ...item.kun];
-      return item.category === 'lesson' ? [item.reading] : [];
+      return isWord(item) ? [item.reading] : [];
     case 'meaning':
       // Word senses are keyed in sideKeys (with their R35 mark) and shown by sideFace (meaningText).
       return item.category === 'kanji' ? [...item.meanings] : [];
@@ -56,7 +56,7 @@ export function sideTexts(item: Item, side: Side): string[] {
  * marked sense has one key (with its mark) and an unmarked sense has both marked keys.
  */
 export function sideKeys(item: Item, side: Side): string[] {
-  if (side === 'meaning' && item.category === 'lesson') {
+  if (side === 'meaning' && isWord(item)) {
     const marks = item.transitivity === undefined ? (['tr', 'intr'] as const) : [item.transitivity];
     return item.meanings.flatMap((sense) => marks.map((mark) => `${normalizeKey(sense)} (${mark}.)`));
   }
@@ -65,8 +65,9 @@ export function sideKeys(item: Item, side: Side): string[] {
 
 /** The face of one side of the item. Kanji readings are chosen by the caller (one of several). */
 export function sideFace(item: Item, side: Side, furigana = true): Face {
-  if (side === 'word') return { kind: 'word', segments: item.category === 'lesson' ? item.furigana : [], furigana };
-  if (side === 'meaning') return { kind: 'meaning', text: item.category === 'kana' ? '' : meaningText(item) };
+  if (side === 'word') return { kind: 'word', segments: isWord(item) ? item.furigana : [], furigana };
+  if (side === 'meaning')
+    return { kind: 'meaning', text: item.category === 'kana' || isGrammar(item) ? '' : meaningText(item) };
   return { kind: side, text: sideTexts(item, side)[0] ?? '' };
 }
 

@@ -19,6 +19,6 @@ describe('openAppRepository', () => {
     expect(await repo.getPackInfo()).toEqual(info);
     // No storage API at all is fine too.
     vi.stubGlobal('navigator', {});
-    await expect(openAppRepository().replacePack(makeSyntheticPack())).resolves.toMatchObject({ lessonCount: 6 });
+    await expect(openAppRepository().replacePack(makeSyntheticPack())).resolves.toMatchObject({ lessonCount: 8 });
   });
 });

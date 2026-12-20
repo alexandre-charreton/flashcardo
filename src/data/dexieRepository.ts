@@ -34,19 +34,22 @@ export function createDexieRepository(db: FlashcardoDb, now: () => Date): Conten
         counts: row.counts,
         kanjiCount: row.kanjiCount,
         lessonCount: row.lessonCount,
-        // Rows stored before Phase 6 have no reading count.
+        // Rows stored before Phase 6 have no reading count, before Phase 7 no grammar count.
         readingCount: row.readingCount ?? 0,
+        grammarCount: row.grammarCount ?? 0,
       };
     },
 
     async replacePack(pack) {
       const info = packInfoOf(pack, now().toISOString());
       // Any error aborts the transaction, so the previous pack stays: no catch here.
-      await db.transaction('rw', [db.meta, db.items, db.packFile, db.readings], async () => {
+      await db.transaction('rw', [db.meta, db.items, db.packFile, db.readings, db.grammarPoints], async () => {
         await db.items.clear();
         await db.items.bulkPut([...pack.kanji, ...pack.lessons]);
         await db.readings.clear();
         await db.readings.bulkPut([...(pack.readings ?? [])]);
+        await db.grammarPoints.clear();
+        await db.grammarPoints.bulkPut([...(pack.grammarPoints ?? [])]);
         await db.meta.put({ key: 'pack', ...info });
         await db.packFile.put({ key: 'pack', text: JSON.stringify(pack) });
       });
@@ -60,6 +63,10 @@ export function createDexieRepository(db: FlashcardoDb, now: () => Date): Conten
 
     async getReading(id): Promise<ReadingEntry | null> {
       return (await db.readings.get(id)) ?? null;
+    },
+
+    async getGrammarPoint(id) {
+      return (await db.grammarPoints.get(id)) ?? null;
     },
 
     async getPackText() {

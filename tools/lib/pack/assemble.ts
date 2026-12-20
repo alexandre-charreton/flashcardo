@@ -18,6 +18,8 @@ import {
 import {
   LESSON_MAX,
   LESSON_MIN,
+  type GrammarItem,
+  type GrammarPoint,
   type KanjiItem,
   type LessonItem,
   type WrittenSegment,
@@ -31,6 +33,10 @@ import type { Kanjidic } from './kanjidic';
 export interface AssembleInput {
   /** The readings (ADR-018), Genki order; absent for a pack without readings (schema version 1). */
   readonly readings?: readonly ReadingEntry[];
+  /** The grammar items (ADR-020), GSR order per lesson, without `order`; absent below schema version 3. Needs readings. */
+  readonly grammar?: readonly Omit<GrammarItem, 'order'>[];
+  /** The grammar-index sections the grammar items link (ADR-020 §3); given with `grammar`. */
+  readonly grammarPoints?: readonly GrammarPoint[];
   /** Already ordered (orderDeckWords). */
   readonly deckWords: readonly DeckWord[];
   /** Already ordered (extraWords). */
@@ -162,6 +168,19 @@ const idOf = (w: Word): string =>
   w.source === 'deck' ? `lesson:deck:${w.noteId}` : extraItemId(w.source, w.written, w.reading);
 
 /** Pure: same input → same output. Validates with ContentPackSchema; throws PackBuildError listing the issues. */
+/** The words, each lesson followed by its grammar items in the given order; `order` renumbered without gaps (ADR-020 §6). */
+function withGrammar(
+  words: readonly LessonItem[],
+  grammar: readonly Omit<GrammarItem, 'order'>[],
+): (LessonItem | GrammarItem)[] {
+  const lessons = [...new Set([...words, ...grammar].map((item) => item.lesson))].sort((a, b) => a - b);
+  const merged = lessons.flatMap((lesson) => [
+    ...words.filter((w) => w.lesson === lesson),
+    ...grammar.filter((g) => g.lesson === lesson),
+  ]);
+  return merged.map((item, order) => ({ ...item, order }));
+}
+
 export function assemblePack(input: AssembleInput): { readonly pack: ContentPack; readonly report: BuildReport } {
   for (const key of INPUT_COUNT_KEYS) {
     if (input.counts[key] === undefined) throw new PackBuildError(`missing count "${key}"`, 'build counts');
@@ -277,21 +296,28 @@ export function assemblePack(input: AssembleInput): { readonly pack: ContentPack
   // A pack without readings stays version 1 (ADR-018 §1); the reading extractor (T-6-02) gives them.
   const readings = input.readings === undefined ? undefined : [...input.readings];
   if (readings !== undefined) counts.readings = readings.length;
+  // Version 3 (ADR-020 §4) only with grammar; the schema refuses grammar without readings.
+  const grammarPoints = input.grammar === undefined ? undefined : [...(input.grammarPoints ?? [])];
+  const allLessons = withGrammar(lessons, input.grammar ?? []);
+  const schemaVersion = grammarPoints !== undefined ? PACK_SCHEMA_VERSION : readings !== undefined ? 2 : 1;
   const candidate = {
     format: PACK_FORMAT,
-    schemaVersion: readings === undefined ? 1 : PACK_SCHEMA_VERSION,
-    packId: createHash('sha256').update(packIdInput({ kanji, lessons, readings })).digest('hex'),
+    schemaVersion,
+    // Hashed below from the parsed pack: the parse sets each item's keys in schema order (ADR-020 §6, stable ids).
+    packId: '0'.repeat(64),
     builtAt: input.builtAt,
     sources: input.sources,
     counts,
     kanji,
-    lessons,
+    lessons: allLessons,
     ...(readings === undefined ? {} : { readings }),
+    ...(grammarPoints === undefined ? {} : { grammarPoints }),
   };
   const parsed = ContentPackSchema.safeParse(candidate);
   if (!parsed.success) {
     const issues = parsed.error.issues.slice(0, 10).map((i) => `${i.path.join('.')}: ${i.message}`);
     throw new PackBuildError(`the assembled pack is invalid: ${issues.join('; ')}`, 'content pack');
   }
-  return { pack: parsed.data, report: { counts, perLesson, wholeWordFurigana, warnings } };
+  const packId = createHash('sha256').update(packIdInput(parsed.data)).digest('hex');
+  return { pack: { ...parsed.data, packId }, report: { counts, perLesson, wholeWordFurigana, warnings } };
 }

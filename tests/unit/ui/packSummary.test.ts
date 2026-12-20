@@ -4,19 +4,21 @@ import { summarizePack, summarizePackInfo } from '../../../src/ui/packSummary';
 import { makeSyntheticPack } from '../../support/make-pack';
 
 describe('packSummary', () => {
-  it('R31: the summary splits Lessons items into words and expressions', () => {
+  it('R31, R30: the summary splits Lessons items into words, expressions and grammar exercises', () => {
     const summary = summarizePack(makeSyntheticPack());
     expect(summary.vocab).toBe(4);
     expect(summary.expressions).toBe(2);
+    expect(summary.grammar).toBe(2);
   });
 
   it('R29: the summary counts every Lessons item of the pack', () => {
     const pack = makeSyntheticPack();
     expect(summarizePack(pack)).toEqual({
       kanji: 3,
-      lessonItems: 6,
+      lessonItems: 8,
       vocab: 4,
       expressions: 2,
+      grammar: 2,
       builtOn: '2026-12-19',
       shortId: pack.packId.slice(0, 8),
     });
@@ -30,7 +32,7 @@ describe('packSummary', () => {
     const pack = makeSyntheticPack();
     expect(summarizePackInfo(packInfoOf(pack, '2026-12-20T09:00:00.000Z'))).toEqual({
       kanji: 3,
-      lessonItems: 6,
+      lessonItems: 8,
       builtOn: '2026-12-19',
       shortId: pack.packId.slice(0, 8),
     });

@@ -4,7 +4,7 @@ import { expect, test } from './fixtures';
 import { expectNoHorizontalOverflow, goOffline, waitForActiveServiceWorker } from './helpers';
 import { importSyntheticPack, writeFile } from './study-helpers';
 
-const HOME_COUNTS = 'Content pack: 3 kanji, 6 Lessons items · built 2026-12-19';
+const HOME_COUNTS = 'Content pack: 3 kanji, 8 Lessons items · built 2026-12-19';
 
 const items = (page: Page) => page.getByRole('list', { name: 'Items' }).getByRole('link');
 
@@ -45,7 +45,7 @@ test.describe('content flow', () => {
     await page.getByRole('link', { name: 'Back to the list' }).click();
 
     await tabs.getByRole('link', { name: 'Lessons' }).click();
-    await expect(page.getByText('6 items')).toBeVisible();
+    await expect(page.getByText('8 items')).toBeVisible();
     await page.getByLabel('Lesson').selectOption('3');
     await expect(page.getByText('2 items')).toBeVisible();
     await expect(page).toHaveURL(/#\/browse\/lesson\?lesson=3$/);

@@ -3,7 +3,7 @@
  * Dexie import here, so UI code and component tests depend on this file alone.
  */
 import type { ContentPack, ReadingEntry } from '../content/schema';
-import type { Item } from '../domain/items';
+import type { GrammarPoint, Item } from '../domain/items';
 
 export interface PackInfo {
   readonly packId: string;
@@ -15,6 +15,8 @@ export interface PackInfo {
   readonly lessonCount: number;
   /** 0 for a version 1 pack, and for a pack imported before Phase 6. */
   readonly readingCount: number;
+  /** Grammar items among the Lessons items: 0 before schema version 3, and for a pack imported before Phase 7. */
+  readonly grammarCount: number;
 }
 
 /** A reading without its content, for lists (ADR-018 §6). */
@@ -52,4 +54,6 @@ export interface ContentRepository {
   /** Every reading of the pack, in Genki order (ADR-018). */
   listReadings(): Promise<ReadingSummary[]>;
   getReading(id: string): Promise<ReadingEntry | null>;
+  /** A grammar-index section of the pack (ADR-020 §3), or null. */
+  getGrammarPoint(id: string): Promise<GrammarPoint | null>;
 }

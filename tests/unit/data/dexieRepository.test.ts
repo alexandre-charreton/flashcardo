@@ -15,7 +15,7 @@ describe('Dexie content repository', () => {
     first.close();
     const again = createDexieRepository(new FlashcardoDb('flashcardo-reopen'), clock);
     expect(await again.getPackInfo()).toEqual(info);
-    expect(await again.countItems('lesson')).toBe(6);
+    expect(await again.countItems('lesson')).toBe(8);
     expect(await again.getItem('kanji:田')).toEqual(pack.kanji[2]);
   });
 
@@ -31,15 +31,24 @@ describe('Dexie content repository', () => {
     await expect(repo.replacePack(bad)).rejects.toThrow();
     expect(await repo.getPackInfo()).toEqual(before);
     expect(await repo.countItems('kanji')).toBe(3);
-    expect(await repo.countItems('lesson')).toBe(6);
+    expect(await repo.countItems('lesson')).toBe(8);
     expect(await repo.getPackText()).toBe(JSON.stringify(pack));
   });
 
-  it('R24: the database has the version-4 stores and indexes', async () => {
+  it('R24: the database has the version-5 stores and indexes', async () => {
     const db = new FlashcardoDb('flashcardo-schema');
     await db.open();
-    expect(db.verno).toBe(4);
-    expect(db.tables.map((t) => t.name).sort()).toEqual(['events', 'items', 'local', 'meta', 'packFile', 'readings']);
+    expect(db.verno).toBe(5);
+    expect(db.tables.map((t) => t.name).sort()).toEqual([
+      'events',
+      'grammarPoints',
+      'items',
+      'local',
+      'meta',
+      'packFile',
+      'readings',
+    ]);
+    expect(db.grammarPoints.schema.primKey.keyPath).toBe('id');
     expect(db.readings.schema.primKey.keyPath).toBe('id');
     expect(db.readings.schema.indexes.map((i) => i.name)).toEqual(['order']);
     expect(db.packFile.schema.primKey.keyPath).toBe('key');

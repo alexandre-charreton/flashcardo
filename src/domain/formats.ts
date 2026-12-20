@@ -1,5 +1,5 @@
 /** Question formats per item (R19–R21, R25, R27, R37) and the meaning text of prompts and options (R35). ADR-012. */
-import type { Item, KanjiItem, LessonItem } from './items';
+import { isGrammar, type Item, type KanjiItem, type LessonItem } from './items';
 
 export type QuestionFormat =
   | 'kana-to-romaji'
@@ -25,6 +25,7 @@ export function formatsFor(item: Item, isKanjiLearned: (kanji: string) => boolea
         ? ['kanji-to-meaning', 'meaning-to-kanji', 'kanji-to-reading']
         : ['kanji-to-meaning', 'meaning-to-kanji'];
     case 'lesson':
+      if (isGrammar(item)) return []; // grammar has its own format (ADR-021, T-7-03)
       return item.kanji.length > 0 && item.kanji.every(isKanjiLearned)
         ? ['word-to-meaning', 'meaning-to-word', 'written-to-reading']
         : ['word-to-meaning', 'meaning-to-word'];

@@ -184,7 +184,8 @@ function ImportFlow(): React.JSX.Element {
                 <li>Kanji: {state.summary.kanji}</li>
                 <li>
                   Lessons items: {state.summary.lessonItems} ({state.summary.vocab} words, {state.summary.expressions}{' '}
-                  expressions)
+                  expressions
+                  {state.summary.grammar > 0 && `, ${String(state.summary.grammar)} grammar exercises`})
                 </li>
                 <li>Built: {state.summary.builtOn}</li>
                 <li>Pack: {state.summary.shortId}</li>

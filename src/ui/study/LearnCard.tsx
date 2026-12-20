@@ -1,6 +1,6 @@
 /** A Learn card (R52.1–3, R49, R36; docs/architecture.md §13.3). */
 import type * as React from 'react';
-import type { Item, KanaItem, KanjiItem, LessonItem } from '../../domain/items';
+import { isGrammar, isWord, type Item, type KanaItem, type KanjiItem, type LessonItem } from '../../domain/items';
 import { meaningWithTransitivity } from '../itemText';
 import { RubyText } from '../RubyText';
 import { WrittenForm } from '../WrittenForm';
@@ -100,7 +100,8 @@ export function LearnCard({
     <article className={styles.card} aria-label="Learn card">
       {item.category === 'kana' && <KanaCard item={item} />}
       {item.category === 'kanji' && <KanjiCard item={item} />}
-      {item.category === 'lesson' && <WordCard item={item} isKanjiLearned={isKanjiLearned} />}
+      {isWord(item) && <WordCard item={item} isKanjiLearned={isKanjiLearned} />}
+      {isGrammar(item) && <h2 className={styles.label}>{item.title}</h2>}
     </article>
   );
 }

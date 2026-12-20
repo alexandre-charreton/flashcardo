@@ -7,6 +7,8 @@ export interface PackSummary {
   readonly lessonItems: number;
   readonly vocab: number;
   readonly expressions: number;
+  /** Grammar exercises (ADR-020); 0 before schema version 3. */
+  readonly grammar: number;
   /** 'YYYY-MM-DD' from builtAt (UTC). */
   readonly builtOn: string;
   /** First 8 characters of packId. */
@@ -19,18 +21,20 @@ export const utcDay = (iso: string): string => new Date(iso).toISOString().slice
 export const shortPackId = (packId: string): string => packId.slice(0, 8);
 
 export function summarizePack(pack: ContentPack): PackSummary {
-  const expressions = pack.lessons.filter((item) => item.subtype === 'expression').length;
+  const count = (subtype: ContentPack['lessons'][number]['subtype']): number =>
+    pack.lessons.filter((item) => item.subtype === subtype).length;
   return {
     kanji: pack.kanji.length,
     lessonItems: pack.lessons.length,
-    vocab: pack.lessons.length - expressions,
-    expressions,
+    vocab: count('vocab'),
+    expressions: count('expression'),
+    grammar: count('grammar'),
     builtOn: utcDay(pack.builtAt),
     shortId: shortPackId(pack.packId),
   };
 }
 
-export function summarizePackInfo(info: PackInfo): Omit<PackSummary, 'vocab' | 'expressions'> {
+export function summarizePackInfo(info: PackInfo): Omit<PackSummary, 'vocab' | 'expressions' | 'grammar'> {
   return {
     kanji: info.kanjiCount,
     lessonItems: info.lessonCount,

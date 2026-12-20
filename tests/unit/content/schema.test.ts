@@ -1,10 +1,11 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { z } from 'zod';
-import type { KanjiItem, LessonItem } from '../../../src/domain/items';
+import type { GrammarItem, KanjiItem, LessonItem } from '../../../src/domain/items';
 import {
   ContentPackSchema,
   HIRAGANA_READING,
   KanjiItemSchema,
+  GrammarItemSchema,
   LessonItemSchema,
   packIdInput,
   RubySegmentSchema,
@@ -13,11 +14,12 @@ import {
 import { makeSyntheticPack } from '../../support/make-pack';
 
 type Kanji = ContentPack['kanji'][number];
-type Lesson = ContentPack['lessons'][number];
+type Lesson = Exclude<ContentPack['lessons'][number], { subtype: 'grammar' }>;
+const wordOf = (item: ContentPack['lessons'][number]): item is Lesson => item.subtype !== 'grammar';
 
 const pack = makeSyntheticPack();
 const kanji0 = pack.kanji[0] as Kanji;
-const deckWord = pack.lessons.find((l) => l.example !== undefined) as Lesson;
+const deckWord = pack.lessons.filter(wordOf).find((l) => l.example !== undefined) as Lesson;
 
 /** Messages of all issues found in a pack, as `path: message`. */
 function problems(value: unknown): string[] {
@@ -43,14 +45,20 @@ describe('content-pack schema', () => {
     // Compile-time: what the schema parses fits the domain item types.
     expectTypeOf<z.infer<typeof KanjiItemSchema>>().toExtend<KanjiItem>();
     expectTypeOf<z.infer<typeof LessonItemSchema>>().toExtend<LessonItem>();
-    expect(pack.counts).toEqual({ kanji: 3, lessonItems: 6, readings: 2 });
+    expectTypeOf<z.infer<typeof GrammarItemSchema>>().toExtend<GrammarItem>();
+    expect(pack.counts).toEqual({ kanji: 3, lessonItems: 8, readings: 2, grammarItems: 2, grammarPoints: 1 });
     expect(pack.packId).toMatch(/^[0-9a-f]{64}$/);
     expect(makeSyntheticPack().packId).toBe(pack.packId);
     expect(packIdInput(pack)).toBe(
-      JSON.stringify({ kanji: pack.kanji, lessons: pack.lessons, readings: pack.readings }),
+      JSON.stringify({
+        kanji: pack.kanji,
+        lessons: pack.lessons,
+        readings: pack.readings,
+        grammarPoints: pack.grammarPoints,
+      }),
     );
     // The fixture covers every kind of Lessons item the importer must handle.
-    const ls = pack.lessons;
+    const ls = pack.lessons.filter(wordOf);
     expect(ls.some((l) => l.source === 'deck' && l.kanji.length > 1 && l.furigana.length === l.kanji.length)).toBe(
       true,
     );
@@ -102,7 +110,8 @@ describe('content-pack schema', () => {
     expect(problems(withLesson({ meanings: [''] }))).toHaveLength(1);
     expect(problems(withLesson({ written: '' }))[0]).toMatch(/^lessons\.0\.written: /);
     expect(problems(withLesson({ reading: '' }))[0]).toMatch(/^lessons\.0\.reading: /);
-    expect(problems(withLesson({ subtype: 'grammar' as Lesson['subtype'] }))).toHaveLength(1);
+    // A word marked as grammar is read as a grammar item and refused.
+    expect(problems(withLesson({ subtype: 'grammar' as Lesson['subtype'] })).length).toBeGreaterThan(0);
     expect(problems(withLesson({ transitivity: 'both' as Lesson['transitivity'] }))).toHaveLength(1);
     expect(problems(withLesson({ id: 'lesson:L1:りんご' }))).toEqual(['lessons.0.id: must be a Lessons item id']);
   });
@@ -144,7 +153,7 @@ describe('content-pack schema', () => {
 
   it('R24: order values with a gap are rejected', () => {
     expect(problems(withKanji({ order: 3 }, 2))).toEqual(['kanji: order must run from 0 to 2 without gaps']);
-    expect(problems(withLesson({ order: 1 }, 0))).toEqual(['lessons: order must run from 0 to 5 without gaps']);
+    expect(problems(withLesson({ order: 1 }, 0))).toEqual(['lessons: order must run from 0 to 7 without gaps']);
     // Items in another array order are fine as long as the values are 0..n−1.
     const p = makeSyntheticPack();
     p.kanji.reverse();
@@ -152,8 +161,8 @@ describe('content-pack schema', () => {
   });
 
   it('R24: an id prefix that does not match the item source is rejected', () => {
-    const ue = pack.lessons.findIndex((l) => l.source === 'ue');
-    const rw = pack.lessons.findIndex((l) => l.source === 'rw');
+    const ue = pack.lessons.findIndex((l) => wordOf(l) && l.source === 'ue');
+    const rw = pack.lessons.findIndex((l) => wordOf(l) && l.source === 'rw');
     const ueId = (pack.lessons[ue] as Lesson).id;
     expect(problems(withLesson({ source: 'rw' }, ue))).toEqual([`lessons.${ue}.id: id must start with "lesson:rw:"`]);
     expect(problems(withLesson({ source: 'deck' }, rw))).toEqual([

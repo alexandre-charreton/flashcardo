@@ -1,7 +1,8 @@
 /**
- * Item types of the three stored/built-in categories (docs/architecture.md §10.1, ADR-006, ADR-010).
+ * Item types of the three stored/built-in categories (docs/architecture.md §10.1, ADR-006, ADR-010, ADR-020).
  * Pure types and constants only.
  */
+import type { RichNode } from './richText';
 
 export type Category = 'kana' | 'kanji' | 'lesson' | 'reading';
 /** What the content pack carries in schema v1. */
@@ -64,11 +65,11 @@ export interface RubySegment {
   readonly mark?: true;
 }
 
+/** A word or an expression of the Lessons category (grammar items are `GrammarItem`). */
 export interface LessonItem {
   /** 'lesson:deck:<noteId>' | 'lesson:ue:<h>' | 'lesson:rw:<h>'. */
   readonly id: string;
   readonly category: 'lesson';
-  /** 'grammar' arrives with schema v3 (Phase 7). */
   readonly subtype: 'vocab' | 'expression';
   /** 0..23. */
   readonly lesson: number;
@@ -95,4 +96,52 @@ export interface LessonItem {
   readonly example?: { readonly jp: readonly RubySegment[]; readonly en: string };
 }
 
-export type Item = KanaItem | KanjiItem | LessonItem;
+/** One cue of a grammar page (R30): its prompt and its hand-written options, the correct one at `correct`. */
+export interface GrammarCue {
+  readonly prompt: readonly RichNode[];
+  /** As authored, in source order: 2 to 6 (decisions.md 2026-12-20). */
+  readonly options: readonly (readonly RichNode[])[];
+  readonly correct: number;
+}
+
+/** A GSR grammar page with a multiple-choice variant (R30, R52.4; ADR-020 §2). */
+export interface GrammarItem {
+  /** 'lesson:gr:<lesson>-<slug>', e.g. 'lesson:gr:4-grammar-1'. */
+  readonly id: string;
+  readonly category: 'lesson';
+  readonly subtype: 'grammar';
+  /** 1..23. */
+  readonly lesson: number;
+  /** In the Lessons order: after the words of its lesson, in page order (R30). */
+  readonly order: number;
+  /** R52.4.1: the linked grammar-index section's heading, or the page title without its prefix. */
+  readonly title: string;
+  /** The first linked grammar-index section (R52.4.2), if any. */
+  readonly pointId?: string;
+  /** The book page and problem, as the page gives them. */
+  readonly ref: string;
+  /** R30.2: may be empty. */
+  readonly instruction: readonly RichNode[];
+  /** At least one. */
+  readonly cues: readonly GrammarCue[];
+  /** Picture file → data URL, for `img` nodes of the instruction and the cues. */
+  readonly images: Readonly<Record<string, string>>;
+}
+
+/** A grammar-index section (R52.4.2; ADR-020 §3), stored once and shared by the items that link it. */
+export interface GrammarPoint {
+  /** 'l<lesson>-p<n>', e.g. 'l4-p1'. */
+  readonly id: string;
+  readonly lesson: number;
+  readonly title: string;
+  /** E.g. 'Genki I: p.41-42'. */
+  readonly ref: string;
+  readonly body: readonly RichNode[];
+}
+
+export type Item = KanaItem | KanjiItem | LessonItem | GrammarItem;
+
+export const isGrammar = (item: Item): item is GrammarItem => item.category === 'lesson' && item.subtype === 'grammar';
+
+/** A word or an expression of the Lessons category. */
+export const isWord = (item: Item): item is LessonItem => item.category === 'lesson' && item.subtype !== 'grammar';

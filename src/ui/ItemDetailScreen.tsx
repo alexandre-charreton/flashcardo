@@ -2,7 +2,15 @@
 import type * as React from 'react';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
-import type { Category, Item, KanaItem, KanjiItem, LessonItem } from '../domain/items';
+import {
+  isGrammar,
+  isWord,
+  type Category,
+  type Item,
+  type KanaItem,
+  type KanjiItem,
+  type LessonItem,
+} from '../domain/items';
 import type { ListLinkState } from './BrowseScreen';
 import styles from './ItemDetailScreen.module.css';
 import { useRepository } from './appContext';
@@ -115,6 +123,7 @@ const HEADINGS: Readonly<Record<Category, string>> = {
 
 function heading(item: Item): string {
   if (item.category !== 'lesson') return HEADINGS[item.category];
+  if (item.subtype === 'grammar') return 'Grammar';
   return item.subtype === 'expression' ? 'Expression' : 'Word';
 }
 
@@ -180,7 +189,8 @@ function ItemDetail({ category, itemId }: { readonly category: Category; readonl
       <dl className={styles.fields}>
         {item.category === 'kana' && <KanaFields item={item} />}
         {item.category === 'kanji' && <KanjiFields item={item} />}
-        {item.category === 'lesson' && <LessonFields item={item} />}
+        {isWord(item) && <LessonFields item={item} />}
+        {isGrammar(item) && <Field term="Grammar point">{item.title}</Field>}
       </dl>
     </div>
   );

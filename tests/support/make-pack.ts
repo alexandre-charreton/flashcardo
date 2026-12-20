@@ -159,6 +159,85 @@ const LESSONS: ContentPack['lessons'] = [
 export const SYNTHETIC_PNG =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
+/**
+ * Two invented grammar items of lesson 4 (ADR-020), after the lesson's words: the first links a grammar point and has
+ * an instruction table and 3 cues (4, 3 and 2 options); the second has no link, no instruction and one cue with a
+ * picture and 6 options.
+ */
+const GRAMMAR: ContentPack['lessons'] = [
+  {
+    id: 'lesson:gr:4-grammar-1',
+    category: 'lesson',
+    subtype: 'grammar',
+    lesson: 4,
+    order: 6,
+    title: 'Xてください',
+    pointId: 'l4-p1',
+    ref: 'page 1, problem I',
+    instruction: [
+      'Ask politely, using the form Xてください.',
+      {
+        t: 'table',
+        c: [
+          {
+            t: 'tr',
+            c: [
+              { t: 'td', c: ['みる'] },
+              { t: 'td', c: ['to look'] },
+            ],
+          },
+        ],
+      },
+    ],
+    cues: [
+      {
+        prompt: ['みる'],
+        options: [['みてください。'], ['みるください。'], ['みたください。'], ['みください。']],
+        correct: 0,
+      },
+      { prompt: ['たべる'], options: [['たべるください。'], ['たべてください。'], ['たべください。']], correct: 1 },
+      {
+        prompt: [{ t: 'ruby', base: '書', rt: 'か' }, 'く'],
+        options: [['かいてください。'], ['かくてください。']],
+        correct: 0,
+      },
+    ],
+    images: {},
+  },
+  {
+    id: 'lesson:gr:4-grammar-2',
+    category: 'lesson',
+    subtype: 'grammar',
+    lesson: 4,
+    order: 7,
+    title: 'Counting things',
+    ref: 'page 2, problem II',
+    instruction: [],
+    cues: [
+      {
+        prompt: ['How many?', { t: 'img', file: 'grammar.png', alt: 'three dots' }],
+        options: [['ひとつ'], ['ふたつ'], ['みっつ'], ['よっつ'], ['いつつ'], ['むっつ']],
+        correct: 2,
+      },
+    ],
+    images: { 'grammar.png': SYNTHETIC_PNG },
+  },
+];
+
+/** One invented grammar point (ADR-020 §3), linked by the first grammar item. */
+const GRAMMAR_POINTS: NonNullable<ContentPack['grammarPoints']> = [
+  {
+    id: 'l4-p1',
+    lesson: 4,
+    title: 'Xてください',
+    ref: 'Genki I: p.1',
+    body: [
+      { t: 'div', roles: ['example'], c: ['みて', { t: 'b', roles: ['emphasis'], c: ['ください'] }, '。'] },
+      { t: 'ol', c: [{ t: 'li', c: ['A polite request.'] }] },
+    ],
+  },
+];
+
 /** Two invented readings (ADR-018): lesson 1 (kana) and lesson 3 (ruby, vertical text, glossary, a picture). */
 const READINGS: ReadingEntry[] = [
   {
@@ -211,22 +290,30 @@ const READINGS: ReadingEntry[] = [
 /** A valid synthetic pack (schema v2). `packId` and `counts` follow the items and readings unless overridden. */
 export function makeSyntheticPack(overrides?: Partial<ContentPack>): ContentPack {
   const kanji = overrides?.kanji ?? structuredClone(KANJI);
-  const lessons = overrides?.lessons ?? structuredClone(LESSONS);
+  const lessons = overrides?.lessons ?? structuredClone([...LESSONS, ...GRAMMAR]);
   const readings = overrides?.readings ?? structuredClone(READINGS);
+  const grammarPoints = overrides?.grammarPoints ?? structuredClone(GRAMMAR_POINTS);
   return {
     format: PACK_FORMAT,
     schemaVersion: PACK_SCHEMA_VERSION,
-    packId: sha256(packIdInput({ kanji, lessons, readings })),
+    packId: sha256(packIdInput({ kanji, lessons, readings, grammarPoints })),
     builtAt: '2026-12-19T10:00:00.000Z',
     sources: {
       deck: { file: 'synthetic-deck.apkg', sha256: sha256('synthetic deck'), notes: 4 },
       gsr: { commit: '0123456789abcdef0123456789abcdef01234567' },
       kanjidic: { sha256: sha256('synthetic kanjidic'), created: '2026-01-01' },
     },
-    counts: { kanji: kanji.length, lessonItems: lessons.length, readings: readings.length },
+    counts: {
+      kanji: kanji.length,
+      lessonItems: lessons.length,
+      readings: readings.length,
+      grammarItems: lessons.filter((i) => i.subtype === 'grammar').length,
+      grammarPoints: grammarPoints.length,
+    },
     ...overrides,
     kanji,
     lessons,
     readings,
+    grammarPoints,
   };
 }

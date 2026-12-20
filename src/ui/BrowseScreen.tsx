@@ -2,7 +2,15 @@
 import type * as React from 'react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useParams, useSearchParams } from 'react-router';
-import { LESSON_MAX, LESSON_MIN, type Category, type Item, type KanjiItem, type LessonItem } from '../domain/items';
+import {
+  LESSON_MAX,
+  LESSON_MIN,
+  type Category,
+  type GrammarItem,
+  type Item,
+  type KanjiItem,
+  type LessonItem,
+} from '../domain/items';
 import styles from './BrowseScreen.module.css';
 import { useRepository } from './appContext';
 import { CATEGORY_LABELS, isBrowsableCategory, itemCount, itemPath, meaningWithTransitivity } from './itemText';
@@ -16,7 +24,7 @@ import { WrittenForm } from './WrittenForm';
 
 const CATEGORIES: readonly Category[] = ['kana', 'kanji', 'lesson', 'reading'];
 /** The kana have their own chart (KanaChart.tsx). */
-type ListItem = KanjiItem | LessonItem;
+type ListItem = KanjiItem | LessonItem | GrammarItem;
 const isListItem = (item: Item): item is ListItem => item.category !== 'kana';
 const ROW_CLASS: Readonly<Record<ListItem['category'], string | undefined>> = {
   kanji: styles.row,
@@ -52,6 +60,19 @@ function Row({
           {item.kanji}
         </span>
         <span className={styles.text}>{item.meanings.join(', ')}</span>
+        <span className={styles.lessonNo}>L{item.lesson}</span>
+      </>
+    );
+  } else if (item.subtype === 'grammar') {
+    // ADR-021: a grammar exercise is listed by its title until its own card exists (T-7-05).
+    content = (
+      <>
+        <span className={styles.word} lang="ja">
+          {item.title}
+        </span>
+        <span className={styles.text}>
+          <span className={styles.tag}>grammar</span>
+        </span>
         <span className={styles.lessonNo}>L{item.lesson}</span>
       </>
     );

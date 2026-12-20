@@ -54,7 +54,7 @@ export async function importSyntheticPack(page: Page, app: PagesServer, testInfo
   const file = writeFile(testInfo, 'synthetic-pack.json', JSON.stringify(makeSyntheticPack()));
   await page.goto(`${app.appUrl}#/import`);
   await page.getByLabel('Content pack file').setInputFiles(file);
-  await expect(page.getByText('Lessons items: 6 (4 words, 2 expressions)')).toBeVisible();
+  await expect(page.getByText('Lessons items: 8 (4 words, 2 expressions, 2 grammar exercises)')).toBeVisible();
   await page.getByRole('button', { name: 'Import' }).click();
   await expect(page.getByRole('status')).toHaveText('Content pack imported.');
 }

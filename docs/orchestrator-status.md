@@ -53,6 +53,10 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
   grammar options as authored (2–6, R30 amended), grammar only (no stats screen, no JSON backup), the point's name is
   the grammar-index section heading (R52.4.1 amended). Design: architecture §16, ADR-020 (grammar content, rich text in
   the domain, pack schema v3), ADR-021 (grammar questions, cue choice, timer, card), tickets T-7-01 … T-7-06.
+  - T-7-01 (rich text in the domain, grammar items, pack schema v3, Dexie v5 `grammarPoints`): dev-done. Grammar items
+    are in the Lessons pool with no question yet (`buildQuestion` returns null, sessions skip them); Browse, detail and
+    the Learn card show the title. `assemblePack` takes optional `grammar` / `grammarPoints` and now hashes the pack id
+    from the parsed pack (real pack id unchanged, b843d730…).
   - T-6-01 (pack schema v2, readings storage): dev-done. `PackInfo.readingCount`; Dexie v4 `readings`; the tree is
     checked by an iterative walk (no recursive zod); `assemblePack` takes optional `readings` (version 1 without
     them).
@@ -71,7 +75,7 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
 ## Next session: start here
 1. `git status` should be clean. Check CI for the last commit by sha (command above). A red CI: use
    systematic-debugging before any new work.
-2. **Phase 7 (Grammar & polish)**: build T-7-01 … T-7-06 in order, test-first (`docs/tasks/T-7-*.md`, architecture
+2. **Phase 7 (Grammar & polish)**: T-7-01 done; build T-7-02 … T-7-06 in order, test-first (`docs/tasks/T-7-*.md`, architecture
    §16). Probe facts are in ADR-020 (214 grammar items, 4 pages left out, 2,222 cues, options 2–6, index sections).
    Phase close: /code-review. Then the product-owner `/review` of all phases, correction rounds, and the final demo.
    - e2e seeding of progress: `seedEvents` in `tests/e2e/study-helpers.ts` (used by `reading.spec.ts`).

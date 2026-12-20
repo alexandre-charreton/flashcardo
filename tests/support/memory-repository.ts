@@ -5,13 +5,14 @@ import { KANA_ITEMS, kanaItemById } from '../../src/content/kana';
 import type { ContentRepository, PackInfo } from '../../src/data/contentRepository';
 import { summaryOf } from '../../src/data/dexieRepository';
 import { kanaCount, kanaPage, packInfoOf } from '../../src/data/kanaPages';
-import type { KanjiItem, LessonItem } from '../../src/domain/items';
+import type { GrammarItem, GrammarPoint, KanjiItem, LessonItem } from '../../src/domain/items';
 
 export function createMemoryRepository(now: () => Date, initial?: ContentPack): ContentRepository {
   let info: PackInfo | null = initial ? packInfoOf(initial, now().toISOString()) : null;
-  let items: (KanjiItem | LessonItem)[] = initial ? [...initial.kanji, ...initial.lessons] : [];
+  let items: (KanjiItem | LessonItem | GrammarItem)[] = initial ? [...initial.kanji, ...initial.lessons] : [];
   let packText: string | null = initial ? JSON.stringify(initial) : null;
   let readings: ReadingEntry[] = structuredClone(initial?.readings ?? []);
+  let grammarPoints: GrammarPoint[] = structuredClone(initial?.grammarPoints ?? []);
 
   const select = (category: 'kanji' | 'lesson', lesson?: number) =>
     items
@@ -25,11 +26,13 @@ export function createMemoryRepository(now: () => Date, initial?: ContentPack): 
       items = structuredClone([...pack.kanji, ...pack.lessons]);
       packText = JSON.stringify(pack);
       readings = structuredClone(pack.readings ?? []);
+      grammarPoints = structuredClone(pack.grammarPoints ?? []);
       return Promise.resolve(info);
     },
     getPackText: () => Promise.resolve(packText),
     listReadings: () => Promise.resolve([...readings].sort((a, b) => a.order - b.order).map(summaryOf)),
     getReading: (id) => Promise.resolve(structuredClone(readings.find((r) => r.id === id) ?? null)),
+    getGrammarPoint: (id) => Promise.resolve(structuredClone(grammarPoints.find((p) => p.id === id) ?? null)),
     countItems(category, lesson) {
       if (category === 'kana') return Promise.resolve(lesson === undefined ? kanaCount() : 0);
       return Promise.resolve(select(category, lesson).length);

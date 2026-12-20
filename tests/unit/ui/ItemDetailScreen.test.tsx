@@ -97,7 +97,7 @@ describe('ItemDetailScreen', () => {
 
   it('R29: an extra word shows its source and no example', async () => {
     const pack = makeSyntheticPack();
-    const extra = pack.lessons.find((item) => item.source === 'rw');
+    const extra = pack.lessons.find((item) => item.subtype !== 'grammar' && item.source === 'rw');
     if (!extra) throw new Error('fixture has no reading-passage word');
     openDetail('lesson', extra.id, pack);
     expect((await field('Source')).textContent).toBe('Reading passage');

@@ -1,7 +1,14 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { packIdInput, type PackSources } from '../../../../src/content/schema';
-import type { KanjiItem, LessonItem, WrittenSegment } from '../../../../src/domain/items';
+import {
+  isWord,
+  type GrammarItem,
+  type GrammarPoint,
+  type KanjiItem,
+  type LessonItem,
+  type WrittenSegment,
+} from '../../../../src/domain/items';
 import {
   assemblePack,
   extraItemId,
@@ -129,11 +136,38 @@ function buildError(fn: () => unknown): PackBuildError {
   throw new Error('expected a PackBuildError');
 }
 
-const byWritten = (lessons: readonly LessonItem[], written: string): LessonItem[] =>
-  lessons.filter((l) => l.written === written);
+const byWritten = (lessons: readonly (LessonItem | GrammarItem)[], written: string): LessonItem[] =>
+  lessons.filter(isWord).filter((l) => l.written === written);
+
+const grammar = (lesson: number, slug: string, pointId?: string): Omit<GrammarItem, 'order'> => ({
+  id: `lesson:gr:${String(lesson)}-${slug}`,
+  category: 'lesson',
+  subtype: 'grammar',
+  lesson,
+  title: `Synthetic point ${slug}`,
+  ...(pointId === undefined ? {} : { pointId }),
+  ref: 'Genki I: p.1',
+  instruction: ['Choose the right word.'],
+  cues: [{ prompt: ['これは＿＿です。'], options: [['ほん'], ['はし']], correct: 0 }],
+  images: {},
+});
+const POINT: GrammarPoint = { id: 'l3-p1', lesson: 3, title: 'XはYです', ref: 'Genki I: p.1', body: ['Synthetic.'] };
+const READING = {
+  id: 'reading:3-1',
+  lesson: 3,
+  order: 0,
+  title: 'A synthetic reading',
+  ref: 'Genki I: p.1',
+  instructions: ['Read this.'],
+  body: ['A synthetic passage.'],
+  blanks: [],
+  images: {},
+};
 
 describe('assemblePack', () => {
   const { pack, report } = assemblePack(input());
+  type PackWord = Exclude<(typeof pack.lessons)[number], { subtype: 'grammar' }>;
+  const words = pack.lessons.filter((l): l is PackWord => l.subtype !== 'grammar');
 
   it('R28: Lessons items follow lesson order and the deck list order inside a lesson', () => {
     expect(pack.lessons.map((l) => [l.order, l.lesson, l.id])).toEqual([
@@ -151,7 +185,7 @@ describe('assemblePack', () => {
   });
 
   it('R29: within a lesson the deck words come first, then Useful Expressions, then reading-passage words', () => {
-    expect(pack.lessons.filter((l) => l.lesson === 3).map((l) => [l.source, l.subtype])).toEqual([
+    expect(words.filter((l) => l.lesson === 3).map((l) => [l.source, l.subtype])).toEqual([
       ['deck', 'vocab'],
       ['deck', 'vocab'],
       ['ue', 'expression'],
@@ -182,7 +216,7 @@ describe('assemblePack', () => {
   });
 
   it('R36: each Lessons item carries furigana segments that spell its written form', () => {
-    for (const l of pack.lessons) expect(l.furigana.map((s) => s.text).join('')).toBe(l.written);
+    for (const l of words) expect(l.furigana.map((s) => s.text).join('')).toBe(l.written);
     expect(byWritten(pack.lessons, '学校')[0]?.furigana).toEqual([
       { text: '学', reading: 'がっ', kanji: ['学'] },
       { text: '校', reading: 'こう', kanji: ['校'] },
@@ -216,8 +250,8 @@ describe('assemblePack', () => {
   });
 
   it('R49: deck examples are kept and extra words have none', () => {
-    expect(pack.lessons.find((l) => l.id === 'lesson:deck:103')?.example).toEqual(EXAMPLE);
-    for (const l of pack.lessons.filter((x) => x.source !== 'deck')) expect('example' in l).toBe(false);
+    expect(words.find((l) => l.id === 'lesson:deck:103')?.example).toEqual(EXAMPLE);
+    for (const l of words.filter((x) => x.source !== 'deck')) expect('example' in l).toBe(false);
     expect('example' in (pack.lessons.find((l) => l.id === 'lesson:deck:105') ?? {})).toBe(false);
     expect(pack.lessons.find((l) => l.id === 'lesson:deck:106')).toMatchObject({
       transitivity: 'tr',
@@ -264,6 +298,46 @@ describe('assemblePack', () => {
     expect(spaces.message).toMatch(/must not start or end with spaces/);
     const missing = buildError(() => assemblePack(input({ counts: {} })));
     expect(missing.message).toMatch(/missing count "kanjiMeaningsFromOverride"/);
+  });
+
+  it('R30: grammar items come after all words of their lesson and the order has no gap', () => {
+    const built = assemblePack(
+      input({
+        readings: [READING],
+        grammar: [grammar(3, 'grammar-1', 'l3-p1'), grammar(3, 'grammar-2'), grammar(4, 'grammar-1')],
+        grammarPoints: [POINT],
+      }),
+    ).pack;
+    expect(built.schemaVersion).toBe(3);
+    expect(built.grammarPoints).toEqual([POINT]);
+    expect(built.lessons.map((l) => [l.order, l.lesson, l.subtype])).toEqual([
+      [0, 0, 'vocab'],
+      [1, 1, 'vocab'],
+      [2, 3, 'vocab'],
+      [3, 3, 'vocab'],
+      [4, 3, 'expression'],
+      [5, 3, 'vocab'],
+      [6, 3, 'grammar'],
+      [7, 3, 'grammar'],
+      [8, 4, 'vocab'],
+      [9, 4, 'vocab'],
+      [10, 4, 'expression'],
+      [11, 4, 'vocab'],
+      [12, 4, 'grammar'],
+    ]);
+    expect(built.lessons.filter((l) => l.subtype === 'grammar').map((l) => l.id)).toEqual([
+      'lesson:gr:3-grammar-1',
+      'lesson:gr:3-grammar-2',
+      'lesson:gr:4-grammar-1',
+    ]);
+    expect(built.packId).toBe(createHash('sha256').update(packIdInput(built)).digest('hex'));
+    expect(built.packId).not.toBe(assemblePack(input({ readings: [READING] })).pack.packId);
+  });
+
+  it('R24: a pack with readings and no grammar is version 2, one with neither is version 1', () => {
+    expect(assemblePack(input({ readings: [READING] })).pack.schemaVersion).toBe(2);
+    expect(pack.schemaVersion).toBe(1);
+    expect(pack.grammarPoints).toBeUndefined();
   });
 
   it('R29: extra item ids are stable hashes of the written form and reading', () => {

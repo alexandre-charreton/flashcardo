@@ -1,7 +1,7 @@
 /** Wrong options (R25, R27, R33, R50; ADR-012 §3–5). */
 import { faceKey, normalizeKey, SIDES, sideFace, sideKeys, sideTexts, type Face } from './faces';
 import type { QuestionFormat } from './formats';
-import type { Item } from './items';
+import { isWord, type Item } from './items';
 import { pickOne, shuffle } from './random';
 import type { Rng } from './types';
 
@@ -18,7 +18,7 @@ const lessonDistance = (a: Item, b: Item): number =>
 
 /** R33 for words: the same written form, the same reading or a shared sense with the target. */
 function sharesWithTarget(target: Item, candidate: Item): boolean {
-  if (target.category !== 'lesson' || candidate.category !== 'lesson') return false;
+  if (!isWord(target) || !isWord(candidate)) return false;
   if (normalizeKey(target.written) === normalizeKey(candidate.written)) return true;
   if (normalizeKey(target.reading) === normalizeKey(candidate.reading)) return true;
   const senses = new Set(sideKeys(target, 'meaning'));

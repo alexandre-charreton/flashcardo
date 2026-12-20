@@ -36,7 +36,7 @@ describe('ImportScreen', () => {
     const pack = makeSyntheticPack();
     choosePack(pack);
     expect(await screen.findByText('Kanji: 3')).toBeDefined();
-    expect(screen.getByText('Lessons items: 6 (4 words, 2 expressions)')).toBeDefined();
+    expect(screen.getByText('Lessons items: 8 (4 words, 2 expressions, 2 grammar exercises)')).toBeDefined();
     expect(screen.getByText('Built: 2026-12-19')).toBeDefined();
     expect(screen.getByText(`Pack: ${pack.packId.slice(0, 8)}`)).toBeDefined();
     expect(screen.getByRole('button', { name: 'Import' })).toBeDefined();
@@ -86,9 +86,9 @@ describe('ImportScreen', () => {
 
   it('R24: a pack with another schema version asks for a rebuild', async () => {
     renderApp({ path: '/import' });
-    chooseFile(JSON.stringify({ ...makeSyntheticPack(), schemaVersion: 3 }));
+    chooseFile(JSON.stringify({ ...makeSyntheticPack(), schemaVersion: 4 }));
     const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toContain('schema version 3');
+    expect(alert.textContent).toContain('schema version 4');
     expect(alert.textContent).toContain('Rebuild it on the PC with "npm run build-content-pack"');
   });
 

@@ -67,10 +67,10 @@ describe('parseContentPack', () => {
   });
 
   it('R24: a pack with another schema version asks for a rebuild', () => {
-    expect(errorOf(parseValue({ ...makeSyntheticPack(), schemaVersion: 3 }))).toEqual({
+    expect(errorOf(parseValue({ ...makeSyntheticPack(), schemaVersion: 4 }))).toEqual({
       kind: 'wrong-version',
       message:
-        'This content pack has schema version 3; this app needs version 2. ' +
+        'This content pack has schema version 4; this app needs version 3. ' +
         'Rebuild it on the PC with "npm run build-content-pack" and import the new file.',
       details: [],
     });

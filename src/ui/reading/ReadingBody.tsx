@@ -20,9 +20,12 @@ const ELEMENT: Readonly<Record<Exclude<ReadingTag, 'table' | 'hr'>, string>> = {
   i: 'i',
   small: 'small',
   ul: 'ul',
+  ol: 'ol',
   li: 'li',
   tr: 'tr',
   td: 'td',
+  u: 'u',
+  s: 's',
 };
 
 function renderNodes(nodes: readonly ReadingNode[], props: ReadingBodyProps): React.ReactNode[] {

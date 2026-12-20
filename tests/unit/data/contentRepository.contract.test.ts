@@ -35,17 +35,18 @@ describe.each<[string, () => ContentRepository]>([
     const info = await repo.replacePack(pack);
     expect(info).toEqual({
       packId: pack.packId,
-      schemaVersion: 2,
+      schemaVersion: 3,
       builtAt: pack.builtAt,
       importedAt: NOW,
       counts: pack.counts,
       kanjiCount: 3,
-      lessonCount: 6,
+      lessonCount: 8,
       readingCount: 2,
+      grammarCount: 2,
     });
     expect(await repo.getPackInfo()).toEqual(info);
     expect(await repo.countItems('kanji')).toBe(3);
-    expect(await repo.countItems('lesson')).toBe(6);
+    expect(await repo.countItems('lesson')).toBe(8);
     expect(await repo.getItem('kanji:山')).toEqual(pack.kanji[0]);
   });
 
@@ -112,6 +113,21 @@ describe.each<[string, () => ContentRepository]>([
     expect(await repo.listReadings()).toEqual([]);
   });
 
+  it('R52: grammar points are stored once and read back by id', async () => {
+    const repo = make();
+    expect(await repo.getGrammarPoint('l4-p1')).toBeNull();
+    await repo.replacePack(pack);
+    expect(await repo.getGrammarPoint('l4-p1')).toEqual(pack.grammarPoints?.[0]);
+    expect(await repo.getGrammarPoint('l9-p9')).toBeNull();
+    expect(await repo.getItem('lesson:gr:4-grammar-1')).toEqual(pack.lessons[6]);
+    // A version 2 pack replaces them all.
+    const { grammarPoints: _g, ...v2 } = makeSyntheticPack();
+    void _g;
+    const info = await repo.replacePack({ ...v2, schemaVersion: 2, lessons: v2.lessons.slice(0, 6) });
+    expect(info.grammarCount).toBe(0);
+    expect(await repo.getGrammarPoint('l4-p1')).toBeNull();
+  });
+
   it('R25: the 228 Kanas items are available without any pack', async () => {
     const repo = make();
     expect(await repo.countItems('kana')).toBe(228);
@@ -136,7 +152,7 @@ describe.each<[string, () => ContentRepository]>([
       'lesson:deck:1003',
     ]);
     expect(ids(await page(4))).toEqual(ids(pack.lessons.slice(4)));
-    expect(await page(6)).toEqual([]);
+    expect(await page(8)).toEqual([]);
     expect(ids(await repo.listItems({ category: 'kanji', offset: 1, limit: 1 }))).toEqual(['kanji:川']);
   });
 

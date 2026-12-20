@@ -79,7 +79,7 @@ test.describe('sync between two devices', () => {
     const b = await deviceOn(await newContext({ serviceWorkers: 'block' }), drive);
     await connect(b, app.appUrl);
     await b.goto(app.appUrl);
-    await expect(b.getByText('Content pack: 3 kanji, 6 Lessons items · built 2026-12-19')).toBeVisible();
+    await expect(b.getByText('Content pack: 3 kanji, 8 Lessons items · built 2026-12-19')).toBeVisible();
     await expect(b.getByRole('article', { name: 'Kanjis' }).getByText('0 / 3 known')).toBeVisible();
   });
 

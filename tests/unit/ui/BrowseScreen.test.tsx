@@ -113,7 +113,7 @@ describe('BrowseScreen', () => {
   it('R28: the Lessons tab lists words in Genki order with their meanings', async () => {
     const pack = makeSyntheticPack();
     renderApp({ path: '/browse/lesson', repository: withPack(pack) });
-    const rows = await rowsOf('6 items');
+    const rows = await rowsOf('8 items');
     expect(rows.map((row) => row.getAttribute('href'))).toEqual(pack.lessons.map(itemPath));
     expect(rows[2]?.textContent).toContain('hills and streams');
     expect(rows[2]?.textContent).toContain('L3');
@@ -126,7 +126,7 @@ describe('BrowseScreen', () => {
     log.learn('kanji', ['kanji:山']);
     const progress = createMemoryProgressRepository(counterIds(), { events: log.events });
     renderApp({ path: '/browse/lesson', repository: withPack(), progress });
-    const rows = await rowsOf('6 items');
+    const rows = await rowsOf('8 items');
     await waitFor(() => {
       expect([...(rows[2]?.querySelectorAll('rt') ?? [])].map((rt) => rt.textContent)).toEqual(['かわ']);
     });
@@ -134,7 +134,7 @@ describe('BrowseScreen', () => {
 
   it('R31: expressions carry an expression label in the list', async () => {
     renderApp({ path: '/browse/lesson', repository: withPack() });
-    const rows = await rowsOf('6 items');
+    const rows = await rowsOf('8 items');
     expect(rows.map((row) => within(row).queryByText('expression') !== null)).toEqual([
       false,
       true,
@@ -142,13 +142,24 @@ describe('BrowseScreen', () => {
       false,
       true,
       false,
+      false,
+      false,
     ]);
+  });
+
+  it('R30: a grammar item shows its title and a grammar label in the Lessons list, after the words of its lesson', async () => {
+    const pack = makeSyntheticPack();
+    renderApp({ path: '/browse/lesson', repository: withPack(pack) });
+    const rows = await rowsOf('8 items');
+    expect(rows[6]?.textContent).toBe('XてくださいgrammarL4');
+    expect(rows[7]?.textContent).toBe('Counting thingsgrammarL4');
+    expect(rows[6]?.getAttribute('href')).toBe('/browse/lesson/lesson%3Agr%3A4-grammar-1');
   });
 
   it('R28: the lesson filter shows only that lesson and survives a reload of the address', async () => {
     const repository = withPack();
     const { router } = renderApp({ path: '/browse/lesson', repository });
-    await rowsOf('6 items');
+    await rowsOf('8 items');
     const select = screen.getByLabelText<HTMLSelectElement>('Lesson');
     expect(await within(select).findByRole('option', { name: 'Lesson 4' })).toBeDefined();
     expect([...select.options].map((option) => option.textContent)).toEqual([
@@ -221,7 +232,7 @@ describe('BrowseScreen', () => {
     const repository = withPack();
     for (const lesson of ['abc', '99', '-1', '3.5']) {
       renderApp({ path: `/browse/lesson?lesson=${lesson}`, repository });
-      expect(await rowsOf('6 items')).toHaveLength(6);
+      expect(await rowsOf('8 items')).toHaveLength(8);
       expect(screen.getByLabelText<HTMLSelectElement>('Lesson').value).toBe('');
       cleanup();
     }
@@ -229,7 +240,7 @@ describe('BrowseScreen', () => {
 
   it('R28: a word written in kana does not repeat its reading, a word with kanji shows it', async () => {
     renderApp({ path: '/browse/lesson', repository: withPack() });
-    const rows = await rowsOf('6 items');
+    const rows = await rowsOf('8 items');
     expect(rows[0]?.textContent).toBe('りんごappleL1');
     expect(rows[2]?.textContent).toBe('山やま川かわやまかわhills and streamsL3');
   });

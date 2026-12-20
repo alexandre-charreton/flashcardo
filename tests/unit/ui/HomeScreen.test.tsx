@@ -29,7 +29,7 @@ describe('HomeScreen', () => {
 
   it("R24: the home page shows the stored pack's kanji and Lessons counts and build date", async () => {
     renderApp({ repository: createMemoryRepository(clock, makeSyntheticPack()) });
-    expect(await screen.findByText('Content pack: 3 kanji, 6 Lessons items · built 2026-12-19')).toBeDefined();
+    expect(await screen.findByText('Content pack: 3 kanji, 8 Lessons items · built 2026-12-19')).toBeDefined();
     expect(hrefOf('Browse items')).toBe('/browse/kana');
     expect(hrefOf('Import another pack')).toBe('/import');
     expect(screen.queryByText('No content pack imported yet.')).toBeNull();
@@ -91,7 +91,7 @@ describe('HomeScreen', () => {
     expect(bar.getAttribute('aria-valuenow')).toBe('1');
     expect(bar.getAttribute('aria-valuemax')).toBe('3');
     expect(within(await tile('Kanas')).getByText('0 / 228 known')).toBeDefined();
-    expect(within(await tile('Lessons')).getByText('0 / 6 known')).toBeDefined();
+    expect(within(await tile('Lessons')).getByText('0 / 8 known')).toBeDefined();
   });
 
   it('R3, R51: a tile shows the time since the last session of its category, or Never', async () => {

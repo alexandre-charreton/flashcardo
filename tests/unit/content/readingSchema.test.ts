@@ -8,6 +8,7 @@ import {
   type ReadingNode,
 } from '../../../src/content/schema';
 import { parseContentPack } from '../../../src/content/parsePack';
+import { isWord } from '../../../src/domain/items';
 import { makeSyntheticPack, SYNTHETIC_PNG } from '../../support/make-pack';
 
 /** Messages of all issues found in a pack, as `path: message`. */
@@ -29,7 +30,7 @@ const nested = (levels: number): ReadingNode => (levels <= 1 ? 'x' : { t: 'div',
 describe('content pack schema: readings', () => {
   it("R38: a reading's passage, glossary, questions and pictures are stored as a checked node tree", () => {
     const pack = makeSyntheticPack();
-    expect(pack.schemaVersion).toBe(2);
+    expect(pack.schemaVersion).toBe(3);
     expect(problems(pack)).toEqual([]);
     const reading = pack.readings?.[1] as ReadingEntry;
     const roles = JSON.stringify(reading.body);
@@ -83,11 +84,16 @@ describe('content pack schema: readings', () => {
   });
 
   it('R38: a version 1 pack imports with no readings; a version 2 pack must have them', () => {
-    const { readings: _r, ...v1 } = makeSyntheticPack();
+    // A version 1 pack: words only, no readings and no grammar points.
+    const { readings: _r, grammarPoints: _g, ...v1 } = makeSyntheticPack();
     void _r;
-    expect(problems({ ...v1, schemaVersion: 1 })).toEqual([]);
-    expect(problems({ ...v1, schemaVersion: 2 }).join()).toContain('readings');
-    expect(problems({ ...makeSyntheticPack(), schemaVersion: 1 }).join()).toContain('readings');
+    void _g;
+    const words = { ...v1, lessons: v1.lessons.filter(isWord) };
+    expect(problems({ ...words, schemaVersion: 1 })).toEqual([]);
+    expect(problems({ ...words, schemaVersion: 2 }).join()).toContain('readings');
+    expect(problems({ ...words, readings: makeSyntheticPack().readings, schemaVersion: 1 }).join()).toContain(
+      'readings',
+    );
   });
 
   it('R38: the pack id covers the readings, and a pack without readings keeps its old id input', () => {

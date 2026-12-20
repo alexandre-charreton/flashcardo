@@ -2,7 +2,7 @@
 import { pickDistractors } from './distractors';
 import { SIDES, sideFace, sideTexts, type Face } from './faces';
 import { formatsFor, type QuestionFormat } from './formats';
-import type { Item } from './items';
+import { isWord, type Item } from './items';
 import { pickOne, shuffle } from './random';
 import type { Rng } from './types';
 
@@ -55,7 +55,7 @@ export function buildQuestion(item: Item, ctx: QuestionContext, rng: Rng, format
       format: f,
       // R36: no furigana in the written form → reading prompt.
       prompt: sideFace(item, SIDES[f][0], f !== 'written-to-reading'),
-      hints: item.category === 'lesson' ? item.hints : [],
+      hints: isWord(item) ? item.hints : [],
       options,
       correctIndex: options.findIndex((o) => o.itemId === item.id),
     };

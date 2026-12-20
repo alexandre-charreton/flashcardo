@@ -2,7 +2,7 @@
  * Synthetic Kanjis and Lessons items for engine tests (R24: invented glosses; common words with made-up meanings).
  * Kana tests use the built-in KANA_ITEMS table.
  */
-import type { KanjiItem, LessonItem, WrittenSegment } from '../../src/domain/items';
+import type { GrammarItem, KanjiItem, LessonItem, WrittenSegment } from '../../src/domain/items';
 import { isKanjiChar } from '../../src/domain/writtenForm';
 
 let order = 0;
@@ -45,6 +45,23 @@ export function wordItem(written: string, reading: string, overrides: Partial<Le
     hints: [],
     kanji,
     furigana: segmentsOf(written, reading),
+    ...overrides,
+  };
+}
+
+/** A synthetic grammar exercise (ADR-020): one cue whose options are words, so a careless engine could mix them up. */
+export function grammarItem(slug: string, overrides: Partial<GrammarItem> = {}): GrammarItem {
+  return {
+    id: `lesson:gr:5-${slug}`,
+    category: 'lesson',
+    subtype: 'grammar',
+    lesson: 5,
+    order: 100,
+    title: `Synthetic point ${slug}`,
+    ref: 'Genki I: p.1',
+    instruction: ['Choose the right word.'],
+    cues: [{ prompt: ['これは＿＿です。'], options: [['ねこ'], ['いぬ']], correct: 0 }],
+    images: {},
     ...overrides,
   };
 }

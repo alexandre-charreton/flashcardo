@@ -6,7 +6,8 @@ import type { Item, KanaItem } from '../../../src/domain/items';
 import type { Face } from '../../../src/domain/questions';
 import { seededRng } from '../../../src/domain/random';
 import { faceText } from '../../support/faces';
-import { kanjiItem, wordItem } from '../../support/make-items';
+import { grammarItem, kanjiItem, wordItem } from '../../support/make-items';
+import { buildQuestion } from '../../../src/domain/questions';
 
 const SEEDS = Array.from({ length: 150 }, (_, i) => i + 1);
 const kana = (id: string): KanaItem => {
@@ -204,6 +205,33 @@ describe('distractors', () => {
         expect(d.itemId).not.toBe('kanji:一');
       }
     }
+  });
+
+  it('R50: word questions never take a grammar item as a wrong option', () => {
+    const target = wordItem('いぬ', 'いぬ', { lesson: 5, meanings: ['dog'] });
+    const words = [
+      wordItem('ねこ', 'ねこ', { lesson: 5, meanings: ['cat'] }),
+      wordItem('とり', 'とり', { lesson: 4, meanings: ['bird'] }),
+      wordItem('うま', 'うま', { lesson: 6, meanings: ['horse'] }),
+    ];
+    const grammar = [grammarItem('grammar-1'), grammarItem('grammar-2'), grammarItem('grammar-3')];
+    const items = [target, ...grammar, ...words];
+    const formats: QuestionFormat[] = ['word-to-meaning', 'meaning-to-word'];
+    for (const seed of SEEDS) {
+      for (const format of formats) {
+        const question = buildQuestion(
+          target,
+          { categoryItems: items, isKanjiLearned: () => false },
+          seededRng(seed),
+          format,
+        );
+        expect(question?.options.map((o) => o.itemId).sort()).toEqual([target.id, ...words.map((w) => w.id)].sort());
+      }
+    }
+    // Until grammar has its own question (T-7-03), a grammar item gets no word question at all.
+    expect(
+      buildQuestion(grammar[0] as Item, { categoryItems: items, isKanjiLearned: () => false }, seededRng(1)),
+    ).toBeNull();
   });
 
   it('R50: wrong options are never duplicated', () => {

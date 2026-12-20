@@ -61,8 +61,8 @@ describe('Dexie progress repository', () => {
     v1.close();
     const db = new FlashcardoDb(name);
     await db.open();
-    expect(db.verno).toBe(4);
-    expect(await createDexieRepository(db, clock).countItems('lesson')).toBe(6);
+    expect(db.verno).toBe(5);
+    expect(await createDexieRepository(db, clock).countItems('lesson')).toBe(8);
     expect((await createDexieRepository(db, clock).getPackInfo())?.packId).toBe(pack.packId);
     expect(await createDexieProgressRepository(db, () => 'd').listEvents()).toEqual([]);
   });
@@ -112,7 +112,7 @@ describe('Dexie progress repository', () => {
     v2.close();
     const db = new FlashcardoDb(name);
     await db.open();
-    expect(db.verno).toBe(4);
+    expect(db.verno).toBe(5);
     const content = createDexieRepository(db, clock);
     expect((await content.getPackInfo())?.packId).toBe(pack.packId);
     expect(await content.countItems('kanji')).toBe(3);
@@ -127,7 +127,7 @@ describe('Dexie progress repository', () => {
     });
   });
 
-  it('R38: a version 3 database keeps its pack after the version 4 upgrade, with no readings', async () => {
+  it('R38, R52: a version 3 database keeps its pack after the upgrades, with no readings or grammar points', async () => {
     const name = 'flashcardo-upgrade-v3';
     const v3 = new Dexie(name);
     v3.version(3).stores({
@@ -152,9 +152,10 @@ describe('Dexie progress repository', () => {
     v3.close();
     const db = new FlashcardoDb(name);
     await db.open();
-    expect(db.verno).toBe(4);
+    expect(db.verno).toBe(5);
     const content = createDexieRepository(db, clock);
-    expect(await content.getPackInfo()).toMatchObject({ packId: pack.packId, readingCount: 0 });
+    expect(await content.getPackInfo()).toMatchObject({ packId: pack.packId, readingCount: 0, grammarCount: 0 });
+    expect(await content.getGrammarPoint('l4-p1')).toBeNull();
     expect(await content.listReadings()).toEqual([]);
     expect(await content.countItems('kanji')).toBe(3);
   });

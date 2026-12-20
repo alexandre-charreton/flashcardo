@@ -1,6 +1,6 @@
 /**
- * Content pack, schema v2 (docs/architecture.md §10.2, §15.1; ADR-006, ADR-010, ADR-018). Version 1 packs (no
- * readings) are still accepted.
+ * Content pack, schema v3 (docs/architecture.md §10.2, §15.1, §16.1; ADR-006, ADR-010, ADR-018, ADR-020). Version 1
+ * (no readings) and version 2 (no grammar) packs are still accepted.
  *
  * The single schema shared by the PC build (`tools/`) and the app's importer. Objects are strict: unknown fields are
  * rejected. Cross-item rules (unique ids, id/source agreement, gap-free order, furigana consistency) live in the pack's
@@ -8,11 +8,12 @@
  */
 import { z } from 'zod';
 import { KANJI_LESSON_MIN, LESSON_MAX, LESSON_MIN, type RubySegment } from '../domain/items';
+import { RICH_ROLES, RICH_TAGS, type RichNode, type RichRole, type RichTag } from '../domain/richText';
 
 export const PACK_FORMAT = 'flashcardo-content-pack';
-/** The version the build writes. The schema also accepts version 1 (a pack without readings). */
-export const PACK_SCHEMA_VERSION = 2;
-export const SUPPORTED_SCHEMA_VERSIONS: readonly number[] = [1, 2];
+/** The version the build writes. The schema also accepts versions 1 (no readings) and 2 (no grammar). */
+export const PACK_SCHEMA_VERSION = 3;
+export const SUPPORTED_SCHEMA_VERSIONS: readonly number[] = [1, 2, 3];
 export const MAX_PACK_BYTES = 64 * 1024 * 1024;
 /** Hiragana (ぁ…ゖ) and the long-vowel mark, at least one character (R27). */
 export const HIRAGANA_READING = /^[\u3041-\u3096ー]+$/u;
@@ -20,6 +21,8 @@ export const HIRAGANA_READING = /^[\u3041-\u3096ー]+$/u;
 const KANJI_ID = /^kanji:.$/u;
 const DECK_ID = /^lesson:deck:\d+$/;
 const EXTRA_ID = /^lesson:(ue|rw):[0-9a-f]{12}$/;
+const GRAMMAR_ID = /^lesson:gr:([1-9]|1\d|2[0-3])-[a-z0-9-]+$/;
+const POINT_ID = /^l([1-9]|1\d|2[0-3])-p\d{1,3}$/;
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 
 const nonEmpty = z.string().min(1);
@@ -75,47 +78,12 @@ export const LessonItemSchema = z.strictObject({
 // The compile-time check that parsed items fit KanjiItem/LessonItem lives in tests/unit/content/schema.test.ts.
 
 // ---------- Readings (ADR-018) ----------
-export const READING_TAGS = [
-  'div',
-  'p',
-  'span',
-  'h',
-  'b',
-  'i',
-  'small',
-  'ul',
-  'li',
-  'table',
-  'tr',
-  'td',
-  'hr',
-] as const;
-export const READING_ROLES = [
-  'passage',
-  'vertical',
-  'glossary',
-  'problem',
-  'section',
-  'number',
-  'columns',
-  'center',
-  'right',
-  'label',
-] as const;
-export type ReadingTag = (typeof READING_TAGS)[number];
-export type ReadingRole = (typeof READING_ROLES)[number];
-export type ReadingNode =
-  | string
-  | { readonly t: 'ruby'; readonly base: string; readonly rt: string }
-  | { readonly t: 'br' }
-  | { readonly t: 'blank'; readonly n: number }
-  | { readonly t: 'img'; readonly file: string; readonly alt: string }
-  | {
-      readonly t: ReadingTag;
-      readonly c: readonly ReadingNode[];
-      readonly roles?: readonly ReadingRole[];
-      readonly span?: number;
-    };
+/** The rich-text tree of ADR-018, shared with grammar (ADR-020 §1); the names stay for the reading code. */
+export const READING_TAGS = RICH_TAGS;
+export const READING_ROLES = RICH_ROLES;
+export type ReadingTag = RichTag;
+export type ReadingRole = RichRole;
+export type ReadingNode = RichNode;
 export const MAX_READING_DEPTH = 16;
 export const MAX_READING_NODES = 20_000;
 export const MAX_READING_CHARS = 200_000;
@@ -123,8 +91,8 @@ export const MAX_PICTURE_BYTES = 2 * 1024 * 1024;
 
 const READING_ID = /^reading:([1-9]|1\d|2[0-3])-[a-z0-9-]+$/;
 const PICTURE_URL = /^data:image\/(png|jpeg|gif);base64,[A-Za-z0-9+/]+={0,2}$/;
-const TAGS: ReadonlySet<string> = new Set(READING_TAGS);
-const ROLES: ReadonlySet<string> = new Set(READING_ROLES);
+const TAGS: ReadonlySet<string> = new Set(RICH_TAGS);
+const ROLES: ReadonlySet<string> = new Set(RICH_ROLES);
 
 /** Checked by hand in the entry's superRefine (an iterative walk), so a deep tree cannot overflow the stack. */
 const nodeList = z.custom<readonly ReadingNode[]>((value) => Array.isArray(value), 'must be a list of nodes');
@@ -182,31 +150,35 @@ function nodeProblem(node: unknown, blanks: number, images: Readonly<Record<stri
   }
 }
 
-/** Walks instructions and body without recursion: shape, depth, size, blanks and pictures (ADR-018 §2). */
-function readingTreeIssues(entry: {
-  readonly instructions: readonly ReadingNode[];
-  readonly body: readonly ReadingNode[];
-  readonly blanks: readonly unknown[];
-  readonly images: Readonly<Record<string, string>>;
-}): Issue[] {
+/**
+ * Walks trees without recursion: shape, depth, size, blanks and pictures (ADR-018 §2, ADR-020 §1). The limits hold for
+ * all the trees of one entry together. `blanks` is how many blank nodes may be placed (none outside readings).
+ */
+function treeIssues(
+  trees: readonly { readonly path: (string | number)[]; readonly nodes: readonly unknown[] }[],
+  blanks: number,
+  images: Readonly<Record<string, string>>,
+): { readonly issues: Issue[]; readonly placed: ReadonlyMap<number, number> } {
   const issues: Issue[] = [];
   let nodes = 0;
   let chars = 0;
   const placed = new Map<number, number>();
-  for (const field of ['instructions', 'body'] as const) {
-    const stack: { node: unknown; depth: number; path: (string | number)[] }[] = entry[field]
-      .map((node, i) => ({ node: node, depth: 1, path: [field, i] }))
+  for (const tree of trees) {
+    const stack: { node: unknown; depth: number; path: (string | number)[] }[] = tree.nodes
+      .map((node, i) => ({ node, depth: 1, path: [...tree.path, i] }))
       .reverse();
     while (stack.length > 0) {
       const { node, depth, path } = stack.pop() as (typeof stack)[number];
       nodes += 1;
-      if (nodes > MAX_READING_NODES)
-        return [...issues, { message: `more than ${MAX_READING_NODES} nodes`, path: [field] }];
+      if (nodes > MAX_READING_NODES) {
+        issues.push({ message: `more than ${MAX_READING_NODES} nodes`, path: tree.path });
+        return { issues, placed };
+      }
       if (depth > MAX_READING_DEPTH) {
         issues.push({ message: `the tree is deeper than ${MAX_READING_DEPTH} levels`, path });
         continue;
       }
-      const problem = nodeProblem(node, entry.blanks.length, entry.images);
+      const problem = nodeProblem(node, blanks, images);
       if (problem !== null) {
         issues.push({ message: problem, path });
         continue;
@@ -226,11 +198,38 @@ function readingTreeIssues(entry: {
     }
   }
   if (chars > MAX_READING_CHARS) issues.push({ message: `more than ${MAX_READING_CHARS} characters`, path: [] });
+  return { issues, placed };
+}
+
+/** Instructions and body of a reading: the trees, then every blank placed exactly once. */
+function readingTreeIssues(entry: {
+  readonly instructions: readonly ReadingNode[];
+  readonly body: readonly ReadingNode[];
+  readonly blanks: readonly unknown[];
+  readonly images: Readonly<Record<string, string>>;
+}): Issue[] {
+  const { issues, placed } = treeIssues(
+    [
+      { path: ['instructions'], nodes: entry.instructions },
+      { path: ['body'], nodes: entry.body },
+    ],
+    entry.blanks.length,
+    entry.images,
+  );
   for (let n = 0; n < entry.blanks.length; n++) {
     if (placed.get(n) !== 1) issues.push({ message: `blank ${n} must appear exactly once`, path: ['blanks', n] });
   }
   return issues;
 }
+
+/** Pictures of an entry: base64 PNG, JPEG or GIF data URLs (ADR-018 §4). */
+const imagesSchema = z.record(
+  z.string().min(1).max(200),
+  z
+    .string()
+    .regex(PICTURE_URL, 'must be a base64 PNG, JPEG or GIF data URL')
+    .refine((url) => url.length * 0.75 <= MAX_PICTURE_BYTES * 1.01, 'picture over 2 MiB'),
+);
 
 export const ReadingEntrySchema = z
   .strictObject({
@@ -242,18 +241,63 @@ export const ReadingEntrySchema = z
     instructions: nodeList,
     body: nodeList,
     blanks: z.array(ReadingBlankSchema).max(1000),
-    images: z.record(
-      z.string().min(1).max(200),
-      z
-        .string()
-        .regex(PICTURE_URL, 'must be a base64 PNG, JPEG or GIF data URL')
-        .refine((url) => url.length * 0.75 <= MAX_PICTURE_BYTES * 1.01, 'picture over 2 MiB'),
-    ),
+    images: imagesSchema,
   })
   .superRefine((entry, ctx) => {
     for (const issue of readingTreeIssues(entry)) ctx.addIssue({ code: 'custom', ...issue });
   });
 export type ReadingEntry = z.infer<typeof ReadingEntrySchema>;
+
+// ---------- Grammar (ADR-020) ----------
+
+export const GrammarCueSchema = z
+  .strictObject({
+    prompt: nodeList,
+    options: z.array(nodeList).min(2).max(6),
+    correct: z.number().int().nonnegative(),
+  })
+  .superRefine((cue, ctx) => {
+    if (cue.correct >= cue.options.length)
+      ctx.addIssue({ code: 'custom', message: 'correct must name one of the options', path: ['correct'] });
+  });
+
+export const GrammarItemSchema = z
+  .strictObject({
+    id: z.string().regex(GRAMMAR_ID, 'must be "lesson:gr:<lesson>-<slug>"'),
+    category: z.literal('lesson'),
+    subtype: z.literal('grammar'),
+    lesson: z.number().int().min(1).max(LESSON_MAX),
+    order,
+    title: nonEmpty,
+    pointId: z.string().regex(POINT_ID, 'must be "l<lesson>-p<n>"').optional(),
+    ref: z.string(),
+    instruction: nodeList,
+    cues: z.array(GrammarCueSchema).min(1).max(200),
+    images: imagesSchema,
+  })
+  .superRefine((item, ctx) => {
+    const trees = [
+      { path: ['instruction'], nodes: item.instruction },
+      ...item.cues.flatMap((cue, i) => [
+        { path: ['cues', i, 'prompt'], nodes: cue.prompt },
+        ...cue.options.map((option, j) => ({ path: ['cues', i, 'options', j], nodes: option })),
+      ]),
+    ];
+    for (const issue of treeIssues(trees, 0, item.images).issues) ctx.addIssue({ code: 'custom', ...issue });
+  });
+
+export const GrammarPointSchema = z
+  .strictObject({
+    id: z.string().regex(POINT_ID, 'must be "l<lesson>-p<n>"'),
+    lesson: z.number().int().min(1).max(LESSON_MAX),
+    title: nonEmpty,
+    ref: z.string(),
+    body: nodeList,
+  })
+  .superRefine((point, ctx) => {
+    for (const issue of treeIssues([{ path: ['body'], nodes: point.body }], 0, {}).issues)
+      ctx.addIssue({ code: 'custom', ...issue });
+  });
 
 export const PackSourcesSchema = z.strictObject({
   deck: z.strictObject({ file: nonEmpty, sha256: z.string().regex(SHA256_HEX), notes: z.number().int().nonnegative() }),
@@ -295,14 +339,15 @@ function lessonIssues(item: z.infer<typeof LessonItemSchema>, i: number): Issue[
 export const ContentPackSchema = z
   .strictObject({
     format: z.literal(PACK_FORMAT),
-    schemaVersion: z.union([z.literal(1), z.literal(2)]),
+    schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
     packId: z.string().regex(SHA256_HEX, 'must be 64 hex characters'),
     builtAt: z.iso.datetime(),
     sources: PackSourcesSchema,
     counts: z.record(z.string(), z.number().int().nonnegative()),
     kanji: z.array(KanjiItemSchema),
-    lessons: z.array(LessonItemSchema),
+    lessons: z.array(z.discriminatedUnion('subtype', [LessonItemSchema, GrammarItemSchema])),
     readings: z.array(ReadingEntrySchema).optional(),
+    grammarPoints: z.array(GrammarPointSchema).optional(),
   })
   .superRefine((pack, ctx) => {
     const issues: Issue[] = [];
@@ -316,13 +361,28 @@ export const ContentPackSchema = z
       if (k.id !== `kanji:${k.kanji}`)
         issues.push({ message: `id must be "kanji:${k.kanji}"`, path: ['kanji', i, 'id'] });
     });
+    const points = new Set((pack.grammarPoints ?? []).map((p) => p.id));
     pack.lessons.forEach((l, i) => {
       checkId(l.id, ['lessons', i, 'id']);
-      issues.push(...lessonIssues(l, i));
+      if (l.subtype !== 'grammar') issues.push(...lessonIssues(l, i));
+      else if (pack.schemaVersion < 3)
+        issues.push({ message: 'grammar items need schema version 3', path: ['lessons', i] });
+      else if (l.pointId !== undefined && !points.has(l.pointId))
+        issues.push({
+          message: `grammar point "${l.pointId}" is not in grammarPoints`,
+          path: ['lessons', i, 'pointId'],
+        });
     });
     issues.push(...orderIssues('kanji', pack.kanji), ...orderIssues('lessons', pack.lessons));
-    if (pack.schemaVersion === 2 && pack.readings === undefined)
-      issues.push({ message: 'readings are required in schema version 2', path: ['readings'] });
+    if (pack.schemaVersion >= 2 && pack.readings === undefined)
+      issues.push({ message: 'readings are required from schema version 2', path: ['readings'] });
+    if (pack.schemaVersion === 3 && pack.grammarPoints === undefined)
+      issues.push({ message: 'grammarPoints are required in schema version 3', path: ['grammarPoints'] });
+    if (pack.schemaVersion < 3 && pack.grammarPoints !== undefined)
+      issues.push({ message: 'grammarPoints need schema version 3', path: ['grammarPoints'] });
+    (pack.grammarPoints ?? []).forEach((p, i) => {
+      checkId(p.id, ['grammarPoints', i, 'id']);
+    });
     if (pack.schemaVersion === 1 && pack.readings !== undefined)
       issues.push({ message: 'readings need schema version 2', path: ['readings'] });
     if (pack.readings !== undefined) {
@@ -338,15 +398,18 @@ export type ContentPack = z.infer<typeof ContentPackSchema>;
 export type PackSources = z.infer<typeof PackSourcesSchema>;
 
 /**
- * Stable JSON used for packId: JSON.stringify({ kanji, lessons, readings }) (key order as built). Without readings
- * (a version 1 pack) it is the old input, so those ids do not change.
+ * Stable JSON used for packId: JSON.stringify({ kanji, lessons, readings, grammarPoints }) (key order as built), each
+ * of the last two only when present, so the ids of version 1 and 2 packs do not change.
  */
 export function packIdInput(pack: {
   readonly kanji: readonly unknown[];
   readonly lessons: readonly unknown[];
   readonly readings?: readonly unknown[];
+  readonly grammarPoints?: readonly unknown[];
 }): string {
-  return pack.readings === undefined
-    ? JSON.stringify({ kanji: pack.kanji, lessons: pack.lessons })
-    : JSON.stringify({ kanji: pack.kanji, lessons: pack.lessons, readings: pack.readings });
+  const { kanji, lessons, readings, grammarPoints } = pack;
+  if (readings === undefined) return JSON.stringify({ kanji, lessons });
+  return grammarPoints === undefined
+    ? JSON.stringify({ kanji, lessons, readings })
+    : JSON.stringify({ kanji, lessons, readings, grammarPoints });
 }
