@@ -16,6 +16,7 @@
     "check": "npm run guard && npm run lint && npm run typecheck && npm run test:unit && npm run test:e2e",
     "icons": "tsx tools/gen-icons.ts",
     "inspect-apkg": "tsx tools/inspect-apkg.ts",
+    "fetch-kanjidic": "tsx tools/fetch-kanjidic.ts",
     "inspect-gsr": "tsx tools/inspect-gsr.ts"
   },
   "type": "module",

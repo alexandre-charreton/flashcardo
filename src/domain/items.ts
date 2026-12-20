@@ -43,7 +43,7 @@ export interface KanjiItem {
   readonly on: readonly string[];
   /** Hiragana stems (R27). */
   readonly kun: readonly string[];
-  /** 1..3, English (R26, ADR-007). */
+  /** 1..3, as the GSR fork gives them, English or French; KANJIDIC2 (English) as fallback (R26, ADR-007). */
   readonly meanings: readonly string[];
 }
 

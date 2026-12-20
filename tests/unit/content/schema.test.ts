@@ -60,7 +60,7 @@ describe('content-pack schema', () => {
     expect(new Set(ls.map((l) => l.lesson))).toEqual(new Set([1, 2, 3, 4]));
   });
 
-  it('R26: a kanji item needs one character, a lesson 3–23 and 1 to 3 English meanings', () => {
+  it('R26: a kanji item needs one character, a lesson 3–23 and 1 to 3 meanings', () => {
     expect(KanjiItemSchema.safeParse(kanji0).success).toBe(true);
     expect(KanjiItemSchema.safeParse({ ...kanji0, lesson: 23 }).success).toBe(true);
     expect(KanjiItemSchema.safeParse({ ...kanji0, meanings: ['a', 'b', 'c'] }).success).toBe(true);
