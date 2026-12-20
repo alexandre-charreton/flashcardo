@@ -7,7 +7,7 @@
  * and results only (no content).
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, posix, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -37,13 +37,20 @@ export function readVitestJson(json: unknown, repoRoot: string): TestResult[] {
       throw new Error('Not a Vitest JSON report: a test file has no name or results.');
     }
     const file = posix.relative(slashPath(repoRoot), slashPath(fileResult.name));
-    return fileResult.assertionResults.map((test: unknown): TestResult => {
+    const tests = fileResult.assertionResults.map((test: unknown): TestResult => {
       if (!isRecord(test) || typeof test.title !== 'string') {
         throw new Error(`Not a Vitest JSON report: a test in ${file} has no title.`);
       }
       const status = test.status === 'passed' || test.status === 'failed' ? test.status : 'skipped';
       return { title: test.title, status, file };
     });
+    // A file that failed with no failed test of its own failed to run (import error, failing hook): its tests are
+    // missing or skipped, so the file itself counts as a failed result.
+    if (fileResult.status === 'failed' && !tests.some((test) => test.status === 'failed')) {
+      const message = typeof fileResult.message === 'string' ? (fileResult.message.split('\n')[0] ?? '').trim() : '';
+      tests.unshift({ title: `Test file failed to run: ${message || 'no message'}`, status: 'failed', file });
+    }
+    return tests;
   });
 }
 
@@ -81,6 +88,11 @@ export function renderRulesReport(
     if (tests.length === 0) lines.push('**No test cites this rule.**');
     for (const test of tests) lines.push(`- ${STATUS_LABEL[test.status]}: ${test.title} (\`${test.file}\`)`);
   }
+  const outside = cited.filter((c) => c.result.status === 'failed' && !rules.some((rule) => c.rules.has(rule)));
+  if (outside.length > 0) {
+    lines.push('', '## Failures that cite no rule', '');
+    for (const { result } of outside) lines.push(`- ${STATUS_LABEL.failed}: ${result.title} (\`${result.file}\`)`);
+  }
   return `${lines.join('\n')}\n`;
 }
 
@@ -105,7 +117,7 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   const tmp = mkdtempSync(join(tmpdir(), 'rules-report-'));
   const jsonFile = join(tmp, 'vitest.json');
   try {
-    spawnSync(
+    const run = spawnSync(
       process.execPath,
       [
         join(repoRoot, 'node_modules/tsx/dist/cli.mjs'),
@@ -118,6 +130,8 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
       ],
       { stdio: 'inherit' },
     );
+    if (run.error) throw run.error;
+    if (!existsSync(jsonFile)) throw new Error(`Vitest wrote no JSON report (exit status ${String(run.status)}).`);
     const results = readVitestJson(JSON.parse(readFileSync(jsonFile, 'utf8')), repoRoot);
     const commit = spawnSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
     const rules = ticketRules(readFileSync(ticket, 'utf8'));
@@ -126,7 +140,8 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
     const failed = results.filter((r) => r.status === 'failed').length;
     const firstLines = report.split('\n').slice(5, 7).join(' ');
     console.log(`Rules report written to ${output}. ${firstLines}`);
-    if (failed > 0 || report.includes('Rules with no test:')) process.exitCode = 1;
+    // A non-zero Vitest exit with no failed result (e.g. an error outside any file) still fails the command.
+    if (failed > 0 || run.status !== 0 || report.includes('Rules with no test:')) process.exitCode = 1;
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

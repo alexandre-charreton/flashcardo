@@ -49,6 +49,49 @@ describe('rules report', () => {
     expect(() => readVitestJson(null, ROOT)).toThrow(/Vitest JSON/);
   });
 
+  it('counts a test file that failed to run as a failed result', () => {
+    const broken = {
+      testResults: [
+        {
+          name: 'F:/repo/tests/unit/domain/broken.test.ts',
+          status: 'failed',
+          message: 'Failed to load url ./missing (resolved id: ./missing)\n  at import',
+          assertionResults: [],
+        },
+        {
+          name: 'F:/repo/tests/unit/domain/hook.test.ts',
+          status: 'failed',
+          message: 'beforeAll failed',
+          assertionResults: [{ title: 'R1: skipped by the hook', status: 'skipped' }],
+        },
+        {
+          name: 'F:/repo/tests/unit/domain/fine.test.ts',
+          status: 'failed',
+          message: '',
+          assertionResults: [{ title: 'R1: fails on its own', status: 'failed' }],
+        },
+      ],
+    };
+    expect(readVitestJson(broken, ROOT)).toEqual([
+      result(
+        'Test file failed to run: Failed to load url ./missing (resolved id: ./missing)',
+        'failed',
+        'tests/unit/domain/broken.test.ts',
+      ),
+      result('Test file failed to run: beforeAll failed', 'failed', 'tests/unit/domain/hook.test.ts'),
+      result('R1: skipped by the hook', 'skipped', 'tests/unit/domain/hook.test.ts'),
+      result('R1: fails on its own', 'failed', 'tests/unit/domain/fine.test.ts'),
+    ]);
+    const md = renderRulesReport(['R1'], readVitestJson(broken, ROOT), { commit: 'abc1234' });
+    expect(md).toContain('4 tests: 0 passed, 3 failed, 1 skipped.');
+    // Failures that cite none of the rules are listed by name, so a broken file is never only a number.
+    const outside = md.split('\n## Failures that cite no rule\n')[1] ?? '';
+    expect(outside).toContain('Test file failed to run: Failed to load url ./missing');
+    expect(outside).toContain('tests/unit/domain/broken.test.ts');
+    expect(outside).not.toContain('R1: fails on its own');
+    expect(renderRulesReport(['R1'], [result('R1: works')], { commit: 'abc1234' })).not.toContain('cite no rule');
+  });
+
   it('groups results by every R-number in a title and keeps the rule order', () => {
     const md = renderRulesReport(
       ['R4', 'R14', 'R32'],

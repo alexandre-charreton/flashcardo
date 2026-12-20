@@ -113,6 +113,41 @@ describe('distractors', () => {
     }
   });
 
+  it('R33, R35: a verb marked (tr.) and an unmarked word with the same meaning are never both offered', () => {
+    const target = wordItem('あける', 'あける', { meanings: ['to open'], transitivity: 'tr' });
+    const unmarked = wordItem('ひらく', 'ひらく', { meanings: ['to open'] });
+    const intransitive = wordItem('あく', 'あく', { meanings: ['to open'], transitivity: 'intr' });
+    const fine = [
+      wordItem('しめる', 'しめる', { meanings: ['to close'], transitivity: 'tr' }),
+      wordItem('みる', 'みる', { meanings: ['to see'] }),
+      wordItem('いく', 'いく', { meanings: ['to go'] }),
+    ];
+    const items = [target, unmarked, intransitive, ...fine];
+    const seenIntransitive = new Set<boolean>();
+    for (const seed of SEEDS) {
+      for (const [format, correct] of [
+        ['word-to-meaning', { kind: 'meaning', text: 'to open (tr.)' }],
+        ['meaning-to-word', { kind: 'word', segments: target.furigana, furigana: true }],
+      ] as const) {
+        const ids = pickDistractors(target, format, correct, items, seededRng(seed)).map((d) => d.itemId);
+        expect(ids).not.toContain(unmarked.id);
+        seenIntransitive.add(ids.includes(intransitive.id));
+      }
+      // The unmarked word as the target: neither verb may be offered.
+      const ids = pickDistractors(
+        unmarked,
+        'word-to-meaning',
+        { kind: 'meaning', text: 'to open' },
+        items,
+        seededRng(seed),
+      );
+      expect(ids.map((d) => d.itemId)).not.toContain(target.id);
+      expect(ids.map((d) => d.itemId)).not.toContain(intransitive.id);
+    }
+    // (tr.) and (intr.) are different meanings (R35), so the intransitive verb stays a valid wrong option.
+    expect(seenIntransitive.has(true)).toBe(true);
+  });
+
   it('R33: for the prompt ji, じ and ぢ are never both offered', () => {
     for (const seed of SEEDS) {
       for (const [id, romaji, twin] of [

@@ -45,13 +45,23 @@ export function sideTexts(item: Item, side: Side): string[] {
       if (item.category === 'kanji') return [...item.on, ...item.kun];
       return item.category === 'lesson' ? [item.reading] : [];
     case 'meaning':
-      if (item.category === 'kana') return [];
-      // Each sense as it is shown, so "to open (tr.)" and "to open (intr.)" differ (R35).
-      return item.category === 'kanji' ? [...item.meanings] : meaningText(item).split('; ');
+      // Word senses are keyed in sideKeys (with their R35 mark) and shown by sideFace (meaningText).
+      return item.category === 'kanji' ? [...item.meanings] : [];
   }
 }
 
-export const sideKeys = (item: Item, side: Side): string[] => sideTexts(item, side).map(normalizeKey);
+/**
+ * R33 keys. A word sense compares without its R35 mark, and two senses differ only when both are marked and the marks
+ * differ: "to open (tr.)" and "to open (intr.)" are different meanings, but an unmarked "to open" meets both. So a
+ * marked sense has one key (with its mark) and an unmarked sense has both marked keys.
+ */
+export function sideKeys(item: Item, side: Side): string[] {
+  if (side === 'meaning' && item.category === 'lesson') {
+    const marks = item.transitivity === undefined ? (['tr', 'intr'] as const) : [item.transitivity];
+    return item.meanings.flatMap((sense) => marks.map((mark) => `${normalizeKey(sense)} (${mark}.)`));
+  }
+  return sideTexts(item, side).map(normalizeKey);
+}
 
 /** The face of one side of the item. Kanji readings are chosen by the caller (one of several). */
 export function sideFace(item: Item, side: Side, furigana = true): Face {

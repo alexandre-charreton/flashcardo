@@ -179,6 +179,27 @@ describe('progress', () => {
     expect(compareEvents({ ...b, ts: 4 }, a)).toBeLessThan(0);
   });
 
+  it('R14, R43: events timed before their session start (the clock went back) still count', () => {
+    const log = new EventLog();
+    const learn = log.learn('kanji', [K1]);
+    const quiz = log.start('kanji', 'quiz');
+    const startedAt = log.ts;
+    const early = (event: ProgressEvent): ProgressEvent => ({ ...event, ts: startedAt - 60_000 });
+    log.answer(quiz, K1, 'correct');
+    log.learned(learn, [K2]);
+    // Both events get a time one minute before the quiz started.
+    const events = log.events.map((event, i) => (i >= log.events.length - 2 ? early(event) : event));
+    const progress = projectProgress(events);
+    expect(scoreOf(progress, K1)).toBe(1);
+    expect(isLearned(progress, K2)).toBe(true);
+    // Same time as the session start, with an id that sorts first: still counted.
+    const sameTs: ProgressEvent[] = [
+      { id: 'a', ts: 5, device: 'pc', kind: 'answer', sessionId: 'q', itemId: K3, outcome: 'correct' },
+      { id: 'b', ts: 5, device: 'pc', kind: 'sessionStarted', sessionId: 'q', category: 'kanji', mode: 'quiz' },
+    ];
+    expect(scoreOf(projectProgress(sameTs), K3)).toBe(1);
+  });
+
   it('an answer whose session is unknown changes nothing', () => {
     const log = new EventLog();
     log.learn('kanji', [K1]);

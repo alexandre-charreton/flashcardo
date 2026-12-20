@@ -47,18 +47,21 @@ export function projectProgress(events: readonly ProgressEvent[]): Progress {
   const itemOf = (id: string): ItemProgress =>
     items.get(id) ?? { score: INITIAL_SCORE, learnedAt: null, lastAskedAt: null };
 
+  // First pass: every session, so an event timed before its session start (the device clock went back, or the same
+  // ts with an id that sorts first) is still placed in its mode and category. The first start event of a session wins.
   for (const event of ordered) {
-    if (event.kind === 'sessionStarted') {
-      if (!sessions.has(event.sessionId)) {
-        sessions.set(event.sessionId, {
-          sessionId: event.sessionId,
-          category: event.category,
-          mode: event.mode,
-          startedAt: event.ts,
-          askedItemIds: [],
-        });
-      }
+    if (event.kind === 'sessionStarted' && !sessions.has(event.sessionId)) {
+      sessions.set(event.sessionId, {
+        sessionId: event.sessionId,
+        category: event.category,
+        mode: event.mode,
+        startedAt: event.ts,
+        askedItemIds: [],
+      });
     }
+  }
+
+  for (const event of ordered) {
     const session = sessions.get(event.sessionId);
     if (!session) continue; // An event of an unknown session cannot be placed in a mode or a category.
     lastActivity.set(session.category, event.ts);
