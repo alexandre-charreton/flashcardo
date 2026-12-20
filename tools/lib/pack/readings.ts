@@ -71,6 +71,8 @@ const MIME: Readonly<Record<string, string>> = {
 };
 const BLANK = '\u0000';
 const PICTURE = '\u0001';
+/** Any blank or picture marker in a run of text. */
+const MARKER = new RegExp(`[${BLANK}${PICTURE}]`);
 
 const ENTITIES: Readonly<Record<string, string>> = {
   amp: '&',
@@ -137,7 +139,12 @@ export function parseBlank(raw: string): ReadingBlank {
     kind,
     accepted: kind === 'free' ? [] : accepted,
   };
-  const shownHint = option('hint') ?? (hint !== '' && !/answer|furigana|placeholder/.test(head) ? hint : undefined);
+  // genki.js shows HINT beside the field unless the flag names answer, furigana or placeholder; a `hint:` option is
+  // shown too. Its placeholder text is the `placeholder:` option, or HINT under a bare `placeholder` flag. The app has
+  // one hint, shown in the field: the first of these.
+  const besideHint = option('hint') ?? (hint !== '' && !/answer|furigana|placeholder/.test(head) ? hint : undefined);
+  const placeholder = option('placeholder') ?? (head === 'placeholder' && hint !== '' ? hint : undefined);
+  const shownHint = besideHint ?? placeholder;
   if (shownHint !== undefined && plain(shownHint) !== '') blank.hint = plain(shownHint);
   if (head === 'furigana' && plain(hint) !== '') blank.furigana = plain(hint);
   const width = Number(option('width'));
@@ -214,6 +221,11 @@ export function htmlToNodes(
   };
   const appendText = (text: string): void => {
     const frame = top();
+    if ((frame.kind === 'drop' || frame.kind === 'ruby') && MARKER.test(text)) {
+      // A blank or picture there would be lost (ruby text and dropped markup keep no nodes): fail and say where.
+      const inside = stack.find((f) => f.kind === 'drop' || f.kind === 'ruby')?.name ?? frame.name;
+      throw new PackBuildError(`a blank or picture inside <${inside}> in ${where}`, where);
+    }
     if (frame.kind === 'drop') return;
     const collapsed = decode(text.replace(/[ \t\r\n]+/g, ' '));
     if (frame.kind === 'ruby') {

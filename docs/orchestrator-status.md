@@ -46,9 +46,9 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
     showed a never-connected device as connected; a Disconnect during a popup or a run was undone; the CSP blocked the
     token revoke; duplicate Drive file names split the devices; custom settings from before Phase 5 were never sent.
   - Security review: `docs/reviews/security-phase-5.md` (done by hand; no open finding).
-- Phase 6 (Reading): **in progress**. Design: architecture §15, ADR-018 (reading content: pack schema v2, safe node
-  tree, blanks, pictures), ADR-019 (unlock and attempt events, grading, screens), tickets T-6-01 … T-6-06 (build in
-  that order). Phase 7: not started.
+- Phase 6 (Reading): **done**. Design: architecture §15, ADR-018 (reading content: pack schema v2, safe node tree,
+  blanks, pictures), ADR-019 (unlock and attempt events, grading, screens), tickets T-6-01 … T-6-06 dev-done and
+  pushed. Phase 7 (Grammar & polish): not started.
   - T-6-01 (pack schema v2, readings storage): dev-done. `PackInfo.readingCount`; Dexie v4 `readings`; the tree is
     checked by an iterative walk (no recursive zod); `assemblePack` takes optional `readings` (version 1 without
     them).
@@ -59,16 +59,19 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
   - T-6-04 (reading screen `#/reading/:id`): dev-done. `useReadingData` loads states; `lockText` already exists.
   - T-6-05 (Reading tile, New reading, Redo, Browse → Reading, unlock recording): dev-done.
   - T-6-06 (e2e reading flows, PHASE_6_RULES, real pack check: 30 readings render on both sizes): dev-done.
+  - Phase close: /code-review (high) on 2b09f97..4c944ae gave 2 findings in the extractor, both fixed test-first in
+    "Phase 6 review fixes": a blank or picture inside `<ruby>` or dropped markup was lost (now a build error naming the
+    page), and a `placeholder` flag's text was dropped (now the blank's hint, as genki.js shows it). The real pack is
+    unchanged by both (same pack id b843d730…).
 
 ## Next session: start here
 1. `git status` should be clean. Check CI for the last commit by sha (command above). A red CI: use
    systematic-debugging before any new work.
-2. **Phase 6 (Reading)**: all tickets dev-done; close with /code-review on the Phase 6 diff (from 2b09f97), test-first. Phase close: /code-review.
-   - T-6-02: the probe facts are in ADR-018 (tags, classes, 6 pictures in `content-src/gsr/resources/images/lesson-images/`,
-     277 KB). The page list comes from `tools/lib/gsr.ts` `listLessonPages('content-src/gsr/lessons-3rd')`, titles
-     `/^Reading Exerci/`.
-   - T-6-06 e2e: R39 needs all 228 kana learned. Seed `learned` events in IndexedDB rather than running 46 Learn
-     sessions.
+2. **Phase 7 (Grammar & polish)**, PLAN.md §3: design first (`/next-phase`): grammar items (R30, R52.4; pack
+   schema v3, 218 grammar items per architecture §6), plus whatever of stats, backup export/import, performance and
+   accessibility the requirements ask for. Read the requirements for every R-number marked Phase 7 before the design.
+   Then the product-owner `/review` of all phases, correction rounds, and the final demo.
+   - e2e seeding of progress: `seedEvents` in `tests/e2e/study-helpers.ts` (used by `reading.spec.ts`).
 3. **For the user** (once, before the final demo): add the GitHub repository variable `VITE_GOOGLE_CLIENT_ID` (repo
    Settings → Secrets and variables → Actions → Variables → New repository variable) with the value from `.env.local`.
    Until then the deployed app shows sync as not set up.

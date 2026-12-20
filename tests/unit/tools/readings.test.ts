@@ -108,9 +108,38 @@ describe('reading extractor', () => {
       accepted: ['ねこ', '猫'],
       hint: 'an animal',
     });
-    expect(parseBlank('ねこ|a cat|placeholder')).toEqual({ kind: 'auto', accepted: ['ねこ'] });
     expect(parseBlank('<ruby>猫<rt>ねこ</rt></ruby>')).toEqual({ kind: 'auto', accepted: ['猫'] });
     expect(parseBlank('')).toEqual({ kind: 'free', accepted: [] });
+  });
+
+  it('R9: a placeholder flag keeps its text as the hint shown in the field, as genki.js does', () => {
+    expect(parseBlank('ねこ|a cat|placeholder')).toEqual({ kind: 'auto', accepted: ['ねこ'], hint: 'a cat' });
+    expect(parseBlank('ねこ||placeholder:write it')).toEqual({ kind: 'auto', accepted: ['ねこ'], hint: 'write it' });
+    expect(parseBlank('ねこ|a cat|width:90;placeholder:write it')).toEqual({
+      kind: 'auto',
+      accepted: ['ねこ'],
+      hint: 'a cat',
+      width: 90,
+    });
+    expect(parseBlank('ねこ|猫|answer;placeholder:animal')).toEqual({
+      kind: 'auto',
+      accepted: ['ねこ', '猫'],
+      hint: 'animal',
+    });
+    expect(parseBlank('ねこ|猫|answer;hint:an animal;placeholder:animal')).toMatchObject({ hint: 'an animal' });
+  });
+
+  it('R9, R38: a blank or picture inside ruby, a button or an icon fails the build and names the page', () => {
+    for (const html of [
+      '<ruby>{こたえ}<rt>x</rt></ruby>',
+      '<ruby>山<rt>{やま}</rt></ruby>',
+      '<button>{!IMG|map.png|a map}</button>',
+      '<i class="fa fa-x">{こたえ}</i>',
+    ]) {
+      expect(() => htmlToNodes(html, [], 'L4 test-page')).toThrow(
+        /a blank or picture inside <(ruby|button|i)> in L4 test-page/,
+      );
+    }
   });
 
   it('R41: blanks are sorted into automatic, self-marked and ungraded by their first accepted answer', () => {
