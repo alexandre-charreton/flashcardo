@@ -41,7 +41,7 @@ describe('Dexie progress repository', () => {
     expect(await createDexieProgressRepository(db, () => 'x').getSettings()).toEqual(DEFAULT_SETTINGS);
   });
 
-  it('R24: a version 1 database keeps its pack and items after the version 2 upgrade', async () => {
+  it('R24: a version 1 database keeps its pack and items after the upgrade', async () => {
     const name = 'flashcardo-upgrade';
     const v1 = new Dexie(name);
     v1.version(1).stores({ meta: 'key', items: 'id, category, [category+order], [category+lesson]' });
@@ -60,9 +60,64 @@ describe('Dexie progress repository', () => {
     v1.close();
     const db = new FlashcardoDb(name);
     await db.open();
-    expect(db.verno).toBe(2);
+    expect(db.verno).toBe(3);
     expect(await createDexieRepository(db, clock).countItems('lesson')).toBe(6);
     expect((await createDexieRepository(db, clock).getPackInfo())?.packId).toBe(pack.packId);
     expect(await createDexieProgressRepository(db, () => 'd').listEvents()).toEqual([]);
+  });
+
+  it('R46: a settings row stored before Phase 5 reads with savedAt 0', async () => {
+    const db = new FlashcardoDb('flashcardo-progress-old-settings');
+    const old = { ...DEFAULT_SETTINGS, learnSize: 9 };
+    await db.local.put({ key: 'settings', value: old });
+    expect(await createDexieProgressRepository(db, () => 'x').getSettingsRecord()).toEqual({
+      settings: old,
+      savedAt: 0,
+    });
+  });
+
+  it('D3: a version 2 database keeps its pack, items, events and settings after the version 3 upgrade', async () => {
+    const name = 'flashcardo-upgrade-v2';
+    const v2 = new Dexie(name);
+    v2.version(1).stores({ meta: 'key', items: 'id, category, [category+order], [category+lesson]' });
+    v2.version(2).stores({ events: 'id, ts', local: 'key' });
+    const pack = makeSyntheticPack();
+    await v2.table('items').bulkPut([...pack.kanji, ...pack.lessons]);
+    await v2.table('meta').put({
+      key: 'pack',
+      packId: pack.packId,
+      schemaVersion: 1,
+      builtAt: pack.builtAt,
+      importedAt: 'x',
+      counts: pack.counts,
+      kanjiCount: 3,
+      lessonCount: 6,
+    });
+    const event = {
+      kind: 'sessionStarted',
+      id: 'e1',
+      ts: 1,
+      device: 'd',
+      sessionId: 's1',
+      category: 'kana',
+      mode: 'learn',
+    };
+    await v2.table('events').put(event);
+    await v2.table('local').bulkPut([
+      { key: 'device', value: 'd' },
+      { key: 'settings', value: { ...DEFAULT_SETTINGS, quizSize: 30 } },
+    ]);
+    v2.close();
+    const db = new FlashcardoDb(name);
+    await db.open();
+    expect(db.verno).toBe(3);
+    const content = createDexieRepository(db, clock);
+    expect((await content.getPackInfo())?.packId).toBe(pack.packId);
+    expect(await content.countItems('kanji')).toBe(3);
+    expect(await content.getPackText()).toBeNull();
+    const progress = createDexieProgressRepository(db, () => 'other');
+    expect(await progress.listEvents()).toEqual([event]);
+    expect(await progress.deviceId()).toBe('d');
+    expect(await progress.getSettingsRecord()).toEqual({ settings: { ...DEFAULT_SETTINGS, quizSize: 30 }, savedAt: 0 });
   });
 });

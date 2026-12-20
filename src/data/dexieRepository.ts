@@ -31,12 +31,17 @@ export function createDexieRepository(db: FlashcardoDb, now: () => Date): Conten
     async replacePack(pack) {
       const info = packInfoOf(pack, now().toISOString());
       // Any error aborts the transaction, so the previous pack stays: no catch here.
-      await db.transaction('rw', db.meta, db.items, async () => {
+      await db.transaction('rw', db.meta, db.items, db.packFile, async () => {
         await db.items.clear();
         await db.items.bulkPut([...pack.kanji, ...pack.lessons]);
         await db.meta.put({ key: 'pack', ...info });
+        await db.packFile.put({ key: 'pack', text: JSON.stringify(pack) });
       });
       return info;
+    },
+
+    async getPackText() {
+      return (await db.packFile.get('pack'))?.text ?? null;
     },
 
     async countItems(category, lesson) {

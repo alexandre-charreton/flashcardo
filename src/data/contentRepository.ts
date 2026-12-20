@@ -26,6 +26,8 @@ export interface ContentRepository {
   getPackInfo(): Promise<PackInfo | null>;
   /** One read-write transaction (meta + items): a failed import leaves the previous pack in place. */
   replacePack(pack: ContentPack): Promise<PackInfo>;
+  /** The JSON of the stored pack, kept by replacePack for sync (ADR-016 §5). Null: no pack, or imported before Phase 5. */
+  getPackText(): Promise<string | null>;
   countItems(category: 'kana' | 'kanji' | 'lesson', lesson?: number): Promise<number>;
   /** Ordered by `order`. */
   listItems(query: ItemPageQuery): Promise<Item[]>;

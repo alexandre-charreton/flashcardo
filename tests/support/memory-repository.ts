@@ -9,6 +9,7 @@ import type { KanjiItem, LessonItem } from '../../src/domain/items';
 export function createMemoryRepository(now: () => Date, initial?: ContentPack): ContentRepository {
   let info: PackInfo | null = initial ? packInfoOf(initial, now().toISOString()) : null;
   let items: (KanjiItem | LessonItem)[] = initial ? [...initial.kanji, ...initial.lessons] : [];
+  let packText: string | null = initial ? JSON.stringify(initial) : null;
 
   const select = (category: 'kanji' | 'lesson', lesson?: number) =>
     items
@@ -20,8 +21,10 @@ export function createMemoryRepository(now: () => Date, initial?: ContentPack): 
     replacePack(pack) {
       info = packInfoOf(pack, now().toISOString());
       items = structuredClone([...pack.kanji, ...pack.lessons]);
+      packText = JSON.stringify(pack);
       return Promise.resolve(info);
     },
+    getPackText: () => Promise.resolve(packText),
     countItems(category, lesson) {
       if (category === 'kana') return Promise.resolve(lesson === undefined ? kanaCount() : 0);
       return Promise.resolve(select(category, lesson).length);

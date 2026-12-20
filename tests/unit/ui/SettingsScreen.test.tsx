@@ -5,7 +5,7 @@ import { DEFAULT_SETTINGS } from '../../../src/domain/settings';
 import { settingsFromForm } from '../../../src/ui/SettingsScreen';
 import { createMemoryProgressRepository } from '../../support/memory-progress';
 import { renderApp } from '../../support/render-app';
-import { counterIds, memoryThemeStore } from '../../support/study-services';
+import { counterIds, fixedClock, memoryThemeStore } from '../../support/study-services';
 
 afterEach(() => {
   cleanup();
@@ -25,6 +25,20 @@ const save = (): void => {
 const input = (label: string): HTMLInputElement => screen.getByLabelText(label);
 
 describe('SettingsScreen', () => {
+  it('R46: saved settings carry the time of the save, so the newest save wins in sync', async () => {
+    const progress = createMemoryProgressRepository(counterIds());
+    const clock = fixedClock(1_700_000_000_000);
+    renderApp({ path: '/settings', progress, clock });
+    await screen.findByLabelText('New items per Learning session');
+    type('New items per Learning session', '7');
+    save();
+    expect(await screen.findByText('Settings saved.')).toBeDefined();
+    expect(await progress.getSettingsRecord()).toMatchObject({
+      settings: { learnSize: 7 },
+      savedAt: 1_700_000_000_000,
+    });
+  });
+
   it('R46: the session sizes are saved and shown again on the next visit', async () => {
     const { progress } = open();
     expect((await screen.findByLabelText<HTMLInputElement>('New items per Learning session')).value).toBe('5');

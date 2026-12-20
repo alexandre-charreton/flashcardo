@@ -174,7 +174,7 @@ type LoadState =
   | { readonly status: 'ready' };
 
 export function SettingsScreen(): React.JSX.Element {
-  const { progress } = useAppServices();
+  const { progress, clock } = useAppServices();
   const [load, setLoad] = useState<LoadState>({ status: 'loading' });
   const [form, setForm] = useState<SettingsForm>(() => formOf(DEFAULT_SETTINGS));
   const [problems, setProblems] = useState<Problems>({});
@@ -213,7 +213,7 @@ export function SettingsScreen(): React.JSX.Element {
       setSaved(null);
       return;
     }
-    progress.saveSettings(settings).then(
+    progress.saveSettings(settings, clock.now()).then(
       () => {
         setSaved('Settings saved.');
       },

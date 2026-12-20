@@ -65,6 +65,18 @@ describe.each<[string, () => ContentRepository]>([
     expect(ids(await repo.listItems({ category: 'lesson', offset: 0, limit: 10 }))).toEqual([lastLesson.id]);
   });
 
+  it("R24: replacePack keeps the pack's JSON for sync", async () => {
+    const repo = make();
+    expect(await repo.getPackText()).toBeNull();
+    await repo.replacePack(pack);
+    const text = await repo.getPackText();
+    expect(text === null ? null : JSON.parse(text)).toEqual(pack);
+    const second = makeSyntheticPack({ kanji: pack.kanji.slice(0, 1) });
+    await repo.replacePack(second);
+    const again = await repo.getPackText();
+    expect(again === null ? null : JSON.parse(again)).toEqual(second);
+  });
+
   it('R25: the 228 Kanas items are available without any pack', async () => {
     const repo = make();
     expect(await repo.countItems('kana')).toBe(228);

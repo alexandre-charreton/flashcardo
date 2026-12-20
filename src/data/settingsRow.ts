@@ -1,5 +1,6 @@
 /** Shared by both ProgressRepository implementations: what a stored settings value may be read as. */
 import { DEFAULT_SETTINGS, validateSettings, type EngineSettings } from '../domain/settings';
+import type { SettingsRecord } from './progressRepository';
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
@@ -26,4 +27,12 @@ export function readSettings(value: unknown): EngineSettings {
 export function assertValidSettings(settings: EngineSettings): void {
   const [problem] = validateSettings(settings);
   if (problem) throw new Error(`Invalid settings: ${problem.message}`);
+}
+
+/** A stored settings value and its save time. Settings that read as the defaults (none, or not valid) have time 0. */
+export function readSettingsRecord(value: unknown, savedAt: unknown): SettingsRecord {
+  const settings = readSettings(value);
+  const valid = settings !== DEFAULT_SETTINGS;
+  const time = typeof savedAt === 'number' && Number.isFinite(savedAt) && savedAt >= 0 ? savedAt : 0;
+  return { settings, savedAt: valid ? time : 0 };
 }
