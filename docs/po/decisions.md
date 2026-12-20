@@ -85,3 +85,17 @@ Decided by the PO within its authority, from the user's decisions above. Not ask
   dictionary: the other `読` labels are kanji-table words (`読L<n>-漢字表`, excluded by Q-1) and Workbook words
   (`ワークブック読L<n>`, not reading passages, excluded). About 1,810 words and expressions is accepted; the build report gives
   the exact totals, which the final review will check against the pack.
+
+## 2026-12-20 — Process change: single session with skills (user instruction)
+The user asked: "no more need for multiple agents doing separate things"; use Anthropic official skills or widely
+recognised, safe open-source skills for the development and the architecture. Supersedes the agent roles of the fast track
+(2026-12-19); the fast track itself (no per-ticket/per-phase PO gates until the end of Phase 7) stays.
+- The main session designs, writes tickets, implements, commits and pushes. The architect and developer agents are removed.
+- Skills: vendored, reviewed and pinned copies in `.claude/skills/` (see VENDORED.md): obra/superpowers
+  test-driven-development, systematic-debugging and verification-before-completion (MIT), and Anthropic frontend-design
+  (Apache-2.0). Also the built-in /code-review (per phase), /security-review (Phase 5) and /simplify. Not adopted:
+  superpowers' full plugin (its session hook and subagent workflow), executing-plans (it requires branches off main and its
+  own scripts) and brainstorming (the requirements are frozen).
+- T-2-05: the code written before this change is kept. Its tests are written now, and each one is proven able to fail by
+  temporarily breaking the code it covers. Strict test-first applies from T-2-06 on.
+- The final review after Phase 7 stays with the **product-owner** agent (user's choice: an independent second pair of eyes).
