@@ -19,7 +19,11 @@ and give the screens a clock, randomness and ids without letting `src/ui` read t
    contract test.
 3. **Each event is stored when it happens**: `sessionStarted` when the session's first card or question shows, each
    `answer` when given, `learned` when the Learning result screen shows (R48.3). The screen keeps its own copy of the
-   events and re-projects it, so it never waits on a full reload of the log.
+   events and re-projects it, so it never waits on a full reload of the log. The session recorder hands each event to
+   that copy as soon as it is made, before its write settles, so "Again" and "Learn more" plan from it at once (Phase 4
+   review). Its writes go one after the other, and an `answer` or `learned` event is written only after its
+   `sessionStarted`: `projectProgress` skips events of an unknown session. A failed start write is tried again before
+   the next write (the `put` by id makes that safe). Any failed write shows "Your progress could not be saved".
 4. **Theme** in `localStorage['flashcardo.theme']` (`system` | `light` | `dark`, default `system`), read before the first
    render. It is a per-device display preference, small and synchronous; IndexedDB would make the first paint flash.
 5. **Services**: `AppServices` gains `progress`, `clock` (`Clock`), `rng` (`Rng`), `newId` and `theme` (`ThemeStore`).

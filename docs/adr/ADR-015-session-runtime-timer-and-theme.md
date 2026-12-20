@@ -11,7 +11,9 @@ and wait 1.2 s after a correct answer or until a tap after a wrong one (R47). Te
 1. **Timer bar**: `TimerBar({ allowedMs, startedAt, clock, stopped })` repaints on `requestAnimationFrame`, reading the
    injected clock; width = time left / allowed, colour = `timerColour`, label = `secondsLeftLabel` (ADR from Phase 3).
    The time-out is a single `setTimeout(allowedMs)` owned by the question runner, not by the bar, so it fires even when a
-   background tab throttles frames. Answering clears it; it can never fire after an answer.
+   background tab throttles frames. Answering clears it; it can never fire after an answer. When the bar stops (an
+   answer or the time-out) it reads the clock once and keeps that value, not the last frame's, which can be up to a frame
+   earlier ("1 s" next to "Time is up", Phase 4 review).
 2. **Feedback**: pure `outcomeOf`, `autoAdvanceMs` (1,200 ms after a correct answer, none otherwise) and
    `instructionOf(format)` in `src/ui/study/feedback.ts`. The runner shows "Continue" after a wrong answer or a time-out
    and never advances by itself then.

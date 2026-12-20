@@ -5,31 +5,66 @@ import type { Category } from '../../domain/items';
 import type { AnswerOutcome } from '../../domain/score';
 import type { Clock } from '../../domain/types';
 
+export type SessionEvent = SessionStartedEvent | AnswerEvent | LearnedEvent;
+
 export interface RecorderDeps {
   readonly progress: ProgressRepository;
   readonly clock: Clock;
   readonly newId: () => string;
   readonly device: string;
+  /** Called with each event as soon as it is made, before its write settles: the screen plans from it at once. */
+  readonly onEvent?: (event: SessionEvent) => void;
 }
 
 export interface SessionRecorder {
   readonly sessionId: string;
+  /** Each promise settles when its event is stored, and rejects if it could not be. */
   start(): Promise<SessionStartedEvent>;
   answer(itemId: string, outcome: AnswerOutcome): Promise<AnswerEvent>;
   learned(itemIds: readonly string[]): Promise<LearnedEvent>;
 }
 
+/** Writes go one after the other. An answer or learned event is stored only once its session start is: a stored
+ *  answer whose session is unknown would be skipped by projectProgress. A failed start write is tried again before
+ *  the next write (appendEvent is idempotent by id). */
 export function createSessionRecorder(deps: RecorderDeps, category: Category, mode: SessionMode): SessionRecorder {
   const sessionId = deps.newId();
   const base = () => ({ id: deps.newId(), ts: deps.clock.now(), device: deps.device, sessionId });
-  const store = async <E extends SessionStartedEvent | AnswerEvent | LearnedEvent>(event: E): Promise<E> => {
-    await deps.progress.appendEvent(event);
-    return event;
+  let startEvent: SessionStartedEvent | null = null;
+  let startStored = false;
+  let queue: Promise<unknown> = Promise.resolve();
+
+  const storeStart = async (): Promise<void> => {
+    if (startEvent === null || startStored) return;
+    await deps.progress.appendEvent(startEvent);
+    startStored = true;
+  };
+  const enqueue = <E extends SessionEvent>(event: E, write: () => Promise<void>): Promise<E> => {
+    deps.onEvent?.(event);
+    const done = queue.then(write).then(() => event);
+    queue = done.catch(() => undefined);
+    return done;
   };
   return {
     sessionId,
-    start: () => store({ ...base(), kind: 'sessionStarted', category, mode }),
-    answer: (itemId, outcome) => store({ ...base(), kind: 'answer', itemId, outcome }),
-    learned: (itemIds) => store({ ...base(), kind: 'learned', itemIds: [...itemIds] }),
+    start: () => {
+      const event: SessionStartedEvent = { ...base(), kind: 'sessionStarted', category, mode };
+      startEvent = event;
+      return enqueue(event, storeStart);
+    },
+    answer: (itemId, outcome) => {
+      const event: AnswerEvent = { ...base(), kind: 'answer', itemId, outcome };
+      return enqueue(event, async () => {
+        await storeStart();
+        await deps.progress.appendEvent(event);
+      });
+    },
+    learned: (itemIds) => {
+      const event: LearnedEvent = { ...base(), kind: 'learned', itemIds: [...itemIds] };
+      return enqueue(event, async () => {
+        await storeStart();
+        await deps.progress.appendEvent(event);
+      });
+    },
   };
 }

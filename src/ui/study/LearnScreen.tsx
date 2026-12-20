@@ -112,7 +112,7 @@ function LearnRun({
       return null;
     };
     const recorder = createSessionRecorder(
-      { progress: services.progress, clock, newId: services.newId, device: setup.device },
+      { progress: services.progress, clock, newId: services.newId, device: setup.device, onEvent },
       category,
       'learn',
     );
@@ -129,16 +129,16 @@ function LearnRun({
   useEffect(() => {
     if (started.current || start.newItems.length === 0) return;
     started.current = true;
-    start.recorder.start().then(onEvent, failed);
-  }, [start, onEvent, failed]);
+    start.recorder.start().catch(failed);
+  }, [start, failed]);
 
   // R48.3: the new items become learned when the result screen is reached.
   const learned = useRef(false);
   useEffect(() => {
     if (phase.kind !== 'result' || learned.current) return;
     learned.current = true;
-    start.recorder.learned(start.newItems.map((i) => i.id)).then(onEvent, failed);
-  }, [phase.kind, start, onEvent, failed]);
+    start.recorder.learned(start.newItems.map((i) => i.id)).catch(failed);
+  }, [phase.kind, start, failed]);
 
   const toChecksFrom = useCallback(
     (from: number) => {
@@ -151,9 +151,9 @@ function LearnRun({
   const onAnswered = useCallback(
     (outcome: AnswerOutcome) => {
       if (phase.kind !== 'checks') return;
-      start.recorder.answer(phase.check.question.itemId, outcome).then(onEvent, failed);
+      start.recorder.answer(phase.check.question.itemId, outcome).catch(failed);
     },
-    [phase, start, onEvent, failed],
+    [phase, start, failed],
   );
 
   const onNext = useCallback(() => {

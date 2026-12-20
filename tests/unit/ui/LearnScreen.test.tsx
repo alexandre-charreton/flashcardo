@@ -43,11 +43,16 @@ const advance = (ms: number): void => {
 };
 const log = (): EventLog => new EventLog(TEST_NOW - 10 * 24 * 3600_000);
 
-function open(path: string, events: readonly ProgressEvent[] = [], settings: EngineSettings = DEFAULT_SETTINGS) {
+function open(
+  path: string,
+  events: readonly ProgressEvent[] = [],
+  settings: EngineSettings = DEFAULT_SETTINGS,
+  writes: 'settle' | 'stall' = 'settle',
+) {
   const progress = createMemoryProgressRepository(counterIds('device'), { events, settings });
   renderApp({
     path,
-    progress,
+    progress: writes === 'stall' ? { ...progress, appendEvent: () => new Promise<void>(() => undefined) } : progress,
     repository: createMemoryRepository(() => new Date(TEST_NOW), makeSyntheticPack()),
     clock: fakeTimersClock,
     rng: seededRng(3),
@@ -143,8 +148,11 @@ describe('LearnScreen', () => {
     await readCards();
     await answerChecks(new Set(['kana:い']));
     expect(await screen.findByText('You learned 3 new items.')).toBeDefined();
+    // Writes are queued after the session start (recorder), so the store gets the event a few microtasks later.
+    await vi.waitFor(() => {
+      expect(progress.stored().filter((e) => e.kind === 'learned')).toHaveLength(1);
+    });
     const learned = progress.stored().filter((e) => e.kind === 'learned');
-    expect(learned).toHaveLength(1);
     expect(learned[0]).toMatchObject({ itemIds: ['kana:あ', 'kana:い', 'kana:う'] });
     const after = projectProgress(progress.stored());
     for (const id of ['kana:あ', 'kana:い', 'kana:う']) {
@@ -154,6 +162,15 @@ describe('LearnScreen', () => {
     expect(within(screen.getByRole('main')).getByRole('link', { name: 'Home' }).getAttribute('href')).toBe('/');
     fireEvent.click(screen.getByRole('button', { name: 'Learn more' }));
     expect(await screen.findByText('Card 1 of 3')).toBeDefined();
+    expect(await readCards()).toEqual(['え', 'お', 'か']);
+  });
+
+  it('R48: Learn more right after the result shows new items, even before the learned write has settled', async () => {
+    open('/learn/kana', [], { ...DEFAULT_SETTINGS, learnSize: 3 }, 'stall');
+    expect(await readCards()).toEqual(['あ', 'い', 'う']);
+    await answerChecks();
+    expect(await screen.findByText('You learned 3 new items.')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Learn more' }));
     expect(await readCards()).toEqual(['え', 'お', 'か']);
   });
 

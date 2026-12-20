@@ -86,8 +86,11 @@ function nextQuestion(
   return null;
 }
 
-function emptyMessage(mode: Mode, anyLearned: boolean): string {
+function emptyMessage(mode: Mode, category: StudyCategory, anyLearned: boolean, anyPlanned: boolean): string {
   if (!anyLearned) return 'Learn some items first.';
+  // A tiny pack can plan items that give no question: none has a valid wrong option (ADR-012 §5).
+  if (anyPlanned)
+    return `No question can be made yet: ${CATEGORY_LABELS[category]} needs more items to give wrong answers.`;
   return mode === 'revise'
     ? 'Nothing to revise right now: every learned item is perfect or resting.'
     : 'Nothing to quiz right now: every learned item is resting.';
@@ -116,7 +119,7 @@ function PracticeRun({
     const plan = planPractice(mode, category, ids, data.progress, setup.settings, rng);
     const items = new Map(setup.items.map((i) => [i.id, i] as const));
     const recorder: SessionRecorder = createSessionRecorder(
-      { progress: services.progress, clock, newId: services.newId, device: setup.device },
+      { progress: services.progress, clock, newId: services.newId, device: setup.device, onEvent },
       category,
       mode,
     );
@@ -139,18 +142,19 @@ function PracticeRun({
   });
   const [current, setCurrent] = useState<Current | null>(start.first);
   const [results, setResults] = useState<readonly AskedResult[]>([]);
-  const [finished, setFinished] = useState(start.first === null);
+  const [finished, setFinished] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const failed = useCallback((error: unknown) => {
+    setSaveError(error instanceof Error ? error.message : String(error));
+  }, []);
 
   // The session starts when its first question shows (ADR-014 §3). Once, also under StrictMode's double effects.
   const started = useRef(false);
   useEffect(() => {
     if (started.current || start.first === null) return;
     started.current = true;
-    start.recorder.start().then(onEvent, (error: unknown) => {
-      setSaveError(error instanceof Error ? error.message : String(error));
-    });
-  }, [start, onEvent]);
+    start.recorder.start().catch(failed);
+  }, [start, failed]);
 
   const onAnswered = useCallback(
     (outcome: AnswerOutcome) => {
@@ -160,11 +164,9 @@ function PracticeRun({
       const after = mode === 'quiz' ? scoreAfterQuizAnswer(before, outcome) : before;
       setResults((list) => [...list, { itemId, outcome, scoreBefore: before, scoreAfter: after }]);
       // Stored at once: a session left early keeps its answers (R44).
-      start.recorder.answer(itemId, outcome).then(onEvent, (error: unknown) => {
-        setSaveError(error instanceof Error ? error.message : String(error));
-      });
+      start.recorder.answer(itemId, outcome).catch(failed);
     },
-    [current, start, mode, onEvent],
+    [current, start, mode, failed],
   );
 
   const onNext = useCallback(() => {
@@ -173,10 +175,10 @@ function PracticeRun({
     if (next === null) setFinished(true);
   }, [current, start]);
 
-  if (start.planned.length === 0) {
+  if (start.first === null) {
     return (
       <div className={styles.screen}>
-        <p>{emptyMessage(mode, start.anyLearned)}</p>
+        <p>{emptyMessage(mode, category, start.anyLearned, start.planned.length > 0)}</p>
         <p>
           <Link to="/">Home</Link>
         </p>
@@ -205,7 +207,7 @@ function PracticeRun({
       </div>
       {saveError && (
         <p role="alert" className={styles.alert}>
-          Your answer could not be saved: {saveError}
+          Your progress could not be saved: {saveError}
         </p>
       )}
       <QuestionPlayer

@@ -7,6 +7,8 @@ import { DEFAULT_SETTINGS, type EngineSettings } from '../../../src/domain/setti
 import { seededRng } from '../../../src/domain/random';
 import { correctKanaOption, kanaIdOf } from '../../support/kana-answers';
 import { EventLog } from '../../support/make-events';
+import { makeSyntheticPack } from '../../support/make-pack';
+import { createMemoryRepository } from '../../support/memory-repository';
 import { createMemoryProgressRepository } from '../../support/memory-progress';
 import { renderApp } from '../../support/render-app';
 import { counterIds, fakeTimersClock, TEST_NOW } from '../../support/study-services';
@@ -48,9 +50,15 @@ function quizzes(l: EventLog, itemId: string, times: number, outcome: 'correct' 
   for (let i = 0; i < times; i++) l.practice('kana', 'quiz', [[itemId, outcome]]);
 }
 
-function open(path: string, events: readonly ProgressEvent[], settings: EngineSettings = DEFAULT_SETTINGS) {
+function open(
+  path: string,
+  events: readonly ProgressEvent[],
+  settings: EngineSettings = DEFAULT_SETTINGS,
+  writes: 'settle' | 'stall' = 'settle',
+) {
   const progress = createMemoryProgressRepository(counterIds('device'), { events, settings });
-  renderApp({ path, progress, clock: fakeTimersClock, rng: seededRng(7) });
+  const stalled = { ...progress, appendEvent: () => new Promise<void>(() => undefined) };
+  renderApp({ path, progress: writes === 'stall' ? stalled : progress, clock: fakeTimersClock, rng: seededRng(7) });
   return progress;
 }
 
@@ -242,6 +250,53 @@ describe('PracticeScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Again' }));
     await answer(true);
     expect(within(await result()).getByText('Score 1 → 2')).toBeDefined();
+  });
+
+  it('R45: Again right after the result knows the answers just given, even before their writes have settled', async () => {
+    const l = log();
+    l.learn('kana', ['kana:か']);
+    open('/quiz/kana', l.events, DEFAULT_SETTINGS, 'stall');
+    await answer(true);
+    await result();
+    fireEvent.click(screen.getByRole('button', { name: 'Again' }));
+    await answer(true);
+    expect(within(await result()).getByText('Score 1 → 2')).toBeDefined();
+  });
+
+  it('R45: a pool whose items can make no question shows a message, not an empty result', async () => {
+    const pack = makeSyntheticPack();
+    const kanji = pack.kanji.slice(0, 1);
+    const l = log();
+    l.learn(
+      'kanji',
+      kanji.map((k) => k.id),
+    );
+    const progress = createMemoryProgressRepository(counterIds('device'), { events: l.events });
+    renderApp({
+      path: '/quiz/kanji',
+      progress,
+      repository: createMemoryRepository(() => new Date(TEST_NOW), makeSyntheticPack({ kanji })),
+      clock: fakeTimersClock,
+      rng: seededRng(7),
+    });
+    expect(
+      await screen.findByText('No question can be made yet: Kanjis needs more items to give wrong answers.'),
+    ).toBeDefined();
+    expect(screen.queryByRole('heading', { name: 'Quiz finished' })).toBeNull();
+    expect(progress.stored().filter((e) => e.kind === 'sessionStarted' && e.mode === 'quiz')).toHaveLength(0);
+  });
+
+  it('R44: when the session start cannot be stored, an alert says the progress could not be saved', async () => {
+    const l = log();
+    l.learn('kana', ['kana:か']);
+    const progress = createMemoryProgressRepository(counterIds('device'), { events: l.events });
+    renderApp({
+      path: '/quiz/kana',
+      progress: { ...progress, appendEvent: () => Promise.reject(new Error('disk full')) },
+      clock: fakeTimersClock,
+      rng: seededRng(7),
+    });
+    expect((await screen.findByRole('alert')).textContent).toBe('Your progress could not be saved: disk full');
   });
 
   it('R12: the study screens only exist for Kanas, Kanjis and Lessons, and need a pack for the last two', async () => {
