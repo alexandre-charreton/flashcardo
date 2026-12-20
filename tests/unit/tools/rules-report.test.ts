@@ -37,6 +37,14 @@ describe('rules report', () => {
       result('R22: the timer shrinks with the score', 'skipped', 'tests/unit/domain/timer.test.ts'),
       result('R22: a todo', 'skipped', 'tests/unit/domain/timer.test.ts'),
     ]);
+    // The same on any OS: a lower-case drive letter and backslashes in the root (CI runs on Linux).
+    expect(readVitestJson(vitestJson, 'f:\\repo').map((r) => r.file)).toEqual([
+      'tests/unit/domain/score.test.ts',
+      'tests/unit/domain/score.test.ts',
+      'tests/unit/domain/timer.test.ts',
+      'tests/unit/domain/timer.test.ts',
+    ]);
+    expect(readVitestJson({ testResults: [{ name: '/r/tests/a.test.ts', assertionResults: [] }] }, '/r')).toEqual([]);
     expect(() => readVitestJson({ testResults: 'nope' }, ROOT)).toThrow(/Vitest JSON/);
     expect(() => readVitestJson(null, ROOT)).toThrow(/Vitest JSON/);
   });

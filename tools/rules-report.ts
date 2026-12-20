@@ -9,14 +9,21 @@
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative, resolve } from 'node:path';
+import { join, posix, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { upperCaseDriveLetter } from './run-vitest';
 
 export interface TestResult {
   readonly title: string;
   readonly status: 'passed' | 'failed' | 'skipped';
   readonly file: string;
 }
+
+/**
+ * Forward slashes and an upper-case drive letter, so Windows and POSIX paths compare the same way on any OS (CI runs on
+ * Linux, where `path.relative` would treat backslashes as plain characters).
+ */
+const slashPath = (path: string): string => upperCaseDriveLetter(path.replaceAll('\\', '/'));
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
@@ -29,7 +36,7 @@ export function readVitestJson(json: unknown, repoRoot: string): TestResult[] {
     if (!isRecord(fileResult) || typeof fileResult.name !== 'string' || !Array.isArray(fileResult.assertionResults)) {
       throw new Error('Not a Vitest JSON report: a test file has no name or results.');
     }
-    const file = relative(repoRoot, fileResult.name).replaceAll('\\', '/');
+    const file = posix.relative(slashPath(repoRoot), slashPath(fileResult.name));
     return fileResult.assertionResults.map((test: unknown): TestResult => {
       if (!isRecord(test) || typeof test.title !== 'string') {
         throw new Error(`Not a Vitest JSON report: a test in ${file} has no title.`);
