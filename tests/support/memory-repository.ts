@@ -1,7 +1,7 @@
 /** In-memory ContentRepository for component tests (docs/architecture.md §10.5). Same behaviour as the Dexie one,
  *  proven by tests/unit/data/contentRepository.contract.test.ts. */
 import type { ContentPack } from '../../src/content/schema';
-import { kanaItemById } from '../../src/content/kana';
+import { KANA_ITEMS, kanaItemById } from '../../src/content/kana';
 import type { ContentRepository, PackInfo } from '../../src/data/contentRepository';
 import { kanaCount, kanaPage, packInfoOf } from '../../src/data/kanaPages';
 import type { KanjiItem, LessonItem } from '../../src/domain/items';
@@ -36,6 +36,12 @@ export function createMemoryRepository(now: () => Date, initial?: ContentPack): 
     getItem(id) {
       if (id.startsWith('kana:')) return Promise.resolve(kanaItemById(id) ?? null);
       return Promise.resolve(items.find((i) => i.id === id) ?? null);
+    },
+    listAllItems(category) {
+      return Promise.resolve(category === 'kana' ? [...KANA_ITEMS] : select(category));
+    },
+    listItemIds(category) {
+      return Promise.resolve((category === 'kana' ? KANA_ITEMS : select(category)).map((i) => i.id));
     },
   };
 }

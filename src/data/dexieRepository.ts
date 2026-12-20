@@ -1,6 +1,6 @@
 /** The app's ContentRepository on Dexie (ADR-008, docs/architecture.md §10.5). */
 import Dexie from 'dexie';
-import { kanaItemById } from '../content/kana';
+import { KANA_ITEMS, kanaItemById } from '../content/kana';
 import type { Item } from '../domain/items';
 import type { ContentRepository, PackInfo } from './contentRepository';
 import type { FlashcardoDb } from './db';
@@ -63,6 +63,17 @@ export function createDexieRepository(db: FlashcardoDb, now: () => Date): Conten
     async getItem(id) {
       if (id.startsWith('kana:')) return kanaItemById(id) ?? null;
       return (await db.items.get(id)) ?? null;
+    },
+
+    async listAllItems(category) {
+      if (category === 'kana') return [...KANA_ITEMS];
+      return inCategory(category).toArray();
+    },
+
+    async listItemIds(category) {
+      if (category === 'kana') return KANA_ITEMS.map((i) => i.id);
+      // Primary keys in [category+order] index order: Genki order without reading the rows.
+      return inCategory(category).primaryKeys();
     },
   };
 }

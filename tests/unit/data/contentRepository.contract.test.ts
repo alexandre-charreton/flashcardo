@@ -124,4 +124,18 @@ describe.each<[string, () => ContentRepository]>([
     expect(await repo.getItem('kanji:海')).toBeNull();
     expect(await repo.getItem('lesson:deck:999')).toBeNull();
   });
+
+  it('R48: listAllItems and listItemIds give every item of a category in Genki order', async () => {
+    const repo = make();
+    expect(await repo.listAllItems('kanji')).toEqual([]);
+    expect(await repo.listItemIds('lesson')).toEqual([]);
+    await repo.replacePack(pack);
+    const lessonOrder = [...pack.lessons].sort((a, b) => a.order - b.order);
+    expect(await repo.listAllItems('lesson')).toEqual(lessonOrder);
+    expect(await repo.listItemIds('lesson')).toEqual(ids(lessonOrder));
+    expect(await repo.listAllItems('kanji')).toEqual(pack.kanji);
+    expect(await repo.listItemIds('kanji')).toEqual(ids(pack.kanji));
+    expect(await repo.listAllItems('kana')).toEqual(KANA_ITEMS);
+    expect(await repo.listItemIds('kana')).toEqual(ids(KANA_ITEMS));
+  });
 });

@@ -32,4 +32,8 @@ export interface ContentRepository {
   /** Ascending, distinct. */
   lessonsOf(category: 'kanji' | 'lesson'): Promise<number[]>;
   getItem(id: string): Promise<Item | null>;
+  /** Every item of the category, in Genki order (a session needs them all for distractors, ADR-012). */
+  listAllItems(category: 'kana' | 'kanji' | 'lesson'): Promise<Item[]>;
+  /** The ids of every item of the category, in Genki order. */
+  listItemIds(category: 'kana' | 'kanji' | 'lesson'): Promise<string[]>;
 }

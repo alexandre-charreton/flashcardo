@@ -34,11 +34,14 @@ describe('Dexie content repository', () => {
     expect(await repo.countItems('lesson')).toBe(6);
   });
 
-  it('R24: the database has the version-1 stores and indexes', async () => {
+  it('R24: the database has the version-2 stores and indexes', async () => {
     const db = new FlashcardoDb('flashcardo-schema');
     await db.open();
-    expect(db.verno).toBe(1);
-    expect(db.tables.map((t) => t.name).sort()).toEqual(['items', 'meta']);
+    expect(db.verno).toBe(2);
+    expect(db.tables.map((t) => t.name).sort()).toEqual(['events', 'items', 'local', 'meta']);
+    expect(db.events.schema.primKey.keyPath).toBe('id');
+    expect(db.events.schema.indexes.map((i) => i.name)).toEqual(['ts']);
+    expect(db.local.schema.primKey.keyPath).toBe('key');
     expect(db.meta.schema.primKey.keyPath).toBe('key');
     expect(db.items.schema.primKey.keyPath).toBe('id');
     expect(db.items.schema.indexes.map((i) => i.name).sort()).toEqual([
