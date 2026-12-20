@@ -38,6 +38,9 @@ export function createFakeSync(status: SyncStatus = { state: 'off' }): FakeSync 
       calls.push('start');
       return Promise.resolve();
     },
+    prepareConnect() {
+      calls.push('prepareConnect');
+    },
     connect() {
       calls.push('connect');
       return Promise.resolve();

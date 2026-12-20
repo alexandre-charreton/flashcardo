@@ -31,10 +31,11 @@ describe('published-app check', () => {
     expect(DIST_RULES.maxKana).toBe(1_500);
   });
 
+  // oauth2.googleapis.com: Google's token revoke endpoint, used by Disconnect (ADR-017 §5).
   it('D4: the built app carries the Content-Security-Policy', () => {
     expect(CONTENT_SECURITY_POLICY).toBe(
       "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; " +
-        "connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/; " +
+        "connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/ https://oauth2.googleapis.com; " +
         "frame-src https://accounts.google.com/gsi/; img-src 'self' data:; style-src 'self'; object-src 'none'; " +
         "base-uri 'self'; form-action 'none'",
     );

@@ -63,6 +63,19 @@ const packNewer = (a: PackMeta, b: PackMeta): boolean =>
   a.builtAt !== b.builtAt ? a.builtAt > b.builtAt : a.packId > b.packId;
 const packProps = (info: PackMeta): Record<string, string> => ({ packId: info.packId, builtAt: info.builtAt });
 
+/**
+ * Drive allows two files with one name (two tabs or two devices creating it at once). For each name, the file with the
+ * smallest id is the one read and written, the same on every device (ADR-016 §8).
+ */
+function canonicalFiles(files: readonly RemoteFile[]): ReadonlyMap<string, RemoteFile> {
+  const byName = new Map<string, RemoteFile>();
+  for (const file of files) {
+    const known = byName.get(file.name);
+    if (known === undefined || file.id < known.id) byName.set(file.name, file);
+  }
+  return byName;
+}
+
 export async function runSync(deps: SyncDeps): Promise<SyncReport> {
   const { port, progress, content, state, clock } = deps;
   // Read-modify-write on each save: the controller may change the token or the connection during a run.
@@ -71,6 +84,10 @@ export async function runSync(deps: SyncDeps): Promise<SyncReport> {
   };
   const device = await progress.deviceId();
   const files = await port.list();
+  const canonical = canonicalFiles(files);
+  // The pull cursor is kept by name; another copy of a name is kept by name and id, so the copies do not overwrite it.
+  const cursorKey = (file: RemoteFile): string =>
+    canonical.get(file.name)?.id === file.id ? file.name : `${file.name}#${file.id}`;
   const pulledBefore = (await state.get()).pulled;
   let rejectedLines = 0;
   let skippedFiles = 0;
@@ -83,7 +100,8 @@ export async function runSync(deps: SyncDeps): Promise<SyncReport> {
     const name = parseRemoteName(file.name);
     if (name.kind !== 'events') continue;
     const count = countOf(file);
-    if (count !== null && pulledBefore[file.name] === count) continue;
+    const key = cursorKey(file);
+    if (count !== null && pulledBefore[key] === count) continue;
     if (file.size > MAX_EVENT_FILE_BYTES) {
       skippedFiles += 1;
       continue;
@@ -92,7 +110,7 @@ export async function runSync(deps: SyncDeps): Promise<SyncReport> {
     await progress.appendEvents(decoded.events);
     pulledEvents += decoded.events.length;
     rejectedLines += decoded.rejected;
-    if (count !== null) await saveState((s) => ({ ...s, pulled: { ...s.pulled, [file.name]: count } }));
+    if (count !== null) await saveState((s) => ({ ...s, pulled: { ...s.pulled, [key]: count } }));
   }
   let changed = (await progress.listEvents()).length > eventCountBefore;
 
@@ -118,7 +136,7 @@ export async function runSync(deps: SyncDeps): Promise<SyncReport> {
     settings = 'pulled';
     changed = true;
   } else if (local.savedAt > 0 && (newest === null || newer(local, newest))) {
-    const own = files.find((f) => f.name === settingsFileName(device));
+    const own = canonical.get(settingsFileName(device));
     const body = encodeSettings(local);
     const props = { savedAt: String(local.savedAt) };
     if (own) await port.update(own, body, props);
@@ -128,7 +146,7 @@ export async function runSync(deps: SyncDeps): Promise<SyncReport> {
   }
 
   // 3. The pack: the later build wins; a device without a pack takes the remote one (ADR-016 §5).
-  const pack = await syncPack(port, content, files.find((f) => f.name === PACK_FILE) ?? null);
+  const pack = await syncPack(port, content, canonical.get(PACK_FILE) ?? null);
   if (pack === 'pulled') changed = true;
   if (pack === 'pushed') pushedFiles += 1;
 
@@ -136,7 +154,7 @@ export async function runSync(deps: SyncDeps): Promise<SyncReport> {
   const own = (await progress.listEvents()).filter((e) => e.device === device);
   for (const [month, events] of groupByMonth(own)) {
     const name = eventFileName(device, month);
-    const remote = files.find((f) => f.name === name);
+    const remote = canonical.get(name);
     if (remote && events.length <= (countOf(remote) ?? -1)) continue;
     const props = { count: String(events.length) };
     if (remote) await port.update(remote, encodeEvents(events), props);

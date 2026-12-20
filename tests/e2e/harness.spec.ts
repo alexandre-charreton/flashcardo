@@ -32,4 +32,11 @@ test.describe('e2e harness', () => {
       expect(size).toEqual({ width: 1280, height: 800 });
     }
   });
+
+  test('D3: e2e never reaches Google: Settings gets an empty stand-in for its script', async ({ page, app }) => {
+    const script = page.waitForResponse('https://accounts.google.com/gsi/client');
+    await page.goto(`${app.appUrl}#/settings`);
+    await expect(page.getByRole('button', { name: 'Connect Google Drive' })).toBeVisible();
+    expect(await (await script).text()).toBe('');
+  });
 });

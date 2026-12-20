@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INITIAL_SYNC_STATE } from '../../../src/data/syncStateRepository';
+import { INITIAL_SYNC_STATE, type SyncStateRepository } from '../../../src/data/syncStateRepository';
 import {
   createSyncController,
   PACK_NEEDS_IMPORT_NOTE,
@@ -27,7 +27,12 @@ interface Setup {
 }
 
 function setup(
-  opts: { tokens?: FakeTokens | null; drive?: MemoryDrive; port?: (drive: MemoryDrive) => SyncPort } = {},
+  opts: {
+    tokens?: FakeTokens | null;
+    drive?: MemoryDrive;
+    port?: (drive: MemoryDrive) => SyncPort;
+    state?: (base: SyncStateRepository) => SyncStateRepository;
+  } = {},
 ): Setup {
   const drive = opts.drive ?? createMemoryDrive();
   const device = createSyncDevice('device-a', drive, { now: NOW });
@@ -53,7 +58,7 @@ function setup(
       },
       progress: device.progress,
       content: device.content,
-      state: device.state,
+      state: opts.state ? opts.state(device.state) : device.state,
       clock: device.clock,
       isOnline: () => s.online,
     }),
@@ -97,7 +102,7 @@ describe('sync controller', () => {
   it('D3: connect asks for consent, stores the token and runs a sync to ok', async () => {
     const { controller, device, tokens, tokensSeen, drive } = setup();
     await controller.start();
-    expect(controller.getStatus()).toEqual({ state: 'disconnected' });
+    expect(controller.getStatus()).toEqual({ state: 'disconnected', message: null });
     expect(tokens.calls).toEqual([]);
     await learnOn(device);
     const seen: string[] = [];
@@ -210,16 +215,12 @@ describe('sync controller', () => {
     expect(s.drive.calls).toEqual([]);
   });
 
-  it('D3: connecting while offline says the device is offline and opens no popup', async () => {
+  it('D3: connecting while offline says the device is offline, opens no popup and stays disconnected', async () => {
     const s = setup();
     await s.controller.start();
     s.online = false;
     await s.controller.connect();
-    expect(s.controller.getStatus()).toEqual({
-      state: 'error',
-      message: 'This device is offline.',
-      lastSyncedAt: null,
-    });
+    expect(s.controller.getStatus()).toEqual({ state: 'disconnected', message: 'This device is offline.' });
     expect(s.tokens.calls).toEqual([]);
   });
 
@@ -247,13 +248,12 @@ describe('sync controller', () => {
     await fresh.controller.start();
     fresh.tokens.next(new TokenPopupError('blocked'));
     await fresh.controller.connect();
-    expect(fresh.controller.getStatus()).toEqual({ state: 'disconnected' });
+    expect(fresh.controller.getStatus()).toEqual({ state: 'disconnected', message: null });
     fresh.tokens.next(new Error('Google Drive access was not granted.'));
     await fresh.controller.connect();
     expect(fresh.controller.getStatus()).toEqual({
-      state: 'error',
+      state: 'disconnected',
       message: 'Google Drive access was not granted.',
-      lastSyncedAt: null,
     });
     expect(await fresh.device.state.get()).toMatchObject({ connected: false });
   });
@@ -299,11 +299,100 @@ describe('sync controller', () => {
     await s.controller.connect();
     await s.controller.disconnect();
     expect(s.tokens.calls).toEqual(['request consent', 'revoke token-1']);
-    expect(s.controller.getStatus()).toEqual({ state: 'disconnected' });
+    expect(s.controller.getStatus()).toEqual({ state: 'disconnected', message: null });
     expect(await s.device.state.get()).toEqual(INITIAL_SYNC_STATE);
     expect(s.device.progress.stored()).toHaveLength(2);
     s.controller.requestSync();
     await settle();
-    expect(s.controller.getStatus()).toEqual({ state: 'disconnected' });
+    expect(s.controller.getStatus()).toEqual({ state: 'disconnected', message: null });
+  });
+
+  it('D3: a run that fails while saving the sync state ends, and a later tap syncs again', async () => {
+    let failSave = false;
+    let lists = 0;
+    const s = setup({
+      port: (drive) => ({
+        ...drive,
+        list: () => {
+          lists += 1;
+          return lists === 2 ? Promise.reject(new SyncAuthError('expired')) : drive.list();
+        },
+      }),
+      state: (base) => ({
+        get: () => base.get(),
+        save: (next) => (failSave ? Promise.reject(new Error('The database is closed.')) : base.save(next)),
+      }),
+    });
+    await s.controller.start();
+    await s.controller.connect();
+    failSave = true;
+    s.controller.requestSync();
+    await settle();
+    expect(s.controller.getStatus()).toEqual({ state: 'error', message: 'The database is closed.', lastSyncedAt: NOW });
+    failSave = false;
+    await s.controller.syncNow();
+    expect(s.controller.getStatus()).toEqual({ state: 'ok', lastSyncedAt: NOW, note: null });
+    expect(lists).toBe(3);
+  });
+
+  it('D3: a Google window answered after Disconnect does not connect the device again', async () => {
+    const s = setup();
+    await s.device.state.save({ ...INITIAL_SYNC_STATE, connected: true });
+    await s.controller.start();
+    let grant: (g: { accessToken: string; expiresInSeconds: number }) => void = () => undefined;
+    s.tokens.next(new Promise((resolve) => (grant = resolve)));
+    const tap = s.controller.syncNow();
+    await settle();
+    await s.controller.disconnect();
+    grant({ accessToken: 'late', expiresInSeconds: 3600 });
+    await tap;
+    await settle();
+    expect(s.controller.getStatus()).toEqual({ state: 'disconnected', message: null });
+    expect(await s.device.state.get()).toEqual(INITIAL_SYNC_STATE);
+    expect(s.drive.calls).toEqual([]);
+    expect(s.tokens.calls).toContain('revoke late');
+  });
+
+  it('D3: Disconnect during a run waits for it, and the run does not write its state back', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const s = setup({
+      port: (drive) => ({
+        ...drive,
+        list: async () => {
+          await gate;
+          return drive.list();
+        },
+      }),
+    });
+    await s.controller.start();
+    await learnOn(s.device);
+    const tap = s.controller.connect();
+    await settle();
+    expect(s.controller.getStatus().state).toBe('syncing');
+    const leaving = s.controller.disconnect();
+    release();
+    await Promise.all([tap, leaving]);
+    await settle();
+    expect(s.controller.getStatus()).toEqual({ state: 'disconnected', message: null });
+    expect(await s.device.state.get()).toEqual(INITIAL_SYNC_STATE);
+  });
+
+  it('D3: Disconnect does not wait for Google to answer the revoke', async () => {
+    const s = setup();
+    await s.controller.start();
+    await s.controller.connect();
+    s.tokens.revoke = () => new Promise<void>(() => undefined);
+    await s.controller.disconnect();
+    expect(s.controller.getStatus()).toEqual({ state: 'disconnected', message: null });
+  });
+
+  it("D3: preparing to connect loads Google's script, so the tap can open the window at once", () => {
+    const s = setup();
+    s.controller.prepareConnect();
+    expect(s.tokens.calls).toEqual(['preload']);
+    const off = setup({ tokens: null });
+    off.controller.prepareConnect();
+    expect(off.controller.getStatus()).toEqual({ state: 'off' });
   });
 });

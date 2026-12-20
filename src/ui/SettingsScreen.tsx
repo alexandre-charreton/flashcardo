@@ -1,6 +1,6 @@
 /** Settings (docs/architecture.md §13.3): session sizes (R46), timer (R47), start lessons (R48.1), theme. */
 import type * as React from 'react';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   DEFAULT_SETTINGS,
   SETTING_LIMITS,
@@ -12,6 +12,7 @@ import { useAppServices } from './appContext';
 import { SyncPanel } from './SyncPanel';
 import styles from './SettingsScreen.module.css';
 import type { ThemeChoice } from './theme';
+import { useSyncRevision } from './useSync';
 
 export interface SettingsForm {
   learnSize: string;
@@ -180,12 +181,16 @@ export function SettingsScreen(): React.JSX.Element {
   const [form, setForm] = useState<SettingsForm>(() => formOf(DEFAULT_SETTINGS));
   const [problems, setProblems] = useState<Problems>({});
   const [saved, setSaved] = useState<string | null>(null);
+  // A sync may store newer settings while the screen is open: they replace the form unless it has unsaved edits, so
+  // a later Save does not send old values back with a new save time (R46).
+  const revision = useSyncRevision();
+  const edited = useRef(false);
 
   useEffect(() => {
     let active = true;
     progress.getSettings().then(
       (settings) => {
-        if (!active) return;
+        if (!active || edited.current) return;
         setForm(formOf(settings));
         setLoad({ status: 'ready' });
       },
@@ -196,9 +201,10 @@ export function SettingsScreen(): React.JSX.Element {
     return () => {
       active = false;
     };
-  }, [progress]);
+  }, [progress, revision]);
 
   const change = (patch: Partial<SettingsForm>): void => {
+    edited.current = true;
     setForm((f) => ({ ...f, ...patch }));
     setSaved(null);
   };
@@ -216,6 +222,7 @@ export function SettingsScreen(): React.JSX.Element {
     }
     progress.saveSettings(settings, clock.now()).then(
       () => {
+        edited.current = false;
         setSaved('Settings saved.');
         sync.requestSync(); // settings sync, the newest save wins (R46, decisions.md 2026-12-20)
       },

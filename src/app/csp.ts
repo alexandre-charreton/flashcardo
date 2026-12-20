@@ -6,7 +6,8 @@
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "script-src 'self' https://accounts.google.com/gsi/client",
-  "connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/",
+  // oauth2.googleapis.com: the token revoke that Disconnect asks GIS for.
+  "connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/ https://oauth2.googleapis.com",
   'frame-src https://accounts.google.com/gsi/',
   "img-src 'self' data:",
   "style-src 'self'",

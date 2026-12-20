@@ -19,7 +19,7 @@ async function openSettings(status: SyncStatus) {
 
 describe('Settings: Google Drive sync', () => {
   it('D3: Settings shows Connect Google Drive when disconnected, and connecting calls the controller', async () => {
-    const { sync, section } = await openSettings({ state: 'disconnected' });
+    const { sync, section } = await openSettings({ state: 'disconnected', message: null });
     expect(
       section.getByText(
         'Keep your progress, settings and content pack the same on all your devices. Flashcardo uses a hidden app folder in your Google Drive and cannot see your other files.',
@@ -27,7 +27,15 @@ describe('Settings: Google Drive sync', () => {
     ).toBeDefined();
     expect(section.queryByRole('button', { name: 'Disconnect' })).toBeNull();
     fireEvent.click(section.getByRole('button', { name: 'Connect Google Drive' }));
-    expect(sync.calls).toEqual(['connect']);
+    expect(sync.calls).toEqual(['prepareConnect', 'connect']);
+  });
+
+  it('D3: a connect that failed says why and keeps Connect Google Drive', async () => {
+    const { section } = await openSettings({ state: 'disconnected', message: 'This device is offline.' });
+    expect(section.getByText('Could not connect: This device is offline.')).toBeDefined();
+    expect(section.getByRole('button', { name: 'Connect Google Drive' })).toBeDefined();
+    expect(section.queryByRole('button', { name: 'Sync now' })).toBeNull();
+    expect(section.queryByRole('button', { name: 'Disconnect' })).toBeNull();
   });
 
   it('D3: Settings shows the last sync time, Sync now and Disconnect when connected', async () => {

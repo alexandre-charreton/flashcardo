@@ -116,4 +116,30 @@ describe('sync triggers', () => {
     await screen.findByText('Settings saved.');
     expect(s.log).toEqual(['stored settings', 'requestSync']);
   });
+
+  it('R46: settings pulled by a sync show in the open Settings form, unless it has unsaved edits', async () => {
+    vi.useRealTimers();
+    const s = recorded();
+    renderApp({ path: '/settings', progress: s.progress, sync: s.sync });
+    const quiz = await screen.findByLabelText<HTMLInputElement>('Questions per Quiz session');
+    expect(quiz.value).toBe(String(DEFAULT_SETTINGS.quizSize));
+    // Another device's newer settings arrive through a sync.
+    await s.progress.saveSettings({ ...DEFAULT_SETTINGS, quizSize: 30 }, TEST_NOW + 1);
+    act(() => {
+      s.sync.bump();
+    });
+    await vi.waitFor(() => {
+      expect(quiz.value).toBe('30');
+    });
+    // An edit in progress is kept when the next sync brings other settings.
+    fireEvent.change(quiz, { target: { value: '25' } });
+    await s.progress.saveSettings({ ...DEFAULT_SETTINGS, quizSize: 40 }, TEST_NOW + 2);
+    act(() => {
+      s.sync.bump();
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(quiz.value).toBe('25');
+  });
 });

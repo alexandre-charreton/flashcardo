@@ -11,7 +11,8 @@ import { SyncAuthError, type SyncPort } from './port';
 
 export type SyncStatus =
   | { readonly state: 'off' }
-  | { readonly state: 'disconnected' }
+  /** message: why the last connect did not succeed (offline, access refused), or null. */
+  | { readonly state: 'disconnected'; readonly message: string | null }
   | { readonly state: 'needs-tap'; readonly lastSyncedAt: number | null }
   | { readonly state: 'syncing'; readonly lastSyncedAt: number | null }
   | { readonly state: 'ok'; readonly lastSyncedAt: number; readonly note: string | null }
@@ -42,12 +43,15 @@ export interface SyncController {
   readonly getRevision: () => number;
   readonly subscribe: (listener: () => void) => () => void;
   start(): Promise<void>;
+  /** Called when the Connect button is shown: loads Google's script, so the tap can open the popup at once. */
+  prepareConnect(): void;
   /** From a tap. */
   connect(): Promise<void>;
   /** From a tap. */
   syncNow(): Promise<void>;
   /** A background trigger (session end, import, saved settings, back online): runs only with a valid token. */
   requestSync(): void;
+  /** Waits for a run in progress, forgets the connection and asks Google to revoke the token without waiting. */
   disconnect(): Promise<void>;
 }
 
@@ -72,13 +76,16 @@ const messageOf = (error: unknown): string => (error instanceof Error ? error.me
 export function createSyncController(deps: ControllerDeps): SyncController {
   const { tokens, state, clock } = deps;
   const listeners = new Set<() => void>();
-  let status: SyncStatus = tokens ? { state: 'disconnected' } : { state: 'off' };
+  const notConnected = (message: string | null = null): SyncStatus => ({ state: 'disconnected', message });
+  let status: SyncStatus = tokens ? notConnected() : { state: 'off' };
   let revision = 0;
   let connected = false;
   let token: StoredToken | null = null;
   let lastSyncedAt: number | null = null;
   let running: Promise<void> | null = null;
   let again = false;
+  /** Goes up on each Disconnect: a grant or a run that started before it is dropped (ADR-017 §4). */
+  let generation = 0;
 
   const set = (next: SyncStatus): void => {
     status = next;
@@ -89,7 +96,9 @@ export function createSyncController(deps: ControllerDeps): SyncController {
     await state.save({ ...(await state.get()), ...change });
   };
 
+  /** Never rejects: every failure ends in a status. */
   async function runOnce(): Promise<void> {
+    const started = generation;
     set({ state: 'syncing', lastSyncedAt });
     try {
       const report = await runSync({
@@ -99,13 +108,20 @@ export function createSyncController(deps: ControllerDeps): SyncController {
         state,
         clock,
       });
-      lastSyncedAt = clock.now();
       if (report.changed) revision += 1;
+      if (started !== generation) return;
+      lastSyncedAt = clock.now();
       set({ state: 'ok', lastSyncedAt, note: report.pack === 'needs-import' ? PACK_NEEDS_IMPORT_NOTE : null });
     } catch (error) {
+      if (started !== generation) return;
       if (error instanceof SyncAuthError) {
         token = null;
-        await remember({ token: null });
+        try {
+          await remember({ token: null });
+        } catch (saveError) {
+          set({ state: 'error', message: messageOf(saveError), lastSyncedAt });
+          return;
+        }
         set({ state: 'needs-tap', lastSyncedAt });
       } else {
         set({ state: 'error', message: messageOf(error), lastSyncedAt });
@@ -120,11 +136,14 @@ export function createSyncController(deps: ControllerDeps): SyncController {
       return running;
     }
     running = (async () => {
-      do {
-        again = false;
-        await runOnce();
-      } while (again && connected && tokenValid());
-      running = null;
+      try {
+        do {
+          again = false;
+          await runOnce();
+        } while (again && connected && tokenValid());
+      } finally {
+        running = null;
+      }
     })();
     return running;
   }
@@ -132,22 +151,36 @@ export function createSyncController(deps: ControllerDeps): SyncController {
   /** Asks Google from a tap, then runs. A blocked or closed popup leaves the status for another tap. */
   async function grantAndRun(prompt: 'consent' | 'auto'): Promise<void> {
     if (!tokens) return;
+    // A device that was never connected stays 'disconnected' (with the reason), so the Connect button stays.
+    const failed = (message: string): void =>
+      set(connected ? { state: 'error', message, lastSyncedAt } : notConnected(message));
     if (!deps.isOnline()) {
-      set({ state: 'error', message: OFFLINE, lastSyncedAt });
+      failed(OFFLINE);
       return;
     }
+    const started = generation;
     let grant: TokenGrant;
     try {
       grant = await tokens.request(prompt);
     } catch (error) {
-      if (error instanceof TokenPopupError)
-        set(connected ? { state: 'needs-tap', lastSyncedAt } : { state: 'disconnected' });
-      else set({ state: 'error', message: messageOf(error), lastSyncedAt });
+      if (started !== generation) return;
+      if (error instanceof TokenPopupError) set(connected ? { state: 'needs-tap', lastSyncedAt } : notConnected());
+      else failed(messageOf(error));
+      return;
+    }
+    if (started !== generation) {
+      // Disconnect was tapped while Google's window was open: that choice stands.
+      void tokens.revoke(grant.accessToken).catch(() => undefined);
       return;
     }
     token = { accessToken: grant.accessToken, expiresAt: clock.now() + grant.expiresInSeconds * 1000 };
     connected = true;
-    await remember({ connected: true, token });
+    try {
+      await remember({ connected: true, token });
+    } catch (error) {
+      failed(messageOf(error));
+      return;
+    }
     await run();
   }
 
@@ -168,12 +201,16 @@ export function createSyncController(deps: ControllerDeps): SyncController {
       token = saved.token;
       lastSyncedAt = saved.lastSyncedAt;
       if (!connected) {
-        set({ state: 'disconnected' });
+        set(notConnected());
         return;
       }
       tokens.preload();
       if (tokenValid() && deps.isOnline()) await run();
       else set({ state: 'needs-tap', lastSyncedAt });
+    },
+
+    prepareConnect() {
+      tokens?.preload();
     },
 
     connect: () => grantAndRun('consent'),
@@ -197,14 +234,17 @@ export function createSyncController(deps: ControllerDeps): SyncController {
 
     async disconnect() {
       if (!tokens) return;
+      generation += 1;
       const old = token;
       token = null;
       connected = false;
       lastSyncedAt = null;
+      set(notConnected());
+      // A run in progress still writes its state; wait for it, so the reset below is the last write.
+      if (running) await running;
       await state.save(INITIAL_SYNC_STATE);
-      set({ state: 'disconnected' });
-      // Best effort: the token expires within the hour anyway.
-      if (old) await tokens.revoke(old.accessToken).catch(() => undefined);
+      // Best effort, without waiting: the token expires within the hour anyway.
+      if (old) void tokens.revoke(old.accessToken).catch(() => undefined);
     },
   };
 }

@@ -26,7 +26,9 @@ There is no server of ours, and two devices may sync at the same moment.
    two saves at the same moment, the larger settings text (`JSON.stringify`) wins, which every device can compute: a
    pulled record does not keep its origin device, so a device id cannot break the tie (T-5-04). A device uploads its
    own file only when its record is newer than every remote one, so a pulled record is not sent back. Defaults never
-   saved (`savedAt` 0) are never uploaded. The theme is not synced.
+   saved (`savedAt` 0) are never uploaded. Custom settings stored before Phase 5 have no save time: they read as
+   `savedAt` 1 (`SAVED_BEFORE_SYNC`), so they reach a new device but lose to any later save (Phase 5 review). The
+   theme is not synced.
 5. **Pack**: one `content-pack.json` with `appProperties.packId` and `builtAt`. The later `builtAt` wins (then the larger
    `packId`); a device without a pack takes the remote one; a device whose pack is newer uploads it. The pack's JSON is
    kept on the device at import (Dexie `packFile` table, version 3), because the stored items alone cannot rebuild the
@@ -39,6 +41,12 @@ There is no server of ours, and two devices may sync at the same moment.
    `MAX_PACK_BYTES` for the pack.
 7. **Names**: device ids match `^[A-Za-z0-9-]{1,64}$` (the app makes UUIDs), and months match `yyyy-mm`. Files with
    other names in the folder are ignored.
+8. **Two files with one name** (added after the Phase 5 review): Drive allows them, and they happen when two tabs of
+   one device, or two devices, create a file at the same moment. For each name, the file with the smallest id is the
+   canonical one: it is read for the pack and written for every push, the same on every device. Events are pulled from
+   every copy (the merge is a union by id). The pull cursor keys another copy by `name#id`, so the copies do not
+   overwrite each other's count. Extra copies are not deleted (the port has no delete); they stay small and are read
+   once.
 
 ## Alternatives
 - One growing file per device (PLAN §2.4 sketch): each sync would re-upload the whole history (megabytes on a phone

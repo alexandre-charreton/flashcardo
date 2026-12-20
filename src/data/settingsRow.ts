@@ -29,10 +29,16 @@ export function assertValidSettings(settings: EngineSettings): void {
   if (problem) throw new Error(`Invalid settings: ${problem.message}`);
 }
 
+/**
+ * The save time of settings stored before Phase 5, which had none: later than "never saved" (0), so they are sent to a
+ * new device, and earlier than any save that has a time, so a real save still wins (ADR-016 §4).
+ */
+export const SAVED_BEFORE_SYNC = 1;
+
 /** A stored settings value and its save time. Settings that read as the defaults (none, or not valid) have time 0. */
 export function readSettingsRecord(value: unknown, savedAt: unknown): SettingsRecord {
   const settings = readSettings(value);
-  const valid = settings !== DEFAULT_SETTINGS;
-  const time = typeof savedAt === 'number' && Number.isFinite(savedAt) && savedAt >= 0 ? savedAt : 0;
-  return { settings, savedAt: valid ? time : 0 };
+  if (settings === DEFAULT_SETTINGS) return { settings, savedAt: 0 };
+  const time = typeof savedAt === 'number' && Number.isFinite(savedAt) && savedAt > 0 ? savedAt : SAVED_BEFORE_SYNC;
+  return { settings, savedAt: time };
 }

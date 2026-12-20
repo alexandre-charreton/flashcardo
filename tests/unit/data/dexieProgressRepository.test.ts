@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import Dexie from 'dexie';
 import { describe, expect, it } from 'vitest';
 import { FlashcardoDb } from '../../../src/data/db';
+import { SAVED_BEFORE_SYNC } from '../../../src/data/settingsRow';
 import { createDexieProgressRepository } from '../../../src/data/dexieProgressRepository';
 import { createDexieRepository } from '../../../src/data/dexieRepository';
 import { DEFAULT_SETTINGS } from '../../../src/domain/settings';
@@ -66,14 +67,15 @@ describe('Dexie progress repository', () => {
     expect(await createDexieProgressRepository(db, () => 'd').listEvents()).toEqual([]);
   });
 
-  it('R46: a settings row stored before Phase 5 reads with savedAt 0', async () => {
+  it('R46: custom settings stored before Phase 5 read as saved before sync, so they are sent to other devices', async () => {
     const db = new FlashcardoDb('flashcardo-progress-old-settings');
     const old = { ...DEFAULT_SETTINGS, learnSize: 9 };
     await db.local.put({ key: 'settings', value: old });
     expect(await createDexieProgressRepository(db, () => 'x').getSettingsRecord()).toEqual({
       settings: old,
-      savedAt: 0,
+      savedAt: SAVED_BEFORE_SYNC,
     });
+    expect(SAVED_BEFORE_SYNC).toBeGreaterThan(0);
   });
 
   it('D3: a version 2 database keeps its pack, items, events and settings after the version 3 upgrade', async () => {
@@ -118,6 +120,10 @@ describe('Dexie progress repository', () => {
     const progress = createDexieProgressRepository(db, () => 'other');
     expect(await progress.listEvents()).toEqual([event]);
     expect(await progress.deviceId()).toBe('d');
-    expect(await progress.getSettingsRecord()).toEqual({ settings: { ...DEFAULT_SETTINGS, quizSize: 30 }, savedAt: 0 });
+    // Settings saved before sync existed take part in newest-wins, older than any save that has a time (ADR-016 §4).
+    expect(await progress.getSettingsRecord()).toEqual({
+      settings: { ...DEFAULT_SETTINGS, quizSize: 30 },
+      savedAt: SAVED_BEFORE_SYNC,
+    });
   });
 });

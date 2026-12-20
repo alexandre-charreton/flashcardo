@@ -280,4 +280,39 @@ describe('runSync', () => {
     expect(await runSync(b)).toMatchObject({ pack: 'rejected' });
     expect(await b.content.getPackInfo()).toBeNull();
   });
+
+  it('D3: two copies of one event file (two tabs created it) are both read, and neither is downloaded again', async () => {
+    const drive = createMemoryDrive();
+    const a = createSyncDevice('device-a', drive);
+    const b = createSyncDevice('device-b', drive);
+    await learn(a, ['kana:あ']);
+    await runSync(a);
+    // A second tab of device A created the same file name at the same moment, with one more event.
+    await learn(a, ['kana:い']);
+    const own = a.progress.stored();
+    const name = eventFileName('device-a', '2026-12');
+    await drive.create(name, encodeEvents(own), { count: String(own.length) });
+    expect(drive.files().filter((f) => f.name === name)).toHaveLength(2);
+    await runSync(b);
+    expect(b.progress.stored()).toHaveLength(own.length);
+    drive.calls.length = 0;
+    await runSync(b);
+    await runSync(b);
+    expect(drive.calls.filter((c) => c.startsWith('download'))).toEqual([]);
+  });
+
+  it('R24: with two content-pack.json files, every device uses the same one, whatever order Drive lists them in', async () => {
+    const drive = createMemoryDrive();
+    const reversed: SyncPort = { ...drive, list: async () => (await drive.list()).reverse() };
+    const pack = makeSyntheticPack();
+    const older = makeSyntheticPack({ lessons: pack.lessons.slice(0, 2), builtAt: '2026-12-01T10:00:00.000Z' });
+    // Two devices created the pack file at the same moment.
+    await drive.create(PACK_FILE, JSON.stringify(older), { packId: older.packId, builtAt: older.builtAt });
+    await drive.create(PACK_FILE, JSON.stringify(pack), { packId: pack.packId, builtAt: pack.builtAt });
+    const newest = createSyncDevice('device-b', reversed, { pack });
+    const fresh = createSyncDevice('device-c', drive);
+    await runSync(newest);
+    await runSync(fresh);
+    expect((await fresh.content.getPackInfo())?.packId).toBe(pack.packId);
+  });
 });

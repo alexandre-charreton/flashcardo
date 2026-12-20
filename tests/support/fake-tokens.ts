@@ -3,13 +3,14 @@ import type { TokenGrant, TokenSource } from '../../src/sync/controller';
 
 export type FakeTokens = TokenSource & {
   readonly calls: string[];
-  /** The next request resolves with this grant or rejects with this error (default: a fresh 1-hour token). */
-  next(result: TokenGrant | Error): void;
+  /** The next request resolves with this grant (or this pending grant) or rejects with this error (default: a fresh
+   * 1-hour token). */
+  next(result: TokenGrant | Error | Promise<TokenGrant>): void;
 };
 
 export function createFakeTokens(): FakeTokens {
   const calls: string[] = [];
-  const queue: (TokenGrant | Error)[] = [];
+  const queue: (TokenGrant | Error | Promise<TokenGrant>)[] = [];
   let n = 0;
   return {
     calls,
@@ -23,6 +24,7 @@ export function createFakeTokens(): FakeTokens {
       calls.push(`request ${prompt}`);
       n += 1;
       const result = queue.shift() ?? { accessToken: `token-${String(n)}`, expiresInSeconds: 3600 };
+      if (result instanceof Promise) return result;
       return result instanceof Error ? Promise.reject(result) : Promise.resolve(result);
     },
     revoke(accessToken) {

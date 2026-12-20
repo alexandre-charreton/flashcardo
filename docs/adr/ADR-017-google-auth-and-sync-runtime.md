@@ -23,11 +23,15 @@ when the network comes and goes (the phone).
 3. **Tokens**: kept in memory and in the `sync` row with `expiresAt`. A token with less than 60 s left counts as
    expired. Storing it lets a reload within the hour sync with no tap, which matters on the PC. The risk is small: the
    token can reach only the app's own Drive folder, and script running in the page could use Drive from the page
-   anyway. "Disconnect" revokes the token (`google.accounts.oauth2.revoke`) and clears the row. A refresh token is
-   never held: GIS gives none to a browser app.
+   anyway. "Disconnect" asks for a revoke (`google.accounts.oauth2.revoke`) without waiting for Google's answer, and
+   clears the row. A refresh token is never held: GIS gives none to a browser app.
 4. **Controller** (`src/sync/controller.ts`, framework-free, `subscribe`/`getStatus` for `useSyncExternalStore`):
-   - States: `off` (no client id), `disconnected`, `needs-tap`, `syncing`, `ok`, `error`. A `revision` counter goes up
-     when a run changed local data.
+   - States: `off` (no client id), `disconnected` (with the reason the last connect failed, or none), `needs-tap`,
+     `syncing`, `ok`, `error`. A device that was never connected stays `disconnected` when a connect fails (offline,
+     access refused), so the Connect button stays. A `revision` counter goes up when a run changed local data.
+   - `prepareConnect()` is called when the Connect button is shown: it loads the GIS script, so the tap opens the
+     popup with no network wait (a popup opened after the user activation expires is blocked, notably on iOS Safari).
+     A device that is already connected loads it at `start()`.
    - `start()` (app start) and `requestSync()` (session end, import, settings saved, browser online) run only with a
      valid token. Otherwise the status is `needs-tap`, because asking GIS without a tap only gets a blocked popup.
    - `connect()` and `syncNow()` are called from a tap: they ask GIS (`prompt: 'consent'` the first time, `''` after
@@ -35,11 +39,17 @@ when the network comes and goes (the phone).
    - One run at a time. A trigger during a run queues exactly one more run. A failed run sets `error` and keeps the
      last sync time. The next trigger tries again; nothing is lost, because the push compares counts (ADR-016 §3).
    - While `navigator.onLine` is false, background triggers do nothing, and "Sync now" says the device is offline.
+   - A run never leaves the controller stuck: every failure, a failed state write included, ends in a status.
+   - "Disconnect" raises a connection generation. A grant that arrives after it is revoked and dropped, and a run in
+     progress is waited for before the `sync` row is cleared, so its writes cannot come back after the reset.
 5. **Content-Security-Policy** as a `<meta http-equiv>` in the built `index.html` (GitHub Pages cannot set headers). A
    Vite plugin adds it with `apply: 'build'`, so the dev server keeps its inline HMR preamble:
    `default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self'
-   https://www.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/;
-   img-src 'self' data:; style-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'`.
+   https://www.googleapis.com https://accounts.google.com/gsi/ https://oauth2.googleapis.com;
+   frame-src https://accounts.google.com/gsi/; img-src 'self' data:; style-src 'self'; object-src 'none';
+   base-uri 'self'; form-action 'none'`. `https://oauth2.googleapis.com` is Google's token revoke endpoint
+   (`/revoke`), added after the Phase 5 review: the GIS client script (read on 2026-12-20) sends
+   `google.accounts.oauth2.revoke` there, so without it the CSP blocked Disconnect's revoke.
    The published-app check (ADR-004) gets a rule that the built `index.html` carries exactly this policy. The e2e
    console-error fixture fails on any CSP violation.
 6. **Tests never reach Google**: unit tests inject a fake `fetch` and a fake token source. E2E uses Playwright routes

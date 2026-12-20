@@ -862,13 +862,17 @@ reaches sync only through `SyncController` in `AppServices`.
   decisions.md 2026-12-20). No client id → status `off`, and sync is hidden apart from one line in Settings.
 - The access token (about 1 h) is kept in memory and in the `sync` row with its expiry, so a reload within the hour
   syncs without a tap. It is never put in a URL or a log. A 401 clears it.
-- States: `off`, `disconnected`, `needs-tap` (connected, no valid token: the browser blocks Google's popup without a
-  tap), `syncing`, `ok` (with the last sync time and an optional note), `error` (message, last sync time).
+- States: `off`, `disconnected` (with the reason a connect failed, or none), `needs-tap` (connected, no valid token:
+  the browser blocks Google's popup without a tap), `syncing`, `ok` (with the last sync time and an optional note),
+  `error` (message, last sync time). Settings loads Google's script when it shows "Connect Google Drive"
+  (`prepareConnect`), so the tap opens the popup at once.
 - Triggers: app start and the browser going back online (only with a valid token), the end of each session (after its
   writes settle), a saved import or settings, and "Sync now" (a tap, so it may open Google's popup). One run at a time;
   a trigger during a run queues one more run. A failure never blocks the app: whatever was not sent is found again by
   the next run (the push compares counts).
-- "Disconnect" revokes the token and clears the `sync` row; local data stays.
+- "Disconnect" waits for a run in progress, clears the `sync` row and asks Google to revoke the token without waiting;
+  a Google answer that arrives after it is dropped. Local data stays.
+- An open Settings form is filled again when a sync changes local data, unless it has unsaved edits (R46).
 
 ### 14.6 Screens
 - **Settings** gains a "Google Drive sync" section: the status, "Connect Google Drive" / "Sync now" / "Disconnect", and

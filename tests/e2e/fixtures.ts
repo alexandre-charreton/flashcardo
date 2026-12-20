@@ -3,7 +3,8 @@
  * - `app`: a per-test Pages-like server;
  * - `consoleErrors` (auto): fails a test on console errors or uncaught page errors in any context it watches;
  * - `newContext`: opens another browser context with the project's window settings, watched by `consoleErrors`;
- * - `warmUp` (auto, per worker): one page load through the worker's new browser before its first test (ADR-003).
+ * - `warmUp` (auto, per worker): one page load through the worker's new browser before its first test (ADR-003);
+ * - every context, the default one and those from `newContext`, gets `noGoogle`.
  */
 import { test as base, expect, type BrowserContext, type BrowserContextOptions } from '@playwright/test';
 import { startPagesServer, type PagesServer } from './server';
@@ -14,6 +15,21 @@ function watch(context: BrowserContext, errors: string[]): void {
     if (message.type() === 'error') errors.push(message.text());
   });
   context.on('weberror', (webError) => errors.push(String(webError.error())));
+}
+
+const GIS_CLIENT = 'https://accounts.google.com/gsi/client';
+
+/**
+ * No test reaches Google (ADR-017 §6). Google's script is an empty stand-in, so the app's preload fails quietly, and
+ * any other Google request is aborted, which the console-error check reports. `fakeGoogle` (tests/e2e/fake-google.ts)
+ * registers its routes later, so they take precedence.
+ */
+async function noGoogle(context: BrowserContext): Promise<void> {
+  await context.route(/^https:\/\/([a-z0-9-]+\.)*(google\.com|googleapis\.com)\//, (route) =>
+    route.request().url() === GIS_CLIENT
+      ? route.fulfill({ status: 200, contentType: 'text/javascript', body: '' })
+      : route.abort(),
+  );
 }
 
 /** A warm-up slower than this is reported, so the loopback stall stays visible (ADR-003). */
@@ -52,6 +68,10 @@ export const test = base.extend<
     },
     { scope: 'worker', auto: true, timeout: 120_000 },
   ],
+  context: async ({ context }, use) => {
+    await noGoogle(context);
+    await use(context);
+  },
   // eslint-disable-next-line no-empty-pattern -- Playwright requires an object pattern for the fixture dependencies.
   app: async ({}, use) => {
     const server = await startPagesServer({ a: 'dist-e2e/a', b: 'dist-e2e/b' }, 'a');
@@ -84,6 +104,7 @@ export const test = base.extend<
         ...options,
       });
       watch(context, consoleErrors);
+      await noGoogle(context);
       created.push(context);
       return context;
     });

@@ -20,7 +20,7 @@ describe('Home: sync status line', () => {
     await screen.findByRole('list', { name: 'Categories' });
     expect(screen.queryByTestId('sync-line')).toBeNull();
     act(() => {
-      sync.setStatus({ state: 'disconnected' });
+      sync.setStatus({ state: 'disconnected', message: null });
     });
     const link = (await line()).getByRole('link', { name: 'Sync your devices with Google Drive' });
     expect(link.getAttribute('href')).toBe('/settings');
