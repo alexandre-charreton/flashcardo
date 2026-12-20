@@ -22,7 +22,7 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
     (GSR commit read from an enclosing repo; huge files read before the size check; no retry after a failed import /
     same file not choosable again; extra words with a lesson outside 0–23 silently dropped).
 - Phase 3 (engine, pure `src/domain`): design done (architecture §12, ADR-011 … ADR-013, tickets T-3-01 … T-3-09).
-  **T-3-01 … T-3-09 dev-done and pushed** (T-3-09 `efdd329` + rules report; `docs/reviews/phase-3-rules-report.md`: 33 rules, 108 tests, all passing).
+  **T-3-01 … T-3-09 dev-done and pushed** (T-3-09 `efdd329`, CI fix `426cab4`, rules report; `docs/reviews/phase-3-rules-report.md`: 33 rules, 108 tests, all passing).
   Next: the Phase 3 close (/code-review on 143dbc6..HEAD).
 - Phases 4–7: not started.
 
