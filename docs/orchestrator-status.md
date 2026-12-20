@@ -22,7 +22,7 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
     (GSR commit read from an enclosing repo; huge files read before the size check; no retry after a failed import /
     same file not choosable again; extra words with a lesson outside 0–23 silently dropped).
 - Phase 3 (engine, pure `src/domain`): design done (architecture §12, ADR-011 … ADR-013, tickets T-3-01 … T-3-09).
-  Done: T-3-01 … T-3-03. Build in order: T-3-04, T-3-05, T-3-06, T-3-07, T-3-08, T-3-09. If a ticket is `in-progress`
+  Done: T-3-01 … T-3-04. Build in order: T-3-05, T-3-06, T-3-07, T-3-08, T-3-09. If a ticket is `in-progress`
   on resume, read its Dev report / progress note and `git status`.
 - Phases 4–7: not started.
 
@@ -54,3 +54,6 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
   whether the PC font is fine.
 - Phase 2 close: Vite warns that the app chunk is > 500 kB (532 KB with zod for the in-browser pack check; the project
   limit is 1 MiB). Code-split the import screen later if the size grows.
+- e2e flake: the local test server sometimes resets a connection (`net::ERR_CONNECTION_RESET`), which fails the
+  console-error fixture (seen in T-3-03 on pixel7 `content.spec.ts`; passed on rerun). If it becomes frequent, find the
+  cause in `tests/e2e/server.ts` (systematic-debugging) instead of retrying.
