@@ -36,14 +36,19 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
     fixes" (`26570de`): Again / Learn more planned from stale events while a write was pending; an answer could be stored
     while its session start was not; the frozen timer bar showed "1 s" after a time-out; a pool whose items can make no
     question showed an empty "0 of 0" result.
-- Phases 5–7: not started. **Phase 5 (sync) is next.**
+- Phase 5 (sync): **in progress**. Design: architecture §14, ADR-016 (Drive protocol), ADR-017 (Google sign-in, runtime, CSP),
+  tickets T-5-01 … T-5-07 (build in that order). Decisions 2026-12-20: client id from the repository variable
+  `VITE_GOOGLE_CLIENT_ID`; engine settings sync (newest save wins), the theme stays per device.
+- Phases 6–7: not started.
 
 ## Next session: start here
 1. `git status` should be clean. Check CI for the last commit by sha (command above). A red CI: use
    systematic-debugging before any new work.
-2. **Phase 5 (sync)**: run /next-phase. Design first: architecture, ADRs, tickets T-5-*, commit `Phase 5 design: …`.
-   Ask the user how CI gets `VITE_GOOGLE_CLIENT_ID` (a GitHub repository variable?) and whether settings sync or stay per
-   device. Phase close: /code-review **and /security-review** (auth, sync, storage).
+2. **Phase 5 (sync)**: the design is committed. Build the next ticket whose status is not `dev-done` (T-5-01 … T-5-07,
+   in order), test-first. Phase close: /code-review **and /security-review** (auth, sync, storage).
+3. **For the user** (once, before the final demo): add the GitHub repository variable `VITE_GOOGLE_CLIENT_ID` (repo
+   Settings → Secrets and variables → Actions → Variables → New repository variable) with the value from `.env.local`.
+   Until then the deployed app shows sync as not set up.
 
 Phase 4 pieces for reference: storage `src/data/progressRepository.ts` (+ Dexie and memory versions; Dexie v2 tables
 `events`, `local`); services in `src/ui/appContext.tsx` (progress, clock, rng, newId, theme); session code in

@@ -111,3 +111,12 @@ wa, n) and one column per vowel (a i u e o), with gaps where no kana exists (ya 
 - Follow-up the same day: the user keeps the Genki spelling (no rōmaji change). Hiragana and katakana go on separate
   pages, with a Hiragana | Katakana switch on the Kanas tab and Hiragana as the default. The extended katakana are on
   the Katakana page.
+
+## 2026-12-20 — Phase 5 sync: client ID in CI, settings sync (user answers)
+Asked at the start of the Phase 5 design (AskUserQuestion).
+- **OAuth client ID in CI**: a GitHub **repository variable** `VITE_GOOGLE_CLIENT_ID` (Settings → Secrets and variables
+  → Actions → Variables), read by the build step as `vars.VITE_GOOGLE_CLIENT_ID`. Nothing about the user's Google setup
+  goes into git. The user adds the variable once; until then the deployed app shows sync as not configured and works
+  without it. Locally the value stays in the git-ignored `.env.local`.
+- **Settings sync**: the engine settings (session sizes, timer, start lessons) **sync** between devices; the most recent
+  save wins. The theme stays per device (`localStorage`, ADR-014 §4).

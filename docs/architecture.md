@@ -1,6 +1,6 @@
 # Flashcardo — Architecture
 
-Version: Phase 4 design (2026-12-20; Phase 3 design 2026-12-20, Phase 2 design 2026-12-19, Phase 1 design 2026-12-18). Owner: architect. Baseline: `PLAN.md` §2. Requirements: `docs/requirements.md` v1.0.
+Version: Phase 5 design (2026-12-20; Phase 4 design 2026-12-20, Phase 3 design 2026-12-20, Phase 2 design 2026-12-19, Phase 1 design 2026-12-18). Owner: architect. Baseline: `PLAN.md` §2. Requirements: `docs/requirements.md` v1.0.
 Decisions are recorded as ADRs in `docs/adr/`. This file describes the system as it is designed **now**: Phase 1 in detail,
 later phases as a sketch that each phase's design will refine (with new ADRs where a choice is significant). Phase 2
 (content pipeline) is detailed in §10. Questions for the PO are in §11, at the end (all decided).
@@ -275,7 +275,7 @@ grammarExplanations: {id, html}[], pictures: {id, mime, base64}[], buildReport: 
 `tools/build-content-pack.ts` from `content-src/` only; never committed (git-ignored, guarded). Imported in the app from a
 file picker, stored in IndexedDB, uploaded to Drive appdata (Phase 5).
 
-## 7. Sync protocol (sketch, Phase 5; PLAN §2.4)
+## 7. Sync protocol (sketch, Phase 5; PLAN §2.4). Designed in §14 (ADR-016, ADR-017); this sketch is kept as a record.
 - Google Identity Services token client, scope `drive.appdata`, client id from `VITE_GOOGLE_CLIENT_ID`.
 - Each device appends only to its own `events-<deviceId>.jsonl` in the appdata folder; it reads all `events-*.jsonl` files;
   merge = union by event `id`; projections recomputed. No write conflicts by construction.
@@ -289,7 +289,7 @@ file picker, stored in IndexedDB, uploaded to Drive appdata (Phase 5).
 | 2 Content | Designed in §10 (ADR-006 … ADR-010). |
 | 3 Engine | Designed in §12 (ADR-011 … ADR-013). |
 | 4 Core UI | Designed in §13 (ADR-014, ADR-015). |
-| 5 Sync | Drive adapter behind `SyncPort`, FakeAdapter for tests, sync status UI. |
+| 5 Sync | Designed in §14 (ADR-016, ADR-017). |
 | 6 Reading | GSR extractor from the **fork** (the English clone has no exercise pages, ADR-007); reading pages (R38) taken from the fork as is, English or French (D5 relaxed, decisions.md 2026-12-19); pack schema v2 (`readings`, `assets` for pictures), unlock rule R39, typed answers R40/R41, self-marking. |
 | 7 Grammar & polish | Grammar items R30/R52 (pack schema v3). Instructions, page titles and grammar-index explanations come from the **fork** as is, English or French, no language check (R30.2, R52.4; §11 Q-A); the grammar point name drops a leading "Lesson n" / "Leçon n" (R52.4.1); a page without instruction is shown without one and named in the build report (R30.2). Stats, JSON backup, performance, accessibility. |
 
@@ -793,3 +793,116 @@ colours (`--timer-green|yellow|orange|red`), feedback (`--color-correct`, `--col
 | T-4-06 | Revision and Quiz sessions | T-4-03, T-4-05 |
 | T-4-07 | Learning sessions: Learn cards, checks, result | T-4-03, T-4-05 |
 | T-4-08 | Phase 4 closure: e2e study flows, traceability | T-4-04, T-4-06, T-4-07 |
+
+## 14. Phase 5 slice in detail: sync through Google Drive (ADR-016, ADR-017)
+
+Scope (PLAN §3): Drive adapter, per-device event files, merge, content-pack transfer, sync status UI. Goal: learn on the
+PC, quiz on the phone, see the same scores (fast track: the demo comes after Phase 7). Rules realised here: D3 (progress
+synced through a file in the user's Google Drive), R24 (the content pack travels only through the user's Drive, never
+through the public app or git), R46 with the 2026-12-20 decision (engine settings sync, the newest save wins; the theme
+stays per device). No new npm dependency; one external script, Google Identity Services (ADR-017).
+
+### 14.1 What lives in Drive (ADR-016)
+All files are in the app's hidden `appDataFolder` (scope `drive.appdata`: Flashcardo cannot see the user's other files).
+| File | Written by | Content |
+|---|---|---|
+| `events.<device>.<yyyy-mm>.jsonl` | that device only | its own events of that UTC month, one JSON event per line, in `compareEvents` order; `appProperties.count` = number of lines |
+| `settings.<device>.json` | that device only | `{ "format": "flashcardo-settings", "version": 1, "savedAt": <ms>, "settings": EngineSettings }`; `appProperties.savedAt` |
+| `content-pack.json` | the device that has the newest pack | the pack as imported (validated again on download); `appProperties.packId`, `appProperties.builtAt` |
+
+Merge rules: events are a **union by id** (each device writes only its own files, so there is no write conflict). The
+settings with the largest `savedAt` win (a tie goes to the larger device id). The pack with the later `builtAt` wins
+(then the larger `packId`); a device with no pack takes the remote one. Everything read from Drive is validated before
+use: events by a zod schema (a bad line is skipped and counted), settings by `readSettings`, the pack by
+`parseContentPack`; files over their size limit are skipped.
+
+### 14.2 Storage changes (ADR-016)
+- Dexie `version(3)` adds `packFile: 'key'` with one row `{ key: 'pack', text }`: `replacePack` stores the pack's JSON
+  in the same transaction as its items, so the device can upload it later (a pack imported before Phase 5 has no row:
+  the sync status says to import it again on that device to send it).
+- `ProgressRepository` gains `appendEvents(events)` (one transaction, a `bulkPut`), `getSettingsRecord()` and
+  `saveSettings(settings, savedAt)`; the settings row keeps `savedAt` next to its value (0 when never saved or saved
+  before Phase 5).
+- `local` gains the row `{ key: 'sync', value: SyncState }`: connected or not, the stored access token and its expiry,
+  the last sync time, and `pulled` (remote event file name → line count already merged).
+- `ContentRepository` gains `getPackText()`.
+
+### 14.3 Modules
+```
+src/sync/
+  port.ts           SyncPort (list / download / create / update), RemoteFile, SyncAuthError, SyncRemoteError
+  remoteFiles.ts    file names, month chunks, event lines and settings file encode/decode (pure)
+  eventSchema.ts    zod schema of a ProgressEvent read from Drive
+  driveAdapter.ts   SyncPort over the Drive REST API v3 with an injected fetch and access token
+  engine.ts         runSync(deps): pull events, settings, pack; push own events, settings, pack → SyncReport
+  controller.ts     SyncController: status, triggers, one sync at a time, tokens, revision counter
+src/app/googleTokens.ts  TokenSource over Google Identity Services (script loaded on first use)
+src/data/syncStateRepository.ts (+ Dexie and memory versions)
+```
+`src/sync` does not import Dexie or React; it gets repositories, a port, a clock and a token source injected. The UI
+reaches sync only through `SyncController` in `AppServices`.
+
+### 14.4 A sync run (ADR-016)
+1. `list()` the appdata files.
+2. **Pull events**: for each `events.*.jsonl` (other devices and this one) whose `count` differs from `pulled[name]`
+   (or has no `count`), download, decode, `appendEvents`, then save `pulled[name]`. One file at a time, so an
+   interrupted run resumes where it stopped.
+3. **Settings**: the newest of the local record and every `settings.*.json`; a newer remote one is saved locally with
+   its `savedAt`. If the local record is the newest and newer than this device's file, upload this device's file.
+4. **Pack**: as in §14.1; a downloaded pack goes through `parseContentPack` and `replacePack`, like an import.
+5. **Push events**: this device's events grouped by UTC month; each month whose local count is larger than the remote
+   file's `count` is uploaded whole (create or update), and `pulled[name]` is set to that count.
+6. Save `lastSyncedAt`. The report says whether local data changed (new events, settings or pack), so the controller
+   bumps its revision and Home, Browse and Import read their data again. A running session keeps the data it started
+   with.
+
+### 14.5 Auth and the controller (ADR-017)
+- Google Identity Services token client, scope `https://www.googleapis.com/auth/drive.appdata`, client id from
+  `import.meta.env.VITE_GOOGLE_CLIENT_ID` (CI: the repository variable `VITE_GOOGLE_CLIENT_ID`; locally `.env.local`;
+  decisions.md 2026-12-20). No client id → status `off`, and sync is hidden apart from one line in Settings.
+- The access token (about 1 h) is kept in memory and in the `sync` row with its expiry, so a reload within the hour
+  syncs without a tap. It is never put in a URL or a log. A 401 clears it.
+- States: `off`, `disconnected`, `needs-tap` (connected, no valid token: the browser blocks Google's popup without a
+  tap), `syncing`, `ok` (with the last sync time and an optional note), `error` (message, last sync time).
+- Triggers: app start and the browser going back online (only with a valid token), the end of each session (after its
+  writes settle), a saved import or settings, and "Sync now" (a tap, so it may open Google's popup). One run at a time;
+  a trigger during a run queues one more run. A failure never blocks the app: whatever was not sent is found again by
+  the next run (the push compares counts).
+- "Disconnect" revokes the token and clears the `sync` row; local data stays.
+
+### 14.6 Screens
+- **Settings** gains a "Google Drive sync" section: the status, "Connect Google Drive" / "Sync now" / "Disconnect", and
+  a one-line explanation of what is stored and where.
+- **Home** shows one status line above the tiles when sync is configured: "Synced just now", "Syncing…", "Tap Sync
+  now to sync your devices.", "Sync failed: …", each with "Sync now"; when disconnected, a link "Sync your devices with
+  Google Drive" to Settings.
+
+### 14.7 Security (ADR-017)
+Scope limited to the app's own Drive folder; the token stays on the device; all remote data is validated with size
+limits; requests go only to `https://www.googleapis.com` with an `Authorization` header. The built `index.html` gets a
+Content-Security-Policy `<meta>` (build only, so the dev server keeps its inline HMR script): `default-src 'self'`,
+scripts from `'self'` and `https://accounts.google.com/gsi/client`, connections to `'self'`,
+`https://www.googleapis.com` and `https://accounts.google.com/gsi/`, frames from `https://accounts.google.com/gsi/`,
+`object-src 'none'`, `base-uri 'self'`, `form-action 'none'`. The published-app check (ADR-004) fails a build without it.
+Phase close runs /security-review as well as /code-review.
+
+### 14.8 Tests
+- Unit: formats and schema (pure); the Drive adapter against a recorded fake `fetch` (URLs, headers, multipart bodies,
+  paging, 401 and other errors); the engine with an in-memory Drive (`tests/support/memory-drive.ts`) and two memory
+  devices that converge; the controller with a fake token source and fake timers; the screens with a fake controller.
+- E2E (`tests/e2e/sync.spec.ts`, `pixel7` and `desktop`): Playwright routes stand in for Google
+  (`https://accounts.google.com/gsi/client` returns a stub token client; `https://www.googleapis.com/**` an in-memory
+  Drive shared by two browser contexts, the two devices). Learn on device A, Sync now, then device B shows the learned
+  items, the pack and the settings. The production code is unchanged for the tests.
+- Traceability: every Phase 5 rule (D3, R24, R46) is cited by a sync test title.
+
+### 14.9 Ticket map
+| Ticket | Title | Depends on |
+|---|---|---|
+| T-5-01 | Storage for sync: bulk events, settings with savedAt, pack text, sync state | — |
+| T-5-02 | Remote file formats and the event schema | T-5-01 |
+| T-5-03 | SyncPort, in-memory Drive and the Google Drive adapter | T-5-02 |
+| T-5-04 | Sync engine: pull, merge and push events, settings and the pack | T-5-03 |
+| T-5-05 | Google sign-in token source and the sync controller | T-5-04 |
+| T-5-06 | Sync UI: Settings section, Home status line, triggers, wiring and CI variable | T-5-05 |
+| T-5-07 | Phase 5 closure: Content-Security-Policy, two-device e2e sync, traceability | T-5-06 |
