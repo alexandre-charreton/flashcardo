@@ -17,11 +17,11 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
 ## Where we are (2026-12-20)
 - Phase 0, Phase 1: done.
 - Phase 2 (content pipeline, tickets T-2-01 … T-2-13 in docs/tasks/):
-  - T-2-01 … T-2-04: dev-done, pushed (last push 0420a9e; CI for 593d762 green; 0420a9e to verify).
-  - Design updates for the French GSR source: applied and pushed (ae51f21).
-  - **T-2-05: in progress, uncommitted.** Read its "Progress note (paused 2026-12-19)". Code is kept (decisions
-    2026-12-20); write the remaining tests and prove each can fail by breaking the code it covers.
-  - Then T-2-06 (needs 04+05), T-2-07, T-2-08, T-2-09 … T-2-13 in `depends-on` order.
+  - T-2-01 … T-2-05: dev-done, pushed (last push 366bd23, T-2-05; CI for 0420a9e green).
+  - Design updates for the French GSR source: applied and pushed (ae51f21). Process change: 7d40438.
+  - KANJIDIC2 is downloaded on the dev PC (content-src/kanjidic/, git-ignored; details in T-2-05 Dev report).
+  - Next: T-2-06 (needs 04+05), then T-2-07, T-2-08, T-2-09 … T-2-13 in `depends-on` order. If a ticket is
+    `in-progress` on resume, read its Dev report / progress note and `git status`.
 - Phases 3–7: not started.
 
 ## Key decisions to remember (details in docs/po/decisions.md)
@@ -45,5 +45,4 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
   in the final review. `cleanText` turns U+3000 into an ASCII space.
 - T-2-04: `PackBuildError.message` is only the reason; the note id is in `.ref` → T-2-08's CLI must print both.
 - T-2-03: no per-file coverage threshold for tools/lib/apkg-reader.ts (95.9 % now); add one if wanted.
-- T-2-05: open check — readings format of a fork kanji with no on'yomi. If such values have no `|`, the parser would take
-  kun'yomi as on'yomi → revise ADR-007 / T-2-05 before finishing. Run the counts-only probe first.
+- T-2-05: readings with no `|` are on'yomi (the fork's own quiz code says so; KANJIDIC2 cross-check agrees) — settled.
