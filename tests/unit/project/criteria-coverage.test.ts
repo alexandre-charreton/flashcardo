@@ -75,6 +75,45 @@ const PHASE_3_RULES = [
   'R50',
 ] as const;
 
+/** T-4-08: the requirements of the Phase 4 tickets (core UI), proven at the UI level (not only in src/domain tests). */
+const PHASE_4_RULES = [
+  'R1',
+  'R2',
+  'R3',
+  'R4',
+  'R10',
+  'R11',
+  'R12',
+  'R13',
+  'R14',
+  'R15',
+  'R17',
+  'R18',
+  'R19',
+  'R20',
+  'R21',
+  'R22',
+  'R23',
+  'R25',
+  'R27',
+  'R34',
+  'R35',
+  'R36',
+  'R37',
+  'R43',
+  'R44',
+  'R45',
+  'R46',
+  'R47',
+  'R48',
+  'R49',
+  'R51',
+  'R52',
+] as const;
+
+/** Where UI-level proofs live: component, storage and app tests, and the end-to-end flows. */
+const UI_LEVEL_DIRS = ['tests/unit/ui', 'tests/unit/data', 'tests/unit/app', 'tests/e2e'];
+
 const autoIds = (phase: number) =>
   parsePhaseCriteria(requirements, phase)
     .filter((criterion) => criterion.kinds.includes('auto'))
@@ -97,6 +136,12 @@ describe('criteria coverage', () => {
     const cited = citedIds(testSources());
     const uncited = PHASE_3_RULES.filter((id) => !cited.has(id));
     expect(uncited, `Phase 3 rules with no test title citing them: ${uncited.join(', ')}`).toEqual([]);
+  });
+
+  it('Phase 4: every Phase 4 rule is cited by a UI-level test title', () => {
+    const cited = citedIds(UI_LEVEL_DIRS.flatMap((dir) => testSources(join(repoRoot, dir))));
+    const uncited = PHASE_4_RULES.filter((id) => !cited.has(id));
+    expect(uncited, `Phase 4 rules with no UI-level test title citing them: ${uncited.join(', ')}`).toEqual([]);
   });
 
   it('US-1.7.5: the Phase 1 stories have the expected (auto) criteria', () => {
