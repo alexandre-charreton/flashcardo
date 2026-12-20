@@ -28,18 +28,28 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
     an unmarked word with the same meaning; the rules report ignored test files that failed to run.
   - Also in this range: the Kanas browse gojūon chart with a Hiragana | Katakana switch (user requests, decisions.md
     2026-12-20).
-- Phase 4 (core UI): **in progress**. Design committed ("Phase 4 design: …"): architecture §13, ADR-014 (study storage
-  and services), ADR-015 (session runtime, timer bar, dark mode), tickets T-4-01 … T-4-08. Build order: T-4-01, 02, 03,
-  04, 05, 06, 07, 08. Ticket statuses are in their front matter.
-- Phases 5–7: not started.
+- Phase 4 (core UI): **done**. Design `aebbe3b` (architecture §13, ADR-014 study storage and services, ADR-015 session
+  runtime, timer bar, dark mode), tickets T-4-01 … T-4-08 dev-done and pushed, CI green. The Home tiles, Settings (dark
+  mode), the question view with its timer bar, and the Revision, Quiz and Learning sessions. End-to-end flows are in
+  `tests/e2e/study.spec.ts`; a traceability test checks that every Phase 4 rule is cited by a UI-level test.
+  - Phase close: /code-review (high) on aebbe3b^..937a537 gave 4 findings, all fixed test-first in "Phase 4 review
+    fixes" (`26570de`): Again / Learn more planned from stale events while a write was pending; an answer could be stored
+    while its session start was not; the frozen timer bar showed "1 s" after a time-out; a pool whose items can make no
+    question showed an empty "0 of 0" result.
+- Phases 5–7: not started. **Phase 5 (sync) is next.**
 
 ## Next session: start here
 1. `git status` should be clean. Check CI for the last commit by sha (command above). A red CI: use
    systematic-debugging before any new work.
-2. **Phase 4 (core UI)**: run /next-phase. Design first (architecture, ADRs, tickets T-4-*, commit `Phase 4 design: …`),
-   then build each ticket test-first with the frontend-design skill and the Playwright flows on `pixel7` and `desktop`.
-   Phase 4 wires the Phase 3 engine into the Learn, Revise and Quiz screens (PLAN.md §3).
-3. Phase 4 close: /code-review on `<Phase 4 design commit>^..HEAD`, fix, update this file and the memory note.
+2. **Phase 5 (sync)**: run /next-phase. Design first: architecture, ADRs, tickets T-5-*, commit `Phase 5 design: …`.
+   Ask the user how CI gets `VITE_GOOGLE_CLIENT_ID` (a GitHub repository variable?) and whether settings sync or stay per
+   device. Phase close: /code-review **and /security-review** (auth, sync, storage).
+
+Phase 4 pieces for reference: storage `src/data/progressRepository.ts` (+ Dexie and memory versions; Dexie v2 tables
+`events`, `local`); services in `src/ui/appContext.tsx` (progress, clock, rng, newId, theme); session code in
+`src/ui/study/` (recorder, useStudyData, useSessionSetup, QuestionPlayer / useQuestionRunner, TimerBar, PracticeScreen,
+LearnScreen). Test helpers: `tests/support/study-services.ts`, `memory-progress.ts`, `kana-answers.ts`, `questions.ts`,
+`tests/e2e/study-helpers.ts`.
 
 Phase 3 modules for reference (all in `src/domain`, pure, clock/RNG injected; RNG is `seededRng` from `random.ts`):
 `random`, `score`, `settings`, `timer`, `events`, `progress`, `pools`, `formats`, `faces` (shared by the next two),
@@ -81,3 +91,13 @@ Phase 3 modules for reference (all in `src/domain`, pure, clock/RNG injected; RN
   ADR-012 §3's whole-text wording. It's safer for R33; PO to confirm.
 - T-3-08: R39 "once unlocked, stays unlocked" needs stored state and is left to Phase 6. `itemsLeftToUnlock` only
   counts.
+- Phase 4: settings and the theme are per device for now (Dexie `local` table, `localStorage` for the theme). Phase 5
+  decides whether settings sync.
+- Phase 4: the Reading tile is a placeholder ("Readings come in a later version.", disabled buttons) until Phase 6.
+- Phase 4: `testTimeout: 30_000` in vite.config.ts, because the questions property tests take up to 10 s under a full
+  parallel run (about 2 s alone).
+- Phase 4 test patterns: component tests fake setTimeout, rAF, Date and performance, and stub a `jest` global
+  (`advanceTimersByTime`) so Testing Library's `findBy` works with fake timers. e2e flows use `page.clock.install` plus
+  `pauseAt`, and sample the timer mid-second (frames).
+- T-4-08: R46 is proven end to end with the Learning size (a Quiz size check needs more learned items than one Learning
+  session gives); the Quiz size is proven in `PracticeScreen.test.tsx`.
