@@ -89,10 +89,12 @@ Phase 3 modules for reference (all in `src/domain`, pure, clock/RNG injected; RN
   whether the PC font is fine.
 - Phase 2 close: Vite warns that the app chunk is > 500 kB (532 KB with zod for the in-browser pack check; the project
   limit is 1 MiB). Code-split the import screen later if the size grows.
-- e2e flake: the local test server sometimes resets a connection (`net::ERR_CONNECTION_RESET`), which fails the
-  console-error fixture (seen in T-3-03 on pixel7 `content.spec.ts`; passed on rerun). If it becomes frequent, find the
-  cause in `tests/e2e/server.ts` (systematic-debugging) instead of retrying.
-  Seen again in T-5-06 (content.spec, pixel7, passed on rerun): a third time means it is frequent.
+- e2e flake (resolved in T-5-07): the first test of each worker sometimes failed with `net::ERR_CONNECTION_RESET`
+  (T-3-03, T-5-06, T-5-07, always `content.spec.ts`, which runs first). Cause: the first loopback connections of a newly
+  launched Chromium on the dev PC stall for about 10 s and sometimes reset; later ones are fast. The per-worker `warmUp`
+  fixture in `tests/e2e/fixtures.ts` takes that stall before any test and prints `e2e warm-up: … ms` when it is slow
+  (ADR-003). A 10 s stall can still hit a later test (seen once, it passed). If a reset shows up in a later test, look
+  again.
 - T-3-06: a meaning distractor is refused when any one of its senses equals a sense of the answer, which is stricter than
   ADR-012 §3's whole-text wording. It's safer for R33; PO to confirm.
 - T-3-08: R39 "once unlocked, stays unlocked" needs stored state and is left to Phase 6. `itemsLeftToUnlock` only

@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { CONTENT_SECURITY_POLICY, cspMetaTag } from '../../../src/app/csp';
 import { DIST_RULES, checkDist, countJapanese, readDistFiles, type DistFile } from '../../../tools/lib/dist-check';
 
 const encode = (text: string): Uint8Array => new TextEncoder().encode(text);
@@ -9,7 +10,7 @@ const file = (path: string, text = 'synthetic'): DistFile => ({ path, bytes: enc
 const sized = (path: string, size: number): DistFile => ({ path, bytes: new Uint8Array(size) });
 
 const cleanBuild: DistFile[] = [
-  file('index.html', '<!doctype html><title>Flashcardo</title>'),
+  file('index.html', `<!doctype html><head>${cspMetaTag()}<title>Flashcardo</title></head>`),
   file('assets/index-abc123.js', 'console.log("v0.1.0 \u00B7 2026-01-01 10:00 UTC \u00B7 aaaaaaa")'),
   file('assets/index-abc123.css', 'body{margin:0}'),
   file('manifest.webmanifest', '{"name":"Flashcardo"}'),
@@ -28,6 +29,35 @@ describe('published-app check', () => {
     expect(checkDist([])).toEqual([]);
     expect(DIST_RULES.maxKanji).toBe(50);
     expect(DIST_RULES.maxKana).toBe(1_500);
+  });
+
+  it('D4: the built app carries the Content-Security-Policy', () => {
+    expect(CONTENT_SECURITY_POLICY).toBe(
+      "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; " +
+        "connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/; " +
+        "frame-src https://accounts.google.com/gsi/; img-src 'self' data:; style-src 'self'; object-src 'none'; " +
+        "base-uri 'self'; form-action 'none'",
+    );
+    const without = cleanBuild.map((f) =>
+      f.path === 'index.html' ? file('index.html', '<!doctype html><title>x</title>') : f,
+    );
+    expect(rulesOf(without)).toEqual([['index.html', 'csp']]);
+    const loose = cleanBuild.map((f) =>
+      f.path === 'index.html'
+        ? file('index.html', `<meta http-equiv="Content-Security-Policy" content="default-src *"><title>x</title>`)
+        : f,
+    );
+    expect(rulesOf(loose)).toEqual([['index.html', 'csp']]);
+    const twice = cleanBuild.map((f) =>
+      f.path === 'index.html'
+        ? file('index.html', `${cspMetaTag()}<meta http-equiv="content-security-policy" content="default-src *">`)
+        : f,
+    );
+    expect(rulesOf(twice)).toEqual([['index.html', 'csp']]);
+    // Vite writes the quotes as entities; the browser reads them as quotes, so the check does too.
+    const escaped = `<meta http-equiv="Content-Security-Policy" content="${CONTENT_SECURITY_POLICY.replaceAll("'", '&#39;')}">`;
+    const built = cleanBuild.map((f) => (f.path === 'index.html' ? file('index.html', escaped) : f));
+    expect(rulesOf(built)).toEqual([]);
   });
 
   it('US-1.6.3: a content pack or deck file in the published app fails', () => {

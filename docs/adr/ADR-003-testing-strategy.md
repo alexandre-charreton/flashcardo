@@ -56,6 +56,13 @@ the server serves** and **whether the network is up**, while a real Chromium run
     added (about 40 by the end of Phase 1), or when the PC's antivirus setup changes.
   - Fallback: `workers: 1` locally. Agents never change antivirus or other security settings. Excluding loopback traffic
     is the user's own choice.
+  - Per-worker warm-up (added 2026-12-20 in T-5-07): the stall shows up mostly on the first page loads of a newly
+    launched browser. In 3 failures (T-3-03, T-5-06, T-5-07) it hit the first test of a worker (about 11 s, then a
+    `net::ERR_CONNECTION_RESET` that failed the console-error check). The auto, worker-scoped `warmUp` fixture
+    (`tests/e2e/fixtures.ts`) loads the app once in a throw-away context before the first test, retries up to 3 times,
+    and reports any load over 5 s. Evidence: 3 full runs at 116/116; in one of them, each worker's warm-up took about
+    10 s and every test still passed. The stall can still hit a later load (a 10.7 s desktop harness test in the T-5-07
+    check, which passed); the resets seen so far all came on the first loads.
 - **Committed screenshots** (`tests/e2e/__screenshots__/<ticket>/`, the only PNG location in `tests/` that the guard
   allows, ADR-004) may show only the app's own screens and **synthetic** test data. They must never show Genki, deck or GSR
   text or pictures (R24, US-1.6.3, US-1.6.5). The PO checks every committed screenshot in the ticket review.

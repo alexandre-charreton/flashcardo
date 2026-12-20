@@ -4,6 +4,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
+import { CONTENT_SECURITY_POLICY } from '../../src/app/csp.js';
 import { findForbiddenPaths, type GuardRule } from './guard.js';
 
 export const DIST_RULES: {
@@ -25,7 +26,7 @@ export const DIST_RULES: {
 };
 
 export type DistRule =
-  'extension' | 'json-file' | 'content-path' | 'file-size' | 'total-size' | 'kanji-budget' | 'kana-budget';
+  'extension' | 'json-file' | 'content-path' | 'file-size' | 'total-size' | 'kanji-budget' | 'kana-budget' | 'csp';
 export interface DistFile {
   readonly path: string;
   readonly bytes: Uint8Array;
@@ -39,6 +40,18 @@ export interface DistViolation {
 const CONTENT_RULES: ReadonlySet<GuardRule> = new Set(['content-src', 'content-pack', 'anki-deck']);
 const KANJI = /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/gu;
 const KANA = /[\u3040-\u30FF]/gu;
+const CSP_META = /<meta\s+http-equiv="content-security-policy"\s+content="([^"]*)"/giu;
+
+/** The attribute value as the browser reads it (Vite writes quotes as entities). */
+const decodeEntities = (text: string): string =>
+  text.replaceAll('&#39;', "'").replaceAll('&apos;', "'").replaceAll('&quot;', '"').replaceAll('&amp;', '&');
+
+/** ADR-017 §5: the page must carry exactly one policy, and it must be the app's. */
+function cspProblem(html: string): string | null {
+  const policies = [...html.matchAll(CSP_META)].map((m) => decodeEntities(m[1] ?? ''));
+  if (policies.length !== 1) return `expected one Content-Security-Policy <meta>, found ${String(policies.length)}`;
+  return policies[0] === CONTENT_SECURITY_POLICY ? null : "the Content-Security-Policy is not the app's policy";
+}
 
 /** Counts of the Japanese characters in all text files of a build. */
 export function countJapanese(files: readonly DistFile[]): { kanji: number; kana: number } {
@@ -78,6 +91,10 @@ export function checkDist(files: readonly DistFile[]): DistViolation[] {
       if (CONTENT_RULES.has(found.rule)) {
         violations.push({ path: file.path, rule: 'content-path', message: `${found.rule}: ${found.message}` });
       }
+    }
+    if (file.path === 'index.html') {
+      const problem = cspProblem(new TextDecoder().decode(file.bytes));
+      if (problem !== null) violations.push({ path: file.path, rule: 'csp', message: problem });
     }
     if (file.bytes.length > DIST_RULES.maxFileBytes) {
       violations.push({

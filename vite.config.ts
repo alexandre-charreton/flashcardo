@@ -5,6 +5,7 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { APP_MANIFEST } from './src/app/manifest.ts';
+import { CONTENT_SECURITY_POLICY } from './src/app/csp.ts';
 import { formatVersionLabel, shortCommit, type BuildInfo } from './src/domain/version.ts';
 
 /** Full SHA of HEAD, or undefined when git is not available (ADR-005). */
@@ -45,6 +46,18 @@ export default defineConfig({
   base: '/flashcardo/',
   plugins: [
     react(),
+    // ADR-017 §5: the CSP goes into the built page only; the dev server keeps its inline HMR preamble.
+    {
+      name: 'flashcardo-csp',
+      apply: 'build',
+      transformIndexHtml: () => [
+        {
+          tag: 'meta',
+          attrs: { 'http-equiv': 'Content-Security-Policy', content: CONTENT_SECURITY_POLICY },
+          injectTo: 'head-prepend',
+        },
+      ],
+    },
     versionJson(buildInfo),
     VitePWA({
       strategies: 'generateSW',
