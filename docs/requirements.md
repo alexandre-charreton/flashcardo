@@ -40,6 +40,10 @@ Change log
   D5 relaxed for GSR content (UI stays English); sources changed in R26 (kanji meanings: fork, public dictionary only as
   fallback), R30 / R30.2 (instruction and page text: fork, English or French), R52.2 / R52.4 (no "English" qualifier on
   kanji meaning source, grammar title, explanation and instruction); §15 lines on French removed. R-numbers unchanged.
+- v1.0, Phase 7 decision (2026-12-20, decisions.md "Phase 7: grammar options and scope") — R30: a grammar question shows
+  the cue's hand-written options as authored (usually 4; 2–6 in the source), instead of exactly 4. R50's "4 options"
+  does not apply to grammar. R52.4.1: the grammar point's name is the heading of the linked grammar-index section (the
+  link labels are mostly sentence fragments such as "Click here"). No R-number added or removed.
 
 ## 1. Vision
 An interactive Japanese learning and spaced-repetition app, similar to Memrise around 2015: you learn a few new
@@ -181,7 +185,8 @@ Facts, not rules. Sources: `docs/discovery/apkg-report.md`, `docs/discovery/gsr-
   report). It belongs to the page's lesson and comes after all words of that lesson, in GSR page order. It has one score,
   scored like every other item (R13–R16). Its only question format: the page's instruction, then **one of the page's
   cues** chosen at random (not the same cue as the previous question on this item when the page has more than one), with
-  that cue's **4 hand-written options** (one correct). These options replace the generated wrong options of R50.
+  that cue's **hand-written options** as authored (one correct; usually 4, from 2 to 6 in the source) [decided
+  2026-12-20]. These options replace the generated wrong options of R50.
   1. **Time allowed** [decided Q-18]: **double the normal time** of R47 for the same score, i.e. 2 × (T0 − (T0 − T10) × s / 10)
      seconds. With the default T0 = 12 s and T10 = 4 s: **24 s at score 0, 16 s at score 5, 8 s at score 10**. Changing T0 or
      T10 in Settings changes grammar times the same way. The timer bar and countdown of R22 apply unchanged.
@@ -283,7 +288,7 @@ Facts, not rules. Sources: `docs/discovery/apkg-report.md`, `docs/discovery/gsr-
 - R49. **Extras on cards** [decided Q-16]. The Learn card of a deck word shows the deck's **example sentence as text**
   (Japanese with the deck's furigana, plus English). Words without a deck sentence (R29) show none. **No audio and no pictures
   from the deck** in v1.
-- R50. **Answer options** [settled]. Each multiple-choice question has 4 options. Wrong options come from the same subtype and
+- R50. **Answer options** [settled]. Each multiple-choice question has 4 options (grammar: R30). Wrong options come from the same subtype and
   format, never duplicated, and always obey R33. They are taken from the nearest lessons first: the item's own lesson, then
   lessons ±1, then ±2, and so on, until 3 valid options are found. For Kanas, wrong options come from the same script
   (hiragana for hiragana items; basic and extended katakana together). Exception: grammar uses its authored options
@@ -299,8 +304,9 @@ Facts, not rules. Sources: `docs/discovery/apkg-report.md`, `docs/discovery/gsr-
   3. Word or expression: the written form (R36), the kana reading, the English meaning(s) with hints (R34) and "(intr.)" /
      "(tr.)" (R35), the "expression" label when it applies (R31), the lesson, and the example sentence (R49).
   4. Grammar [decided Q-19], in this order:
-     1. the **grammar point's name**: the label of the page's link to GSR's grammar index, or, for a page without a link,
-        the page's title without its "Lesson n" prefix [settled];
+     1. the **grammar point's name**: the heading of the grammar-index section the page links to (without its number and
+        page reference) [decided 2026-12-20], or, for a page without a link, the page's title without its "Exercice:" /
+        "Lesson n" prefix [settled];
      2. **GSR's explanation** of that grammar point (the linked grammar-index section of the GSR French fork, as is,
         English or French [decided 2026-12-19], from the private content pack, R24) when the page links one; with several
         links, the first one [settled]; a page without a link shows no explanation;

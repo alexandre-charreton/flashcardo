@@ -291,7 +291,7 @@ file picker, stored in IndexedDB, uploaded to Drive appdata (Phase 5).
 | 4 Core UI | Designed in §13 (ADR-014, ADR-015). |
 | 5 Sync | Designed in §14 (ADR-016, ADR-017). |
 | 6 Reading | Designed in §15 (ADR-018, ADR-019). |
-| 7 Grammar & polish | Grammar items R30/R52 (pack schema v3). Instructions, page titles and grammar-index explanations come from the **fork** as is, English or French, no language check (R30.2, R52.4; §11 Q-A); the grammar point name drops a leading "Lesson n" / "Leçon n" (R52.4.1); a page without instruction is shown without one and named in the build report (R30.2). Stats, JSON backup, performance, accessibility. |
+| 7 Grammar & polish | Designed in §16 (ADR-020, ADR-021). Grammar only, plus an accessibility and performance check (decisions.md 2026-12-20: no stats screen, no JSON backup). |
 
 ## 9. Design review notes for the PO (Phase 1)
 
@@ -960,3 +960,50 @@ events sync) and R24 (pictures only in the pack).
 | T-6-04 | Reading screen (`#/reading/:id`): body, fields, check, self-marking, result, attempt | T-6-03 |
 | T-6-05 | Reading tile, `#/reading/next`, `#/reading/redo`, Browse → Reading, unlock recording | T-6-04 |
 | T-6-06 | e2e flows, traceability, the real pack build check | T-6-02, T-6-05 |
+
+## 16. Phase 7 slice in detail: Grammar (ADR-020, ADR-021)
+Requirements: R30 (amended 2026-12-20: options as authored), R52.4 (amended 2026-12-20: the point's name is the
+section heading), with R7, R13–R18, R22, R24, R29, R39, R44, R47, R48, R50 and D3 touched. Scope: grammar plus an
+accessibility and performance check (decisions.md "Phase 7: grammar options and scope").
+
+### 16.1 Content (ADR-020)
+- `src/domain/richText.ts`: `RichNode` (the ADR-018 tree, moved; tags + `ol`, `u`, `s`; roles + `emphasis`, `example`,
+  `box`, `bold`). `src/content/schema.ts` keeps `ReadingNode` as an alias and one tree check for every tree.
+- `GrammarItem` (category `lesson`, subtype `grammar`; `title`, `pointId?`, `ref`, `instruction`, `cues`, `images`),
+  `GrammarCue { prompt, options, correct }`, `GrammarPoint { id, lesson, title, ref, body }`.
+- Pack schema version 3: `lessons` holds words and grammar; `grammarPoints` required from version 3; versions 1 and 2
+  still import. Dexie version 5: `grammarPoints: 'id'`; `ContentRepository.getGrammarPoint(id)`;
+  `PackInfo.grammarCount`.
+- Extractor `tools/lib/pack/grammar.ts` (pages, index sections, cues, pictures, report). Expected: 214 items, 4 pages
+  left out, 2,222 cues.
+
+### 16.2 Engine (ADR-021)
+- Format `grammar-cue`; face kind `rich`; `Question.instruction`, `Question.images`, `Question.cue`.
+- `QuestionContext.lastCueOf`; `AnswerEvent.cue?`; `projectProgress` keeps `lastCue`; sync schema accepts `cue`.
+- Word distractors skip grammar items (R50). Timer kind `grammar` in practice (R30.1).
+
+### 16.3 Screens
+- `src/ui/RichText.tsx` renders every rich tree (readings and grammar).
+- Question view: instruction, cue, options for grammar. Learn card for grammar (R52.4). Browse rows and item detail for
+  grammar. Import preview and Home content line count grammar items.
+
+### 16.4 Tests
+- Unit: schema v3 (grammar items, points, links, options), the extractor on synthetic pages and a synthetic index, the
+  engine (format, cue choice across sessions, timer, no grammar distractors), the projection (`lastCue`), the sync
+  schema, the screens (jsdom).
+- e2e (`tests/e2e/grammar.spec.ts`, pixel7 and desktop): a grammar item is learned with its card, then asked in a quiz
+  with its instruction and authored options and a doubled timer; Browse shows it.
+- Accessibility and performance check (T-7-06): every control on the main screens has an accessible name; one `h1`
+  per screen; keyboard focus is visible; the real pack's import and first Home render are timed on the PC.
+- Traceability: PHASE_7_RULES = R30, R52, each cited by a test title.
+
+### 16.5 Ticket map
+| Ticket | Scope | Depends on |
+|---|---|---|
+| T-7-01 | Rich text in the domain, `GrammarItem`, pack schema v3, Dexie v5, repository; words/grammar split everywhere | — |
+| T-7-02 | Grammar extractor in the pack build (pages, index, cues, pictures, report) | T-7-01 |
+| T-7-03 | Engine: grammar format, cue choice, `AnswerEvent.cue`, projection, sync schema, timer kind, distractors | T-7-01 |
+| T-7-04 | UI: `RichText`, grammar questions, grammar Learn card, recorder writes the cue | T-7-03 |
+| T-7-05 | Browse rows, item detail, import preview and Home counts for grammar | T-7-04 |
+| T-7-06 | e2e grammar flows, PHASE_7_RULES, accessibility and performance check, real pack check | T-7-02, T-7-05 |
+

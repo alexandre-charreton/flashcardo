@@ -120,3 +120,17 @@ Asked at the start of the Phase 5 design (AskUserQuestion).
   without it. Locally the value stays in the git-ignored `.env.local`.
 - **Settings sync**: the engine settings (session sizes, timer, start lessons) **sync** between devices; the most recent
   save wins. The theme stays per device (`localStorage`, ADR-014 §4).
+
+## 2026-12-20 — Phase 7: grammar options and scope (user answers)
+Asked at the start of the Phase 7 design, after a probe of the GSR fork's grammar pages (214 of 218 pages have a
+multiple-choice variant; 2,222 cues; options per cue: 4 for 2,046 cues, 3 for 112, 2 for 36, 6 for 18, 5 for 10).
+- **Grammar options**: a grammar question shows the cue's hand-written options **as authored** (usually 4, from 2 to 6),
+  shuffled. Nothing is invented or dropped. R30 amended (change log v1.0, Phase 7 decision); R50's "4 options" does not
+  apply to grammar.
+- **Phase 7 scope**: **grammar only** (R30, R52.4), plus an accessibility and performance check of the existing screens.
+  No stats screen and no JSON backup (PLAN.md §3 listed them; the frozen requirements do not, and Drive sync already keeps
+  a copy of the progress).
+- **Grammar point name (R52.4.1)**: the heading of the linked grammar-index section, without its number and page
+  reference; a page without a link uses its title without the "Exercice:" / "Lesson n" prefix. Reason: the link labels
+  are mostly sentence fragments ("Click here" on 33 pages, "combine them using te-forms", "Grammar 1"). R52.4.1 amended.
+
