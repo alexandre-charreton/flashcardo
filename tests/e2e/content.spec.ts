@@ -1,28 +1,10 @@
 /** Phase 2 content flow in the built app (T-2-13): import → browse → reload → offline. Synthetic pack only (R24). */
-import { writeFileSync } from 'node:fs';
-import type { Page, TestInfo } from '@playwright/test';
-import { makeSyntheticPack } from '../support/make-pack';
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { expectNoHorizontalOverflow, goOffline, waitForActiveServiceWorker } from './helpers';
-import type { PagesServer } from './server';
+import { importSyntheticPack, writeFile } from './study-helpers';
 
 const HOME_COUNTS = 'Content pack: 3 kanji, 6 Lessons items · built 2026-12-19';
-
-/** Writes `text` under test-results/ (git-ignored; the name avoids the content-pack*.json pattern). */
-function writeFile(testInfo: TestInfo, name: string, text: string): string {
-  const path = testInfo.outputPath(name);
-  writeFileSync(path, text);
-  return path;
-}
-
-async function importSyntheticPack(page: Page, app: PagesServer, testInfo: TestInfo): Promise<void> {
-  const file = writeFile(testInfo, 'synthetic-pack.json', JSON.stringify(makeSyntheticPack()));
-  await page.goto(`${app.appUrl}#/import`);
-  await page.getByLabel('Content pack file').setInputFiles(file);
-  await expect(page.getByText('Lessons items: 6 (4 words, 2 expressions)')).toBeVisible();
-  await page.getByRole('button', { name: 'Import' }).click();
-  await expect(page.getByRole('status')).toHaveText('Content pack imported.');
-}
 
 const items = (page: Page) => page.getByRole('list', { name: 'Items' }).getByRole('link');
 

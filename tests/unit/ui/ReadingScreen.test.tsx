@@ -205,6 +205,45 @@ describe('ReadingScreen', () => {
     expect(done.sync.calls.filter((c) => c === 'requestSync')).toHaveLength(1);
   });
 
+  it('R42: the result is shown once the attempt is stored, so a screen opened next already counts it', async () => {
+    const progress = createMemoryProgressRepository(counterIds('device'), { events: [UNLOCKED] });
+    let store: () => void = () => undefined;
+    const held = {
+      ...progress,
+      appendEvent: (event: ProgressEvent) =>
+        new Promise<void>((resolve) => {
+          store = () => {
+            void progress.appendEvent(event).then(resolve);
+          };
+        }),
+    };
+    renderApp({
+      path: `/reading/${encodeURIComponent(FIRST)}`,
+      repository: createMemoryRepository(() => new Date('2026-12-20T09:00:00.000Z'), makeSyntheticPack()),
+      progress: held,
+    });
+    await screen.findByLabelText('Answer 1');
+    check();
+    expect(await screen.findByText('Saving your result…')).toBeTruthy();
+    expect(screen.queryByText(/Result:/)).toBeNull();
+    store();
+    expect(await screen.findByText('Result: 0 % (0 of 2)')).toBeTruthy();
+    expect(progress.stored().filter((e) => e.kind === 'readingAttempt')).toHaveLength(1);
+  });
+
+  it('R42: a result that cannot be stored is still shown, with the error', async () => {
+    const progress = createMemoryProgressRepository(counterIds('device'), { events: [UNLOCKED] });
+    renderApp({
+      path: `/reading/${encodeURIComponent(FIRST)}`,
+      repository: createMemoryRepository(() => new Date('2026-12-20T09:00:00.000Z'), makeSyntheticPack()),
+      progress: { ...progress, appendEvent: () => Promise.reject(new Error('disk full')) },
+    });
+    await screen.findByLabelText('Answer 1');
+    check();
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Could not save the result: disk full');
+    expect(screen.getByText('Result: 0 % (0 of 2)')).toBeTruthy();
+  });
+
   it('R42: the reading is untimed', async () => {
     openReading(FIRST);
     await screen.findByLabelText('Answer 1');

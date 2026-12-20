@@ -1,6 +1,10 @@
 /** Phase 4 study flows in the built app (T-4-08): kana answers from the R25 table, on Playwright's paused clock. */
-import { expect, type Page } from '@playwright/test';
+import { writeFileSync } from 'node:fs';
+import { expect, type Page, type TestInfo } from '@playwright/test';
+import type { ProgressEvent } from '../../src/domain/events';
 import { correctKanaOption } from '../support/kana-answers';
+import { makeSyntheticPack } from '../support/make-pack';
+import type { PagesServer } from './server';
 
 export const E2E_NOW = new Date('2026-12-20T09:00:00.000Z');
 
@@ -37,4 +41,47 @@ export async function learnKanas(page: Page, appUrl: string, size = 5): Promise<
     await page.clock.runFor(1200);
   }
   await expect(page.getByText(`You learned ${size} new items.`)).toBeVisible();
+}
+
+/** Writes `text` under test-results/ (git-ignored; the name avoids the content-pack*.json pattern). */
+export function writeFile(testInfo: TestInfo, name: string, text: string): string {
+  const path = testInfo.outputPath(name);
+  writeFileSync(path, text);
+  return path;
+}
+
+export async function importSyntheticPack(page: Page, app: PagesServer, testInfo: TestInfo): Promise<void> {
+  const file = writeFile(testInfo, 'synthetic-pack.json', JSON.stringify(makeSyntheticPack()));
+  await page.goto(`${app.appUrl}#/import`);
+  await page.getByLabel('Content pack file').setInputFiles(file);
+  await expect(page.getByText('Lessons items: 6 (4 words, 2 expressions)')).toBeVisible();
+  await page.getByRole('button', { name: 'Import' }).click();
+  await expect(page.getByRole('status')).toHaveText('Content pack imported.');
+}
+
+/** Stores events straight in the app's IndexedDB log, for progress that would take many sessions to reach in the UI
+ *  (the 228 kana before a reading unlocks). The page re-reads the log when it loads again. */
+export async function seedEvents(page: Page, events: readonly ProgressEvent[]): Promise<void> {
+  await page.evaluate(
+    (list) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('flashcardo');
+        open.onerror = () => {
+          reject(open.error ?? new Error('could not open the database'));
+        };
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction('events', 'readwrite');
+          for (const event of list) tx.objectStore('events').put(event);
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => {
+            reject(tx.error ?? new Error('could not store the events'));
+          };
+        };
+      }),
+    [...events],
+  );
 }

@@ -118,6 +118,9 @@ const UI_LEVEL_DIRS = ['tests/unit/ui', 'tests/unit/data', 'tests/unit/app', 'te
 const PHASE_5_RULES = ['D3', 'D4', 'R24', 'R46'] as const;
 const SYNC_TEST_DIRS = ['tests/unit/sync', 'tests/unit/app', 'tests/unit/tools', 'tests/e2e'];
 
+/** T-6-06: the rules of the Phase 6 tickets (reading). */
+const PHASE_6_RULES = ['R8', 'R9', 'R38', 'R39', 'R40', 'R41', 'R42'] as const;
+
 const autoIds = (phase: number) =>
   parsePhaseCriteria(requirements, phase)
     .filter((criterion) => criterion.kinds.includes('auto'))
@@ -152,6 +155,12 @@ describe('criteria coverage', () => {
     const cited = citedIds(SYNC_TEST_DIRS.flatMap((dir) => testSources(join(repoRoot, dir))));
     const uncited = PHASE_5_RULES.filter((id) => !cited.has(id));
     expect(uncited, `Phase 5 rules with no sync test title citing them: ${uncited.join(', ')}`).toEqual([]);
+  });
+
+  it('Phase 6 traceability: every Phase 6 rule is cited by a test title', () => {
+    const cited = citedIds(testSources());
+    const uncited = PHASE_6_RULES.filter((id) => !cited.has(id));
+    expect(uncited, `Phase 6 rules with no test title citing them: ${uncited.join(', ')}`).toEqual([]);
   });
 
   it('US-1.7.5: the Phase 1 stories have the expected (auto) criteria', () => {

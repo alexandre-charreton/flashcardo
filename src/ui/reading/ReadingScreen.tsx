@@ -94,6 +94,8 @@ function ReadingAttempt({ entry }: { readonly entry: ReadingEntry }): React.JSX.
   const [checked, setChecked] = useState(false);
   const [marks, setMarks] = useState<ReadonlyMap<number, SelfMark>>(() => new Map());
   const [saveError, setSaveError] = useState<string | null>(null);
+  // The result shows once the attempt is stored (or could not be), so a screen opened next already counts it.
+  const [saved, setSaved] = useState(false);
   const result = checked ? attemptResult(entry.blanks, given, marks) : null;
   const finished = result?.finished === true;
   const correct = result?.correct ?? 0;
@@ -118,10 +120,12 @@ function ReadingAttempt({ entry }: { readonly entry: ReadingEntry }): React.JSX.
           counted,
         };
         await progress.appendEvent(event);
+        setSaved(true);
         sync.requestSync();
       })
       .catch((error: unknown) => {
         setSaveError(messageOf(error));
+        setSaved(true);
       });
   }, [finished, correct, counted, clock, progress, newId, sync, entry.id]);
 
@@ -173,7 +177,9 @@ function ReadingAttempt({ entry }: { readonly entry: ReadingEntry }): React.JSX.
       )}
       {result !== null && (
         <div className={styles.outcome} aria-live="polite">
-          {result.finished ? (
+          {result.finished && !saved ? (
+            <p className={styles.note}>Saving your result…</p>
+          ) : result.finished ? (
             <>
               <p className={styles.result}>
                 Result: {result.percent} % ({result.correct} of {result.counted})
@@ -217,7 +223,8 @@ function BlankField({ n, blank, value, checked, mark, onChange, onMark }: BlankF
     readOnly: checked,
     value,
     placeholder: blank.hint,
-    style: blank.width === undefined ? undefined : { width: `${String(blank.width)}px` },
+    // The source's width suits a short answer; a long one takes the whole line (Reading.module.css).
+    style: blank.kind !== 'auto' || blank.width === undefined ? undefined : { width: `${String(blank.width)}px` },
   } as const;
   return (
     <span className={styles.blank} data-kind={blank.kind}>

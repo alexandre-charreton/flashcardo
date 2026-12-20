@@ -58,11 +58,12 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
     `GradableBlank`: the domain may not import `src/content`); both event kinds in the sync schema.
   - T-6-04 (reading screen `#/reading/:id`): dev-done. `useReadingData` loads states; `lockText` already exists.
   - T-6-05 (Reading tile, New reading, Redo, Browse → Reading, unlock recording): dev-done.
+  - T-6-06 (e2e reading flows, PHASE_6_RULES, real pack check: 30 readings render on both sizes): dev-done.
 
 ## Next session: start here
 1. `git status` should be clean. Check CI for the last commit by sha (command above). A red CI: use
    systematic-debugging before any new work.
-2. **Phase 6 (Reading)**: build T-6-06, test-first. Phase close: /code-review.
+2. **Phase 6 (Reading)**: all tickets dev-done; close with /code-review on the Phase 6 diff (from 2b09f97), test-first. Phase close: /code-review.
    - T-6-02: the probe facts are in ADR-018 (tags, classes, 6 pictures in `content-src/gsr/resources/images/lesson-images/`,
      277 KB). The page list comes from `tools/lib/gsr.ts` `listLessonPages('content-src/gsr/lessons-3rd')`, titles
      `/^Reading Exerci/`.
