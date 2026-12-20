@@ -65,6 +65,45 @@ export default defineConfig([
     },
   },
   {
+    // ADR-016, ADR-017: sync gets its port, repositories, clock and fetch injected; no storage, UI or browser globals.
+    files: ['src/sync/**/*.ts'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        { object: 'Date', property: 'now', message: 'Use the injected clock.' },
+        { object: 'Math', property: 'random', message: 'Inject randomness.' },
+        { object: 'performance', property: 'now', message: 'Use the injected clock.' },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        { selector: "NewExpression[callee.name='Date'][arguments.length=0]", message: 'Use the injected clock.' },
+      ],
+      'no-restricted-globals': [
+        'error',
+        'window',
+        'document',
+        'navigator',
+        'localStorage',
+        'sessionStorage',
+        'indexedDB',
+        'fetch',
+        'location',
+      ],
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { group: ['react', 'react-*', 'react/*', 'dexie', 'virtual:*'], message: 'src/sync is framework-free.' },
+            {
+              group: ['**/app/**', '**/ui/**', '**/data/db', '**/data/dexie*'],
+              message: 'src/sync uses the repository interfaces only.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['src/ui/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [
@@ -78,6 +117,7 @@ export default defineConfig([
                 '**/data/db',
                 '**/data/dexieRepository',
                 '**/data/dexieProgressRepository',
+                '**/data/dexieSyncStateRepository',
               ],
               message: 'UI talks to storage only through the repository interfaces (ADR-008, ADR-014).',
             },
