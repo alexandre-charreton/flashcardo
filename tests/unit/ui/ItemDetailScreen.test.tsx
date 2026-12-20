@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { ContentPack } from '../../../src/content/schema';
 import type { ContentRepository } from '../../../src/data/contentRepository';
 import { makeSyntheticPack } from '../../support/make-pack';
 import { createMemoryRepository } from '../../support/memory-repository';
+import { EventLog } from '../../support/make-events';
+import { createMemoryProgressRepository } from '../../support/memory-progress';
 import { renderApp } from '../../support/render-app';
+import { counterIds } from '../../support/study-services';
 
 afterEach(() => {
   cleanup();
@@ -61,6 +64,20 @@ describe('ItemDetailScreen', () => {
     expect((await field('Meanings')).textContent).toBe('to wake up (intr.)');
     expect((await field('Type')).textContent).toBe('Word');
     expect(screen.queryByText('Hints', { selector: 'dt' })).toBeNull();
+  });
+
+  it('R36: the item detail shows furigana only over kanji not yet learned', async () => {
+    const log = new EventLog();
+    log.learn('kanji', ['kanji:川']);
+    renderApp({
+      path: detailPath('lesson', 'lesson:deck:1001'),
+      repository: createMemoryRepository(clock, makeSyntheticPack()),
+      progress: createMemoryProgressRepository(counterIds(), { events: log.events }),
+    });
+    const written = await field('Written form');
+    await waitFor(() => {
+      expect([...written.querySelectorAll('rt')].map((rt) => rt.textContent)).toEqual(['やま']);
+    });
   });
 
   it('R49: a deck word shows its example sentence with furigana, the target word emphasised and the English', async () => {

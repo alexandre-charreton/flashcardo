@@ -1,12 +1,25 @@
-/** Services the screens need, provided once by App (ADR-008, ADR-009). The UI reaches storage only through here. */
+/** Services the screens need, provided once by App (ADR-008, ADR-009, ADR-014). The UI reaches storage, time and
+ *  randomness only through here. */
 import { createContext, useContext } from 'react';
 import type { ContentRepository } from '../data/contentRepository';
+import type { ProgressRepository } from '../data/progressRepository';
+import type { Clock, Rng } from '../domain/types';
+import type { ThemeStore } from './theme';
 import type { UpdatePrompt } from './updatePrompt';
 
-export interface AppServices {
+/** What the composition root (src/main.tsx, or a test) injects besides the version label and the update prompt. */
+export interface CoreServices {
+  readonly repository: ContentRepository;
+  readonly progress: ProgressRepository;
+  readonly clock: Clock;
+  readonly rng: Rng;
+  readonly newId: () => string;
+  readonly theme: ThemeStore;
+}
+
+export interface AppServices extends CoreServices {
   readonly versionLabel: string;
   readonly update: UpdatePrompt;
-  readonly repository: ContentRepository;
 }
 
 export const AppServicesContext = createContext<AppServices | null>(null);

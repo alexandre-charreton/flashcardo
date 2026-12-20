@@ -72,12 +72,33 @@ export default defineConfig([
         {
           patterns: [
             {
-              group: ['dexie', 'fake-indexeddb*', '**/data/db', '**/data/dexieRepository'],
-              message: 'UI talks to storage only through ContentRepository (ADR-008).',
+              group: [
+                'dexie',
+                'fake-indexeddb*',
+                '**/data/db',
+                '**/data/dexieRepository',
+                '**/data/dexieProgressRepository',
+              ],
+              message: 'UI talks to storage only through the repository interfaces (ADR-008, ADR-014).',
             },
           ],
         },
       ],
+      // ADR-014 §5: time, randomness and storage come from the injected services.
+      'no-restricted-properties': [
+        'error',
+        { object: 'Date', property: 'now', message: 'Use the injected clock (useAppServices().clock).' },
+        { object: 'Math', property: 'random', message: 'Use the injected rng (useAppServices().rng).' },
+        { object: 'performance', property: 'now', message: 'Use the injected clock.' },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+          message: 'Use the injected clock.',
+        },
+      ],
+      'no-restricted-globals': ['error', 'localStorage', 'sessionStorage', 'indexedDB'],
     },
   },
   {

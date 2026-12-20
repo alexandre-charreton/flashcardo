@@ -9,6 +9,7 @@ import { useRepository } from './appContext';
 import { isBrowsableCategory, meaningWithTransitivity, sourceLabel } from './itemText';
 import { NotFoundScreen } from './NotFoundScreen';
 import { RubyText } from './RubyText';
+import { useKanjiLearned } from './study/useStudyData';
 import { WrittenForm } from './WrittenForm';
 
 type ItemState =
@@ -16,7 +17,6 @@ type ItemState =
   | { readonly status: 'ready'; readonly item: Item | null }
   | { readonly status: 'error'; readonly message: string };
 
-const notLearned = (): boolean => false;
 const capitalised = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 const readings = (list: readonly string[]): string => (list.length === 0 ? '—' : list.join('、'));
 
@@ -76,11 +76,12 @@ function KanjiFields({ item }: { readonly item: KanjiItem }): React.JSX.Element 
 }
 
 function LessonFields({ item }: { readonly item: LessonItem }): React.JSX.Element {
+  const isKanjiLearned = useKanjiLearned();
   return (
     <>
       <Field term="Written form">
         <span className={styles.written}>
-          <WrittenForm segments={item.furigana} isLearned={notLearned} />
+          <WrittenForm segments={item.furigana} isLearned={isKanjiLearned} />
         </span>
       </Field>
       <Field term="Reading">

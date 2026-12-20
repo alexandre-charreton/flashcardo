@@ -6,7 +6,10 @@ import type { ContentRepository } from '../../../src/data/contentRepository';
 import { itemPath } from '../../../src/ui/itemText';
 import { makeSyntheticPack } from '../../support/make-pack';
 import { createMemoryRepository } from '../../support/memory-repository';
+import { EventLog } from '../../support/make-events';
+import { createMemoryProgressRepository } from '../../support/memory-progress';
 import { renderApp } from '../../support/render-app';
+import { counterIds } from '../../support/study-services';
 
 afterEach(() => {
   cleanup();
@@ -116,6 +119,17 @@ describe('BrowseScreen', () => {
     expect(rows[2]?.textContent).toContain('L3');
     expect(rows[2]?.querySelectorAll('rt')).toHaveLength(2);
     expect(rows[3]?.textContent).toContain('to wake up (intr.)');
+  });
+
+  it('R36: furigana disappears in Browse over a kanji that is learned in Kanjis', async () => {
+    const log = new EventLog();
+    log.learn('kanji', ['kanji:山']);
+    const progress = createMemoryProgressRepository(counterIds(), { events: log.events });
+    renderApp({ path: '/browse/lesson', repository: withPack(), progress });
+    const rows = await rowsOf('6 items');
+    await waitFor(() => {
+      expect([...(rows[2]?.querySelectorAll('rt') ?? [])].map((rt) => rt.textContent)).toEqual(['かわ']);
+    });
   });
 
   it('R31: expressions carry an expression label in the list', async () => {

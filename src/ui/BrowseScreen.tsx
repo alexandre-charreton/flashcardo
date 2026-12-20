@@ -10,10 +10,10 @@ import { KanaChart } from './KanaChart';
 import { NotFoundScreen } from './NotFoundScreen';
 import { useItemPages } from './useItemPages';
 import { usePackInfo } from './usePackInfo';
+import { useKanjiLearned } from './study/useStudyData';
 import { WrittenForm } from './WrittenForm';
 
 const CATEGORIES: readonly Category[] = ['kana', 'kanji', 'lesson', 'reading'];
-const notLearned = (): boolean => false;
 /** The kana have their own chart (KanaChart.tsx). */
 type ListItem = KanjiItem | LessonItem;
 const isListItem = (item: Item): item is ListItem => item.category !== 'kana';
@@ -34,7 +34,13 @@ export interface ListLinkState {
   readonly listSearch: string;
 }
 
-function Row({ item }: { readonly item: ListItem }): React.JSX.Element {
+function Row({
+  item,
+  isKanjiLearned,
+}: {
+  readonly item: ListItem;
+  readonly isKanjiLearned: (kanji: string) => boolean;
+}): React.JSX.Element {
   const { search } = useLocation();
   const state: ListLinkState = { listSearch: search };
   let content: React.JSX.Element;
@@ -52,7 +58,7 @@ function Row({ item }: { readonly item: ListItem }): React.JSX.Element {
     content = (
       <>
         <span className={styles.word}>
-          <WrittenForm segments={item.furigana} isLearned={notLearned} />
+          <WrittenForm segments={item.furigana} isLearned={isKanjiLearned} />
         </span>
         <span className={styles.text}>
           {item.reading !== item.written && (
@@ -128,6 +134,7 @@ function ItemList({
   readonly lesson: number | undefined;
 }): React.JSX.Element {
   const { state, showMore } = useItemPages(category, lesson);
+  const isKanjiLearned = useKanjiLearned();
   return (
     <>
       <div className={styles.toolbar}>
@@ -144,7 +151,7 @@ function ItemList({
         <>
           <ul aria-label="Items" className={styles.list}>
             {state.items.filter(isListItem).map((item) => (
-              <Row key={item.id} item={item} />
+              <Row key={item.id} item={item} isKanjiLearned={isKanjiLearned} />
             ))}
           </ul>
           {state.items.length < state.total && (
