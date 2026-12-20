@@ -28,7 +28,10 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
     an unmarked word with the same meaning; the rules report ignored test files that failed to run.
   - Also in this range: the Kanas browse gojūon chart with a Hiragana | Katakana switch (user requests, decisions.md
     2026-12-20).
-- Phases 4–7: not started.
+- Phase 4 (core UI): **in progress**. Design committed ("Phase 4 design: …"): architecture §13, ADR-014 (study storage
+  and services), ADR-015 (session runtime, timer bar, dark mode), tickets T-4-01 … T-4-08. Build order: T-4-01, 02, 03,
+  04, 05, 06, 07, 08. Ticket statuses are in their front matter.
+- Phases 5–7: not started.
 
 ## Next session: start here
 1. `git status` should be clean. Check CI for the last commit by sha (command above). A red CI: use

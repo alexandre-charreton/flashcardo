@@ -1,6 +1,6 @@
 # Flashcardo — Architecture
 
-Version: Phase 2 design (2026-12-19, updated the same day for the GSR-source decisions; Phase 1 design 2026-12-18). Owner: architect. Baseline: `PLAN.md` §2. Requirements: `docs/requirements.md` v1.0.
+Version: Phase 4 design (2026-12-20; Phase 3 design 2026-12-20, Phase 2 design 2026-12-19, Phase 1 design 2026-12-18). Owner: architect. Baseline: `PLAN.md` §2. Requirements: `docs/requirements.md` v1.0.
 Decisions are recorded as ADRs in `docs/adr/`. This file describes the system as it is designed **now**: Phase 1 in detail,
 later phases as a sketch that each phase's design will refine (with new ADRs where a choice is significant). Phase 2
 (content pipeline) is detailed in §10. Questions for the PO are in §11, at the end (all decided).
@@ -288,7 +288,7 @@ file picker, stored in IndexedDB, uploaded to Drive appdata (Phase 5).
 |---|---|
 | 2 Content | Designed in §10 (ADR-006 … ADR-010). |
 | 3 Engine | Designed in §12 (ADR-011 … ADR-013). |
-| 4 Core UI | Home tiles, Learn/Revise/Quiz, TimerBar (`requestAnimationFrame`, injected clock), Settings, dark mode (`prefers-color-scheme` + `data-theme`). |
+| 4 Core UI | Designed in §13 (ADR-014, ADR-015). |
 | 5 Sync | Drive adapter behind `SyncPort`, FakeAdapter for tests, sync status UI. |
 | 6 Reading | GSR extractor from the **fork** (the English clone has no exercise pages, ADR-007); reading pages (R38) taken from the fork as is, English or French (D5 relaxed, decisions.md 2026-12-19); pack schema v2 (`readings`, `assets` for pictures), unlock rule R39, typed answers R40/R41, self-marking. |
 | 7 Grammar & polish | Grammar items R30/R52 (pack schema v3). Instructions, page titles and grammar-index explanations come from the **fork** as is, English or French, no language check (R30.2, R52.4; §11 Q-A); the grammar point name drops a leading "Lesson n" / "Leçon n" (R52.4.1); a page without instruction is shown without one and named in the build report (R30.2). Stats, JSON backup, performance, accessibility. |
@@ -687,3 +687,109 @@ writes, per R-number of Phase 3, the test titles and their results.
 | T-3-07 | Learning session plan | T-3-03, T-3-06 |
 | T-3-08 | Reading unlock counts and typed-answer matching | T-3-03 |
 | T-3-09 | Phase 3 closure: traceability, rules report, property tests | all |
+
+## 13. Phase 4 slice in detail: core UI (ADR-014, ADR-015)
+
+Scope (PLAN §3): Home (4 tiles), Learn, Revise, Quiz, TimerBar, answer feedback, Settings, dark mode. Goal: usable daily
+on the PC (fast track: no demo gate; the final demo comes after Phase 7). The Phase 3 engine is wired as is. No new
+dependency.
+
+Rules realised here (UI and storage side): R1, R2, R3, R4, R51 (tiles); R10, R43, R48, R49, R52.1–3 (Learning); R11–R15,
+R17, R18, R44–R46 (Revision and Quiz sessions and their stored answers); R19–R21, R25, R27, R34–R37 (questions on
+screen, furigana from the real learned set); R22, R23, R47 (timer bar and feedback). R42 (Reading tile buttons) and the
+reading content come in Phase 6, R30/R52.4 (grammar) in Phase 7: the Reading tile is shown (R1) with its buttons disabled.
+
+### 13.1 Storage (ADR-014)
+Dexie `version(2)` adds two tables and keeps `meta` and `items`:
+- `events: 'id, ts'`: the progress events of ADR-011, one row per event, stored **as each event happens** (a session
+  left early keeps what it recorded, R44). `put` by id, so storing the same event twice changes nothing (sync union).
+- `local: 'key'`: per-device rows `{ key: 'device', value: string }` (the device id, made once) and
+  `{ key: 'settings', value: EngineSettings }`. Settings stay per device in Phase 4; Phase 5 decides whether they sync.
+- The theme choice (`'system' | 'light' | 'dark'`) is kept in `localStorage['flashcardo.theme']`, read synchronously at
+  start-up so the first paint already has the right colours.
+
+```ts
+// src/data/progressRepository.ts (interface only)
+export interface ProgressRepository {
+  listEvents(): Promise<ProgressEvent[]>;            // every stored event, any order
+  appendEvent(event: ProgressEvent): Promise<void>;  // same id again → no change
+  deviceId(): Promise<string>;                       // made once with newId(), then stable
+  getSettings(): Promise<EngineSettings>;            // DEFAULT_SETTINGS when none stored or the stored one is invalid
+  saveSettings(settings: EngineSettings): Promise<void>; // rejects settings that validateSettings refuses
+}
+// ContentRepository gains (both implementations, contract-tested):
+listAllItems(category: 'kana' | 'kanji' | 'lesson'): Promise<Item[]>;   // Genki order
+listItemIds(category: 'kana' | 'kanji' | 'lesson'): Promise<string[]>;  // Genki order
+```
+
+### 13.2 Services and composition (ADR-014)
+`AppServices` gains `progress: ProgressRepository`, `clock: Clock`, `rng: Rng`, `newId: () => string` and
+`theme: ThemeStore`. The app (`src/main.tsx`, `src/app/`) passes `systemClock` (`Date.now`), `cryptoRng()`
+(`crypto.getRandomValues`, ADR-013), `crypto.randomUUID` and `localThemeStore(window)`. Component tests pass a fixed
+clock, `seededRng(n)`, a counter for ids and in-memory repositories (`tests/support/`). Nothing under `src/ui` reads the
+system clock, `Math.random`, `localStorage` or IndexedDB directly (an ESLint rule for `src/ui` forbids `Date.now`,
+`Math.random`, `localStorage` and `dexie`).
+
+`useStudyData()` (src/ui/study/useStudyData.ts) loads the events once and returns `{ events, progress, isKanjiLearned }`
+(`projectProgress`, and `kanji => isLearned(progress, 'kanji:' + kanji)`). The Browse and detail screens now pass this
+predicate to `WrittenForm` (R36), replacing Phase 2's `() => false`.
+
+`createSessionRecorder(deps, category, mode)` (src/ui/study/recorder.ts) makes and stores the events of one session:
+`start()` → `sessionStarted`, `answer(itemId, outcome)` → `answer`, `learned(itemIds)` → `learned`. Each returns the
+event it stored, so the screen can add it to its in-memory list without reading the log again.
+
+### 13.3 Screens and routes
+| Route | Screen | Content |
+|---|---|---|
+| `#/` | HomeScreen | h1 "Hello Flashcardo" (US-1.1.1 cites it), a list of 4 category tiles (R1), then the Phase 2 content-pack section. Tile (R51): name, "K / T known" (R2, R4), a progress bar (`role="progressbar"`, value K, max T), "Last activity: 2 days ago" or "Never" (R3), links Learn / Revise / Quiz. Kanjis and Lessons without a pack: "Import a content pack to study Kanjis." and a link instead of the buttons. Reading tile: name, "Readings come in a later version.", disabled buttons "New reading" and "Redo" (R42 in Phase 6). |
+| `#/learn/:category` | LearnScreen | R48: the next N unlearned items (R46, R48.1 start lesson) as Learn cards (R52.1–3, R49), "Next" per card, then untimed checks (every new item once, mixed with the 3 weak older items), then the result screen, which stores the `learned` event (R48.3, R43). Nothing left: "You have learned every item in Kanas." |
+| `#/revise/:category`, `#/quiz/:category` | PracticeScreen | `planPractice` (R45, R46, R18/R44): empty → a message ("Learn some items first." when nothing is learned, else "Nothing to revise right now: every learned item is perfect or resting."); else one question per item with the timer bar (R22, R23, R47), feedback (R47.1–3), each answer stored at once, "End session" (keeps what was answered, R44), then the result screen (correct / asked; in Quiz each item's score before → after, R13–R15). |
+| `#/settings` | SettingsScreen | session sizes (R46), T0/T10 (R47), Kanjis and Lessons start lessons (R48.1), theme (System / Light / Dark). "Save settings" validates with `validateSettings`, shows each problem next to its field, and stores only valid settings. The theme applies at once. |
+| `kana`, `kanji`, `lesson` only | | `reading` or an unknown category on the study routes shows "Page not found." |
+
+Header navigation: Home, Browse, Settings, Import. The study screens keep it (leaving is allowed; R44, R48.3 say what a
+left session keeps).
+
+### 13.4 Questions, timer and feedback (ADR-015)
+- `FaceView` renders a `Face` (ADR-012): kana, kanji and readings in Japanese type (`lang="ja"`), rōmaji and meanings
+  as text, words through `WrittenForm` with the learned-kanji predicate and the face's `furigana` flag (R36, R37).
+- `QuestionView` shows an instruction per format, the prompt face, the hints (R34), and 4 option buttons. Keys 1–4 choose
+  an option and Enter or Space continues (PC use). After an answer the buttons are disabled; the chosen option is marked
+  correct or wrong and the correct one is highlighted (`data-result="correct" | "wrong" | "answer"`), with a status line:
+  "Correct!", "Wrong: the answer is highlighted." or "Time is up: the answer is highlighted." (R47).
+- Advance: correct → next question after `CORRECT_FEEDBACK_MS` (1.2 s, R47.1); wrong or time-out → a "Continue"
+  button, no auto-advance (R47.2, R47.3). Learning checks use the same feedback, untimed (R48.2).
+- `TimerBar` (Revision and Quiz only): fixed at the top, full width, `role="timer"`, a fill whose width is the share of
+  time left and whose colour is `timerColour` (exposed as `data-colour`), and the label `secondsLeftLabel` ("7 s"). It
+  repaints on `requestAnimationFrame` from the injected clock; the time-out itself is one `setTimeout(allowedMs)`, so it
+  fires even when frames are throttled. The time allowed is `timeAllowedMs(score, settings)` (R23, R47). The bar stops
+  when the question is answered.
+- Pure helpers (`src/ui/study/feedback.ts`): `outcomeOf(question, chosenIndex | null)`, `autoAdvanceMs(outcome)`,
+  `instructionOf(format)`. Unit-tested in node.
+
+### 13.5 Dark mode and tokens (ADR-002, ADR-015)
+`global.css` keeps the light tokens on `:root` and adds a dark set under `[data-theme="dark"]` and under
+`@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) }`, plus `color-scheme`. New tokens: timer
+colours (`--timer-green|yellow|orange|red`), feedback (`--color-correct`, `--color-wrong`, their soft backgrounds),
+`--color-track`. `ThemeStore.choose(choice)` stores the choice and sets or removes `data-theme` on `<html>`.
+
+### 13.6 Tests
+- Component tests (jsdom) per screen with the memory repositories, a fixed clock, `seededRng` and Vitest fake timers
+  (`toFake` includes `requestAnimationFrame`, `setTimeout`, `Date`). Titles cite R-numbers.
+- E2E (`tests/e2e/study.spec.ts`, projects `pixel7` and `desktop`): synthetic pack import, a Kanas Learning session to its
+  result, the Home tile after it, a Revision with a time-out (Playwright `page.clock`, no real wait), a Quiz whose
+  correct and wrong answers change the result screen's scores, Settings saved and kept after a reload, dark theme. The
+  e2e helper answers kana questions from `KANA_ITEMS` (it reads the prompt and `data-format`).
+- T-4-08 adds the Phase 4 traceability test: each Phase 4 rule is cited by a UI, data, app or e2e test title.
+
+### 13.7 Ticket map
+| Ticket | Title | Depends on |
+|---|---|---|
+| T-4-01 | Progress storage (Dexie v2: events, device id, settings) and whole-category item reads | — |
+| T-4-02 | Study services: clock, RNG, ids, theme store, study data hook, session recorder; real furigana in Browse | T-4-01 |
+| T-4-03 | Settings screen and dark mode | T-4-02 |
+| T-4-04 | Home: the four category tiles | T-4-02 |
+| T-4-05 | Question view, timer bar and answer feedback | T-4-02 |
+| T-4-06 | Revision and Quiz sessions | T-4-03, T-4-05 |
+| T-4-07 | Learning sessions: Learn cards, checks, result | T-4-03, T-4-05 |
+| T-4-08 | Phase 4 closure: e2e study flows, traceability | T-4-04, T-4-06, T-4-07 |
