@@ -17,10 +17,10 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
 ## Where we are (2026-12-20)
 - Phase 0, Phase 1: done.
 - Phase 2 (content pipeline, tickets T-2-01 … T-2-13 in docs/tasks/):
-  - T-2-01 … T-2-05: dev-done, pushed (last push 366bd23, T-2-05; CI for 0420a9e green).
+  - T-2-01 … T-2-07: dev-done, pushed (T-2-07 last; CI for 135bfcb green).
   - Design updates for the French GSR source: applied and pushed (ae51f21). Process change: 7d40438.
   - KANJIDIC2 is downloaded on the dev PC (content-src/kanjidic/, git-ignored; details in T-2-05 Dev report).
-  - Next: T-2-06 (needs 04+05), then T-2-07, T-2-08, T-2-09 … T-2-13 in `depends-on` order. If a ticket is
+  - Next: T-2-08, then T-2-09 … T-2-13 in `depends-on` order. If a ticket is
     `in-progress` on resume, read its Dev report / progress note and `git status`.
 - Phases 3–7: not started.
 
