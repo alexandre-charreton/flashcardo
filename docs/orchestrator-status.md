@@ -46,12 +46,15 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
     showed a never-connected device as connected; a Disconnect during a popup or a run was undone; the CSP blocked the
     token revoke; duplicate Drive file names split the devices; custom settings from before Phase 5 were never sent.
   - Security review: `docs/reviews/security-phase-5.md` (done by hand; no open finding).
-- Phase 6 (Reading): next. Phase 7: not started.
+- Phase 6 (Reading): **in progress**. Design: architecture §15, ADR-018 (reading content: pack schema v2, safe node
+  tree, blanks, pictures), ADR-019 (unlock and attempt events, grading, screens), tickets T-6-01 … T-6-06 (build in
+  that order). Phase 7: not started.
 
 ## Next session: start here
 1. `git status` should be clean. Check CI for the last commit by sha (command above). A red CI: use
    systematic-debugging before any new work.
-2. **Phase 6 (Reading)**: run `/next-phase` (design first: architecture, ADRs, tickets T-6-*), then build.
+2. **Phase 6 (Reading)**: the design is committed. Build the next ticket whose status is not `dev-done` (T-6-01 …
+   T-6-06, in order), test-first. Phase close: /code-review.
 3. **For the user** (once, before the final demo): add the GitHub repository variable `VITE_GOOGLE_CLIENT_ID` (repo
    Settings → Secrets and variables → Actions → Variables → New repository variable) with the value from `.env.local`.
    Until then the deployed app shows sync as not set up.

@@ -290,7 +290,7 @@ file picker, stored in IndexedDB, uploaded to Drive appdata (Phase 5).
 | 3 Engine | Designed in §12 (ADR-011 … ADR-013). |
 | 4 Core UI | Designed in §13 (ADR-014, ADR-015). |
 | 5 Sync | Designed in §14 (ADR-016, ADR-017). |
-| 6 Reading | GSR extractor from the **fork** (the English clone has no exercise pages, ADR-007); reading pages (R38) taken from the fork as is, English or French (D5 relaxed, decisions.md 2026-12-19); pack schema v2 (`readings`, `assets` for pictures), unlock rule R39, typed answers R40/R41, self-marking. |
+| 6 Reading | Designed in §15 (ADR-018, ADR-019). |
 | 7 Grammar & polish | Grammar items R30/R52 (pack schema v3). Instructions, page titles and grammar-index explanations come from the **fork** as is, English or French, no language check (R30.2, R52.4; §11 Q-A); the grammar point name drops a leading "Lesson n" / "Leçon n" (R52.4.1); a page without instruction is shown without one and named in the build report (R30.2). Stats, JSON backup, performance, accessibility. |
 
 ## 9. Design review notes for the PO (Phase 1)
@@ -910,3 +910,53 @@ Phase close runs /security-review as well as /code-review.
 | T-5-05 | Google sign-in token source and the sync controller | T-5-04 |
 | T-5-06 | Sync UI: Settings section, Home status line, triggers, wiring and CI variable | T-5-05 |
 | T-5-07 | Phase 5 closure: Content-Security-Policy, two-device e2e sync, traceability | T-5-06 |
+
+## 15. Phase 6 slice in detail: Reading (ADR-018, ADR-019)
+Requirements: R8, R9, R38–R42, plus R2/R3/R51 for the Reading tile, R44 (readings never count for spacing), D3 (the new
+events sync) and R24 (pictures only in the pack).
+
+### 15.1 Content (ADR-018)
+- Pack schema version 2 adds `readings: ReadingEntry[]` and `counts.readings`. Version 1 packs still import (no readings).
+- `ReadingEntry { id: 'reading:<lesson>-<slug>', lesson, order, title, ref, instructions: ReadingNode[],
+  body: ReadingNode[], blanks: ReadingBlank[], images: Record<file, dataUrl> }`.
+- `ReadingNode` = text | ruby | br | blank | img | element (fixed tags; roles mapped from GSR classes). The app renders
+  it with React elements only (`src/ui/reading/ReadingBody.tsx`). No `innerHTML`.
+- `ReadingBlank { kind: 'auto' | 'self' | 'free', accepted: string[], hint?, furigana?, width? }`.
+- Built by `tools/lib/pack/readings.ts` from the fork's 30 reading pages. The build report gives counts per page and
+  kind, and the dropped buttons and icons. Pictures come from `resources/images/lesson-images/` as data URLs.
+- Storage: Dexie v4 `readings: 'id, order'`, written by `replacePack` in the same transaction. `ContentRepository`
+  gains `listReadings(): Promise<ReadingSummary[]>` (id, lesson, order, title, ref, counted blanks) and
+  `getReading(id): Promise<ReadingEntry | null>`.
+
+### 15.2 Progress (ADR-019)
+- Events `readingUnlocked { readingIds }` and `readingAttempt { readingId, correct, counted }`, in the log and in the
+  sync schema. No sessions: readings stay out of scores and spacing.
+- `src/domain/reading.ts`: `readingStates`, `readingSummary` (known / total, last activity, next, done list).
+- `src/domain/readingGrade.ts`: `gradeAuto`, `attemptResult` (R40, R41).
+
+### 15.3 Screens and routes
+- Home Reading tile (R42, R51), `#/reading/next`, `#/reading/redo`, `#/reading/:id`, Browse → Reading list.
+- The reading screen: text fields at the blanks, "Check answers", ✓/✗ with accepted answers, self-marking for long
+  and English answers, the result line. It writes the `readingAttempt` once the attempt is finished, then asks for a
+  sync (as after a session).
+- `useReadingData` loads the readings, the items and the events. It writes `readingUnlocked` for new unlocks and
+  re-reads on the sync revision.
+
+### 15.4 Tests
+- Unit: the schema (tree limits, tags, roles, data URLs), the extractor on synthetic pages (tags, roles, blanks, kinds,
+  pictures, failures), the domain (unlock, stays unlocked, known, next, done, grading), the screens (jsdom, fake timers
+  not needed: untimed).
+- e2e (`tests/e2e/reading.spec.ts`, pixel7 and desktop): the synthetic pack's reading unlocks after learning, is
+  answered with typed and self-marked answers, shows its result, and appears in Redo; a locked reading shows what it
+  needs.
+- Traceability: every Phase 6 rule is cited by a test title (PHASE_6_RULES).
+
+### 15.5 Ticket map
+| Ticket | Scope | Depends on |
+|---|---|---|
+| T-6-01 | Pack schema v2 (readings, node tree, blanks, images), Dexie v4 `readings`, repository methods | — |
+| T-6-02 | Reading extractor in the pack build (tree, blanks, kinds, pictures, report) | T-6-01 |
+| T-6-03 | Domain: reading events, states, summary, grading; sync event schema | T-6-01 |
+| T-6-04 | Reading screen (`#/reading/:id`): body, fields, check, self-marking, result, attempt | T-6-03 |
+| T-6-05 | Reading tile, `#/reading/next`, `#/reading/redo`, Browse → Reading, unlock recording | T-6-04 |
+| T-6-06 | e2e flows, traceability, the real pack build check | T-6-02, T-6-05 |
