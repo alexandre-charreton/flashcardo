@@ -22,9 +22,27 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
     (GSR commit read from an enclosing repo; huge files read before the size check; no retry after a failed import /
     same file not choosable again; extra words with a lesson outside 0–23 silently dropped).
 - Phase 3 (engine, pure `src/domain`): design done (architecture §12, ADR-011 … ADR-013, tickets T-3-01 … T-3-09).
-  Done: T-3-01 … T-3-07. Build in order: T-3-08, T-3-09. If a ticket is `in-progress`
-  on resume, read its Dev report / progress note and `git status`.
+  **T-3-01 … T-3-08 dev-done and pushed** (last: T-3-08 `7b70187`; CI passed on T-3-07 `5b928d2` and earlier).
+  Only T-3-09 (Phase 3 closure) is left, then the Phase 3 close.
 - Phases 4–7: not started.
+
+## Next session: start here
+1. `git status` should be clean and `git log -1` should be the status-note commit after `7b70187`. Check CI for both by
+   sha (command above). A red CI: use systematic-debugging before any new work.
+2. **T-3-09** (`docs/tasks/T-3-09.md`, depends on T-3-01 … T-3-08), test-first as usual:
+   - `PHASE_3_RULES` and the Phase 3 traceability test in `tests/unit/project/criteria-coverage.test.ts` (same pattern as
+     `PHASE_2_RULES`);
+   - `tools/rules-report.ts` + npm script `rules-report`, writing `docs/reviews/phase-3-rules-report.md`;
+   - `tests/unit/domain/engine-scenario.test.ts`, one scenario across the engine modules.
+3. **Phase 3 close:** /code-review (high) on the phase diff `143dbc6..HEAD` (the Phase 2 close commit to now), fix the
+   findings test-first in one "Phase 3 close" commit, push, check CI, update this file and the memory note.
+4. **Phase 4 (core UI)**: run /next-phase. Design first (architecture, ADRs, tickets T-4-*), then build with the
+   frontend-design skill and the Playwright flows on `pixel7` and `desktop`.
+
+Phase 3 modules for reference (all in `src/domain`, pure, clock/RNG injected; RNG is `seededRng` from `random.ts`):
+`random`, `score`, `settings`, `timer`, `events`, `progress`, `pools`, `formats`, `faces` (shared by the next two),
+`distractors`, `questions`, `learning`, `readingRules`. Test helpers: `tests/support/make-events.ts`,
+`make-progress.ts`, `make-items.ts`, `faces.ts`.
 
 ## Key decisions to remember (details in docs/po/decisions.md)
 - GSR: use the **French fork** (content-src/gsr/) for all GSR text; mixed English/French OK; app UI stays English.
@@ -57,3 +75,7 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
 - e2e flake: the local test server sometimes resets a connection (`net::ERR_CONNECTION_RESET`), which fails the
   console-error fixture (seen in T-3-03 on pixel7 `content.spec.ts`; passed on rerun). If it becomes frequent, find the
   cause in `tests/e2e/server.ts` (systematic-debugging) instead of retrying.
+- T-3-06: a meaning distractor is refused when any one of its senses equals a sense of the answer, which is stricter than
+  ADR-012 §3's whole-text wording. It's safer for R33; PO to confirm.
+- T-3-08: R39 "once unlocked, stays unlocked" needs stored state and is left to Phase 6. `itemsLeftToUnlock` only
+  counts.
