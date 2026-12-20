@@ -2,8 +2,11 @@
 import type * as React from 'react';
 import { useId } from 'react';
 import { Link } from 'react-router';
+import { readingSummary } from '../domain/reading';
+import { useAppServices } from './appContext';
 import styles from './CategoryTile.module.css';
 import { CATEGORY_LABELS } from './itemText';
+import { useReadingData } from './reading/useReadingData';
 import { timeAgo } from './timeAgo';
 
 export interface TileStatus {
@@ -119,25 +122,56 @@ export function CategoryTile({
   );
 }
 
-/** R1: Reading is shown; its content and buttons (R42) come with the readings (Phase 6). */
+/** R42, R51: known / total, the bar, the last activity, "New reading" and "Redo" (disabled with no done reading). */
 export function ReadingTile(): React.JSX.Element {
+  const { clock } = useAppServices();
+  const data = useReadingData();
+  const name = CATEGORY_LABELS.reading;
+  if (data.status !== 'ready') {
+    return (
+      <Frame mark={MARKS.reading} name={name} actions={null}>
+        {data.status === 'error' ? (
+          <p role="alert" className={styles.empty}>
+            Could not read the readings: {data.message}
+          </p>
+        ) : (
+          <p>Loading…</p>
+        )}
+      </Frame>
+    );
+  }
+  const summary = readingSummary(data.states);
+  const hasContent = summary.total > 0;
   return (
     <Frame
       mark={MARKS.reading}
-      name={CATEGORY_LABELS.reading}
+      name={name}
       actions={
-        <>
-          <button type="button" className={styles.secondary} disabled>
-            New reading
-          </button>
-          <button type="button" className={styles.secondary} disabled>
-            Redo
-          </button>
-        </>
+        hasContent ? (
+          <>
+            <Link to="/reading/next" className={styles.primary}>
+              New reading
+            </Link>
+            {summary.done.length > 0 ? (
+              <Link to="/reading/redo" className={styles.secondary}>
+                Redo
+              </Link>
+            ) : (
+              <button type="button" className={styles.secondary} disabled>
+                Redo
+              </button>
+            )}
+          </>
+        ) : (
+          <Link to="/import" className={styles.secondary}>
+            Import content pack
+          </Link>
+        )
       }
     >
-      <p className={styles.empty}>Readings come in a later version.</p>
-      <p className={styles.when}>Last activity: Never</p>
+      <Meter name={name} known={summary.known} total={summary.total} />
+      <p className={styles.when}>Last activity: {timeAgo(clock.now(), summary.lastActivity)}</p>
+      {!hasContent && <p className={styles.empty}>Import a content pack to study {name}.</p>}
     </Frame>
   );
 }

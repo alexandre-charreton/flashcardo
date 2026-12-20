@@ -7,6 +7,7 @@ import styles from './BrowseScreen.module.css';
 import { useRepository } from './appContext';
 import { CATEGORY_LABELS, isBrowsableCategory, itemCount, itemPath, meaningWithTransitivity } from './itemText';
 import { KanaChart } from './KanaChart';
+import { BrowseReadings } from './reading/BrowseReadings';
 import { NotFoundScreen } from './NotFoundScreen';
 import { useItemPages } from './useItemPages';
 import { usePackInfo } from './usePackInfo';
@@ -201,14 +202,7 @@ export function BrowseScreen(): React.JSX.Element {
       </nav>
       {category === 'kana' && <KanaChart />}
       {(category === 'kanji' || category === 'lesson') && <StoredItems key={category} category={category} />}
-      {category === 'reading' && (
-        <>
-          <div className={styles.toolbar}>
-            <p className={styles.count}>{itemCount(0)}</p>
-          </div>
-          <p className={styles.empty}>Readings will be added in a later version.</p>
-        </>
-      )}
+      {category === 'reading' && <BrowseReadings />}
     </div>
   );
 }

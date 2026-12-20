@@ -135,13 +135,11 @@ describe('HomeScreen', () => {
     expect(within(await tile('Kanas')).getByRole('link', { name: 'Learn Kanas' })).toBeDefined();
   });
 
-  it('R1, R42: the Reading tile is shown with its buttons disabled until readings arrive', async () => {
+  it('R1, R42: the Reading tile is shown and points to the import until readings arrive', async () => {
     renderApp();
     const reading = await tile('Reading');
-    expect(within(reading).getByText('Readings come in a later version.')).toBeDefined();
-    for (const name of ['New reading', 'Redo']) {
-      expect(within(reading).getByRole<HTMLButtonElement>('button', { name }).disabled).toBe(true);
-    }
+    expect(await within(reading).findByText('Import a content pack to study Reading.')).toBeDefined();
+    expect(within(reading).getByRole('link', { name: 'Import content pack' }).getAttribute('href')).toBe('/import');
   });
 
   it('R2: a progress log that cannot be read is shown instead of the tiles', async () => {

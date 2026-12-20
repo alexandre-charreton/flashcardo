@@ -205,10 +205,11 @@ describe('BrowseScreen', () => {
     }
   });
 
-  it('R1: the Reading tab says readings come in a later version', async () => {
+  it('R1: the Reading tab lists the readings of the pack', async () => {
     renderApp({ path: '/browse/reading', repository: withPack() });
-    expect(await screen.findByText('Readings will be added in a later version.')).toBeDefined();
-    expect(screen.getByText('0 items')).toBeDefined();
+    const list = await screen.findByRole('list', { name: 'Readings' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByText('2 items')).toBeDefined();
   });
 
   it('R1: an unknown category shows Page not found', () => {

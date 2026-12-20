@@ -22,6 +22,8 @@ export type ReadingState =
       readonly at: number;
     };
 
+export type DoneReading = Extract<ReadingState, { readonly state: 'done' }>;
+
 /** A reading is known when its latest finished attempt reaches this percent (R42). */
 export const KNOWN_PERCENT = 80;
 
@@ -95,11 +97,11 @@ export interface ReadingSummary {
   readonly next: ReadingState | null;
   /** The first locked reading, for the "still to learn" message, or null. */
   readonly nextLocked: ReadingState | null;
-  readonly done: readonly ReadingState[];
+  readonly done: readonly DoneReading[];
 }
 
 export function readingSummary(states: readonly ReadingState[]): ReadingSummary {
-  const done = states.filter((s) => s.state === 'done');
+  const done = states.filter((s): s is DoneReading => s.state === 'done');
   return {
     known: done.filter((s) => s.known).length,
     total: states.length,

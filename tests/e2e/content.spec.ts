@@ -74,7 +74,7 @@ test.describe('content flow', () => {
     await expect(page.getByText('2 items')).toBeVisible();
 
     await tabs.getByRole('link', { name: 'Reading' }).click();
-    await expect(page.getByText('Readings will be added in a later version.')).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Readings' }).getByRole('listitem')).toHaveCount(2);
   });
 
   test('R36, R49: a word detail shows furigana and its example sentence', async ({ page, app }, testInfo) => {
