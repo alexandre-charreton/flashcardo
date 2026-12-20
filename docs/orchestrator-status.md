@@ -27,7 +27,7 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
 - Phases 4–7: not started.
 
 ## Next session: start here
-1. `git status` should be clean and `git log -1` should be the status-note commit after `7b70187`. Check CI for both by
+1. `git status` should be clean; the last commits are `8e83692` (this note) and `f91581b` (Kanas browse gojūon chart, a user request done after the note). Check CI for both by
    sha (command above). A red CI: use systematic-debugging before any new work.
 2. **T-3-09** (`docs/tasks/T-3-09.md`, depends on T-3-01 … T-3-08), test-first as usual:
    - `PHASE_3_RULES` and the Phase 3 traceability test in `tests/unit/project/criteria-coverage.test.ts` (same pattern as
