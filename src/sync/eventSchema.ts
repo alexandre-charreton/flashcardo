@@ -13,7 +13,14 @@ const EventSchema = z.discriminatedUnion('kind', [
     category: z.enum(['kana', 'kanji', 'lesson', 'reading']),
     mode: z.enum(['learn', 'revise', 'quiz']),
   }),
-  z.object({ ...base, kind: z.literal('answer'), itemId: text, outcome: z.enum(['correct', 'wrong', 'timeout']) }),
+  z.object({
+    ...base,
+    kind: z.literal('answer'),
+    itemId: text,
+    outcome: z.enum(['correct', 'wrong', 'timeout']),
+    // The grammar cue asked (ADR-021 §2); optional, so answers written before Phase 7 still pass.
+    cue: z.number().int().min(0).max(999).optional(),
+  }),
   z.object({ ...base, kind: z.literal('learned'), itemIds: z.array(text).max(1000) }),
   // Readings have no session (ADR-019 §1).
   z.object({ ...noSession, kind: z.literal('readingUnlocked'), readingIds: z.array(text).min(1).max(1000) }),

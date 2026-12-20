@@ -2,8 +2,9 @@
  * What a prompt or an option shows ("faces") and the keys used by the no-ambiguity rule R33 (ADR-012 §2–3).
  * Shared by questions.ts and distractors.ts.
  */
-import { meaningText, type QuestionFormat } from './formats';
+import { meaningText, type WordFormat } from './formats';
 import { isGrammar, isWord, type Item, type WrittenSegment } from './items';
+import type { RichNode } from './richText';
 
 export type Face =
   | { readonly kind: 'kana'; readonly text: string }
@@ -11,12 +12,15 @@ export type Face =
   | { readonly kind: 'kanji'; readonly text: string }
   | { readonly kind: 'reading'; readonly text: string }
   | { readonly kind: 'meaning'; readonly text: string }
-  | { readonly kind: 'word'; readonly segments: readonly WrittenSegment[]; readonly furigana: boolean };
+  | { readonly kind: 'word'; readonly segments: readonly WrittenSegment[]; readonly furigana: boolean }
+  /** A grammar cue or option (ADR-021 §1): authored rich text. */
+  | { readonly kind: 'rich'; readonly nodes: readonly RichNode[] };
 
-export type Side = Face['kind'];
+/** The sides of an item that word formats ask about; a rich face is never a side. */
+export type Side = Exclude<Face['kind'], 'rich'>;
 
-/** [prompt side, answer side] of each format. */
-export const SIDES: Readonly<Record<QuestionFormat, readonly [Side, Side]>> = {
+/** [prompt side, answer side] of each word format. */
+export const SIDES: Readonly<Record<WordFormat, readonly [Side, Side]>> = {
   'kana-to-romaji': ['kana', 'romaji'],
   'romaji-to-kana': ['romaji', 'kana'],
   'kanji-to-meaning': ['kanji', 'meaning'],
@@ -72,5 +76,7 @@ export function sideFace(item: Item, side: Side, furigana = true): Face {
 }
 
 /** The text a face shows, normalised: two options with the same key are duplicates (R50). */
-export const faceKey = (face: Face): string =>
-  normalizeKey(face.kind === 'word' ? face.segments.map((s) => s.text).join('') : face.text);
+export function faceKey(face: Face): string {
+  if (face.kind === 'rich') return JSON.stringify(face.nodes);
+  return normalizeKey(face.kind === 'word' ? face.segments.map((s) => s.text).join('') : face.text);
+}

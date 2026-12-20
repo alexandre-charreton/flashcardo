@@ -7,7 +7,8 @@ import { CORRECT_FEEDBACK_MS } from '../../domain/timer';
 /** `chosenIndex` null = the time ran out (R15, R47.3). */
 export function outcomeOf(question: Question, chosenIndex: number | null): AnswerOutcome {
   if (chosenIndex === null) return 'timeout';
-  return chosenIndex === question.correctIndex ? 'correct' : 'wrong';
+  // A grammar cue may have several right options (decisions.md 2026-12-20).
+  return question.correctIndexes.includes(chosenIndex) ? 'correct' : 'wrong';
 }
 
 /** R47.1: a correct answer moves on after 1.2 s; a wrong answer or a time-out waits for the user (R47.2, R47.3). */
@@ -24,6 +25,7 @@ const INSTRUCTIONS: Readonly<Record<QuestionFormat, string>> = {
   'word-to-meaning': 'What does this mean?',
   'meaning-to-word': 'Which word means this?',
   'written-to-reading': 'How is this read?',
+  'grammar-cue': 'Choose the right answer.',
 };
 
 export function instructionOf(format: QuestionFormat): string {

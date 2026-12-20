@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { KANA_ITEMS, kanaItemById } from '../../../src/content/kana';
 import { pickDistractors } from '../../../src/domain/distractors';
-import type { QuestionFormat } from '../../../src/domain/formats';
+import type { WordFormat } from '../../../src/domain/formats';
 import type { Item, KanaItem } from '../../../src/domain/items';
 import type { Face } from '../../../src/domain/questions';
 import { seededRng } from '../../../src/domain/random';
@@ -216,7 +216,7 @@ describe('distractors', () => {
     ];
     const grammar = [grammarItem('grammar-1'), grammarItem('grammar-2'), grammarItem('grammar-3')];
     const items = [target, ...grammar, ...words];
-    const formats: QuestionFormat[] = ['word-to-meaning', 'meaning-to-word'];
+    const formats: WordFormat[] = ['word-to-meaning', 'meaning-to-word'];
     for (const seed of SEEDS) {
       for (const format of formats) {
         const question = buildQuestion(
@@ -228,9 +228,17 @@ describe('distractors', () => {
         expect(question?.options.map((o) => o.itemId).sort()).toEqual([target.id, ...words.map((w) => w.id)].sort());
       }
     }
-    // Until grammar has its own question (T-7-03), a grammar item gets no word question at all.
+    // A grammar item gets its own question: its cue's options, never a word as a wrong option (ADR-021 §1).
+    const own = buildQuestion(grammar[0] as Item, { categoryItems: items, isKanjiLearned: () => false }, seededRng(1));
+    expect(own?.format).toBe('grammar-cue');
+    expect(own?.options.every((o) => o.itemId === grammar[0]?.id)).toBe(true);
     expect(
-      buildQuestion(grammar[0] as Item, { categoryItems: items, isKanjiLearned: () => false }, seededRng(1)),
+      buildQuestion(
+        grammar[0] as Item,
+        { categoryItems: items, isKanjiLearned: () => false },
+        seededRng(1),
+        'word-to-meaning',
+      ),
     ).toBeNull();
   });
 
@@ -268,7 +276,7 @@ describe('distractors', () => {
       kanjiItem('田', { meanings: ['rice field'] }),
       kanjiItem('木', { meanings: ['tree'] }),
     ];
-    const formats: QuestionFormat[] = ['kanji-to-meaning', 'meaning-to-kanji'];
+    const formats: WordFormat[] = ['kanji-to-meaning', 'meaning-to-kanji'];
     for (const seed of SEEDS) {
       for (const format of formats) {
         const correct: Face =

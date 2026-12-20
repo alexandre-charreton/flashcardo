@@ -60,6 +60,8 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
   - T-7-02 (grammar extractor): dev-done. Real build: 214 items, 2,222 cues, 4 left out, 125 points, pack v3 4.96 MB
     (id f9e85e9a…). User decision 2026-12-20: a cue may have several correct options (166 cues), any is right; R30
     amended, `GrammarCue.correct` is a list. 55 titles are shared by several pages: show `ref` beside the title in T-7-05.
+  - T-7-03 (engine: `grammar-cue` format, rich face, cue choice, `lastCue`, `correctIndexes`): dev-done. Minimal UI so a
+    grammar answer is graded right; T-7-04 wires `lastCueOf`, the cue in the answer event, the instruction and the timer.
   - T-6-01 (pack schema v2, readings storage): dev-done. `PackInfo.readingCount`; Dexie v4 `readings`; the tree is
     checked by an iterative walk (no recursive zod); `assemblePack` takes optional `readings` (version 1 without
     them).
@@ -78,7 +80,7 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
 ## Next session: start here
 1. `git status` should be clean. Check CI for the last commit by sha (command above). A red CI: use
    systematic-debugging before any new work.
-2. **Phase 7 (Grammar & polish)**: T-7-01 and T-7-02 done; build T-7-03 … T-7-06 in order, test-first (`docs/tasks/T-7-*.md`, architecture
+2. **Phase 7 (Grammar & polish)**: T-7-01 … T-7-03 done; build T-7-04 … T-7-06 in order, test-first (`docs/tasks/T-7-*.md`, architecture
    §16). Probe facts are in ADR-020 (214 grammar items, 4 pages left out, 2,222 cues, options 2–6, index sections).
    Phase close: /code-review. Then the product-owner `/review` of all phases, correction rounds, and the final demo.
    - e2e seeding of progress: `seedEvents` in `tests/e2e/study-helpers.ts` (used by `reading.spec.ts`).

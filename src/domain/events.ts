@@ -25,6 +25,8 @@ export interface AnswerEvent extends EventBase {
   readonly sessionId: string;
   readonly itemId: string;
   readonly outcome: AnswerOutcome;
+  /** The grammar cue that was asked (ADR-021 §2); absent for other items and in answers written before Phase 7. */
+  readonly cue?: number;
 }
 
 /** Written at the Learning result screen (R48.3). */

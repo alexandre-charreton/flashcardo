@@ -11,8 +11,9 @@ type Result = 'correct' | 'wrong' | 'answer' | undefined;
 
 function resultOf(index: number, question: Question, state: AnswerState): Result {
   if (state.kind !== 'answered') return undefined;
-  if (index === state.chosenIndex) return index === question.correctIndex ? 'correct' : 'wrong';
-  return index === question.correctIndex ? 'answer' : undefined;
+  const right = question.correctIndexes.includes(index);
+  if (index === state.chosenIndex) return right ? 'correct' : 'wrong';
+  return right ? 'answer' : undefined;
 }
 
 export function QuestionView({

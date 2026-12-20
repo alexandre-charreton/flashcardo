@@ -48,6 +48,15 @@ describe('parseEvent', () => {
     }
   });
 
+  it('D3: an answer event with a cue passes the sync schema; a bad cue is refused', () => {
+    const graded = { ...answer, itemId: 'lesson:gr:4-grammar-1', outcome: 'correct', cue: 3 };
+    expect(parseEvent(graded)).toEqual(graded);
+    expect(parseEvent({ ...graded, cue: 0 })).toEqual({ ...graded, cue: 0 });
+    for (const cue of [-1, 1.5, '2', Number.NaN, 1000]) {
+      expect(parseEvent({ ...graded, cue }), String(cue)).toBeNull();
+    }
+  });
+
   it('D3: reading events pass the sync schema; damaged ones are refused', () => {
     const unlocked = { kind: 'readingUnlocked', id: 'r1', ts: 10, device: 'pc', readingIds: ['reading:1-literacy-7'] };
     const attempt = {

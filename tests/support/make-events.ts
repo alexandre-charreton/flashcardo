@@ -26,8 +26,16 @@ export class EventLog {
     return sessionId;
   }
 
-  answer(sessionId: string, itemId: string, outcome: AnswerOutcome): this {
-    this.events.push({ ...this.base(), kind: 'answer', sessionId, itemId, outcome });
+  /** `cue`: the grammar cue that was asked (ADR-021 §2); absent for other items. */
+  answer(sessionId: string, itemId: string, outcome: AnswerOutcome, cue?: number): this {
+    this.events.push({
+      ...this.base(),
+      kind: 'answer',
+      sessionId,
+      itemId,
+      outcome,
+      ...(cue === undefined ? {} : { cue }),
+    });
     return this;
   }
 

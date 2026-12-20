@@ -9,6 +9,7 @@ import {
   meaning,
   question,
   reading,
+  rich,
   romaji,
   word,
   YAMAKAWA,
@@ -162,6 +163,38 @@ describe('QuestionPlayer', () => {
     expect(onNext).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(onNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('R30: a grammar cue shows its prompt and options as rich text, and a wrong answer highlights every right option', () => {
+    const cue = question(
+      'grammar-cue',
+      rich('これは', { t: 'b', c: ['ねこ'] }, 'です'),
+      [rich('みます'), rich('みるます'), rich('ごらんになります'), rich('みいます')],
+      { correctIndexes: [0, 2], cue: 1 },
+    );
+    const { answered } = play(cue);
+    expect(screen.getByTestId('prompt').textContent).toBe('これはねこです');
+    expect(screen.getByTestId('prompt').querySelector('b')?.textContent).toBe('ねこ');
+    expect(options().map((b) => b.textContent?.replace(/^\d/, ''))).toEqual([
+      'みます',
+      'みるます',
+      'ごらんになります',
+      'みいます',
+    ]);
+    fireEvent.click(options()[1] as HTMLButtonElement);
+    expect(answered).toEqual(['wrong']);
+    expect(options().map((b) => b.dataset.result ?? '')).toEqual(['answer', 'wrong', 'answer', '']);
+  });
+
+  it('R30: choosing the second right option of a grammar cue is a correct answer', () => {
+    const cue = question('grammar-cue', rich('みる'), [rich('みます'), rich('みるます'), rich('ごらんになります')], {
+      correctIndexes: [0, 2],
+    });
+    const { answered } = play(cue);
+    fireEvent.click(options()[2] as HTMLButtonElement);
+    expect(answered).toEqual(['correct']);
+    // The other right option is shown too: the feedback marks every right one.
+    expect(options().map((b) => b.dataset.result ?? '')).toEqual(['answer', '', 'correct']);
   });
 
   it('R47: a time-out highlights the correct option and waits for Continue', () => {

@@ -10,6 +10,8 @@ export interface ItemProgress {
   readonly score: number;
   readonly learnedAt: number | null;
   readonly lastAskedAt: number | null;
+  /** The cue of the latest answer that has one (grammar, ADR-021 §2). */
+  readonly lastCue?: number;
 }
 
 export interface SessionSummary {
@@ -78,6 +80,7 @@ export function projectProgress(events: readonly ProgressEvent[]): Progress {
         ...current,
         score: session.mode === 'quiz' ? scoreAfterQuizAnswer(current.score, event.outcome) : current.score,
         lastAskedAt: event.ts,
+        ...(event.cue === undefined ? {} : { lastCue: event.cue }),
       });
       if (!session.askedItemIds.includes(event.itemId)) session.askedItemIds.push(event.itemId);
     } else if (event.kind === 'learned') {
@@ -97,6 +100,11 @@ export function projectProgress(events: readonly ProgressEvent[]): Progress {
 
 export function scoreOf(progress: Progress, itemId: string): number {
   return progress.items.get(itemId)?.score ?? INITIAL_SCORE;
+}
+
+/** The cue of the item's latest answer that has one; undefined before any (R30, ADR-021 §2). */
+export function lastCueOf(progress: Progress, itemId: string): number | undefined {
+  return progress.items.get(itemId)?.lastCue;
 }
 
 export function isLearned(progress: Progress, itemId: string): boolean {

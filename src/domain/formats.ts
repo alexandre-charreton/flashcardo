@@ -9,7 +9,12 @@ export type QuestionFormat =
   | 'kanji-to-reading'
   | 'word-to-meaning'
   | 'meaning-to-word'
-  | 'written-to-reading';
+  | 'written-to-reading'
+  /** R30, ADR-021 §1: the page's instruction, one cue, and that cue's hand-written options. */
+  | 'grammar-cue';
+
+/** The formats whose options are other items' faces (ADR-012); every format but the grammar one. */
+export type WordFormat = Exclude<QuestionFormat, 'grammar-cue'>;
 
 /**
  * Formats valid for the item now. `isKanjiLearned(char)` is true only for a learned Kanjis item, so a kanji Genki never
@@ -25,7 +30,7 @@ export function formatsFor(item: Item, isKanjiLearned: (kanji: string) => boolea
         ? ['kanji-to-meaning', 'meaning-to-kanji', 'kanji-to-reading']
         : ['kanji-to-meaning', 'meaning-to-kanji'];
     case 'lesson':
-      if (isGrammar(item)) return []; // grammar has its own format (ADR-021, T-7-03)
+      if (isGrammar(item)) return ['grammar-cue'];
       return item.kanji.length > 0 && item.kanji.every(isKanjiLearned)
         ? ['word-to-meaning', 'meaning-to-word', 'written-to-reading']
         : ['word-to-meaning', 'meaning-to-word'];

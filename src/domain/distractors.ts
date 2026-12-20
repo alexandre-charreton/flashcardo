@@ -1,6 +1,6 @@
 /** Wrong options (R25, R27, R33, R50; ADR-012 §3–5). */
 import { faceKey, normalizeKey, SIDES, sideFace, sideKeys, sideTexts, type Face } from './faces';
-import type { QuestionFormat } from './formats';
+import type { WordFormat } from './formats';
 import { isWord, type Item } from './items';
 import { pickOne, shuffle } from './random';
 import type { Rng } from './types';
@@ -27,7 +27,7 @@ function sharesWithTarget(target: Item, candidate: Item): boolean {
 
 export function pickDistractors(
   target: Item,
-  format: QuestionFormat,
+  format: WordFormat,
   correct: Face,
   categoryItems: readonly Item[],
   rng: Rng,
