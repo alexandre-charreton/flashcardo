@@ -36,16 +36,22 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
     fixes" (`26570de`): Again / Learn more planned from stale events while a write was pending; an answer could be stored
     while its session start was not; the frozen timer bar showed "1 s" after a time-out; a pool whose items can make no
     question showed an empty "0 of 0" result.
-- Phase 5 (sync): **in progress**. Design: architecture §14, ADR-016 (Drive protocol), ADR-017 (Google sign-in, runtime, CSP),
-  tickets T-5-01 … T-5-07 (build in that order). Decisions 2026-12-20: client id from the repository variable
-  `VITE_GOOGLE_CLIENT_ID`; engine settings sync (newest save wins), the theme stays per device.
-- Phases 6–7: not started.
+- Phase 5 (sync): **done**. Design `7fa40e3` (architecture §14, ADR-016 Drive protocol, ADR-017 Google sign-in, runtime
+  and CSP), tickets T-5-01 … T-5-07 dev-done and pushed, CI green. Decisions 2026-12-20: client id from the repository
+  variable `VITE_GOOGLE_CLIENT_ID`; engine settings sync (newest save wins), the theme stays per device. The two-device
+  e2e flows are in `tests/e2e/sync.spec.ts` (fake Google in `tests/e2e/fake-google.ts`).
+  - Phase close: /code-review (high) on 7fa40e3^..cad73f5 gave 8 findings, all fixed test-first in "Phase 5 review
+    fixes" (`e9bfd53`): a failed state write left the controller stuck on "Syncing…"; the open Settings form wrote old
+    values back after a sync; the first Connect tap could have its popup blocked (GIS not preloaded); a failed connect
+    showed a never-connected device as connected; a Disconnect during a popup or a run was undone; the CSP blocked the
+    token revoke; duplicate Drive file names split the devices; custom settings from before Phase 5 were never sent.
+  - Security review: `docs/reviews/security-phase-5.md` (done by hand; no open finding).
+- Phase 6 (Reading): next. Phase 7: not started.
 
 ## Next session: start here
 1. `git status` should be clean. Check CI for the last commit by sha (command above). A red CI: use
    systematic-debugging before any new work.
-2. **Phase 5 (sync)**: the design is committed. Build the next ticket whose status is not `dev-done` (T-5-01 … T-5-07,
-   in order), test-first. Phase close: /code-review **and /security-review** (auth, sync, storage).
+2. **Phase 6 (Reading)**: run `/next-phase` (design first: architecture, ADRs, tickets T-6-*), then build.
 3. **For the user** (once, before the final demo): add the GitHub repository variable `VITE_GOOGLE_CLIENT_ID` (repo
    Settings → Secrets and variables → Actions → Variables → New repository variable) with the value from `.env.local`.
    Until then the deployed app shows sync as not set up.
