@@ -22,7 +22,7 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
     (GSR commit read from an enclosing repo; huge files read before the size check; no retry after a failed import /
     same file not choosable again; extra words with a lesson outside 0–23 silently dropped).
 - Phase 3 (engine, pure `src/domain`): design done (architecture §12, ADR-011 … ADR-013, tickets T-3-01 … T-3-09).
-  Done: T-3-01 … T-3-05. Build in order: T-3-06, T-3-07, T-3-08, T-3-09. If a ticket is `in-progress`
+  Done: T-3-01 … T-3-06. Build in order: T-3-07, T-3-08, T-3-09. If a ticket is `in-progress`
   on resume, read its Dev report / progress note and `git status`.
 - Phases 4–7: not started.
 
