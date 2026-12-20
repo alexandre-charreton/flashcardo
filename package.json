@@ -18,7 +18,8 @@
     "inspect-apkg": "tsx tools/inspect-apkg.ts",
     "fetch-kanjidic": "tsx tools/fetch-kanjidic.ts",
     "build-content-pack": "tsx tools/build-content-pack.ts",
-    "inspect-gsr": "tsx tools/inspect-gsr.ts"
+    "inspect-gsr": "tsx tools/inspect-gsr.ts",
+    "rules-report": "tsx tools/rules-report.ts docs/tasks/T-3-09.md docs/reviews/phase-3-rules-report.md tests/unit/domain"
   },
   "type": "module",
   "private": true,

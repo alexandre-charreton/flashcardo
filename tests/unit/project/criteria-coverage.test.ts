@@ -38,6 +38,43 @@ const PHASE_2_RULES = [
   'R49',
 ] as const;
 
+/** T-3-09: the requirements of the Phase 3 tickets (engine). */
+const PHASE_3_RULES = [
+  'R2',
+  'R3',
+  'R4',
+  'R10',
+  'R11',
+  'R12',
+  'R13',
+  'R14',
+  'R15',
+  'R16',
+  'R17',
+  'R18',
+  'R19',
+  'R20',
+  'R21',
+  'R22',
+  'R23',
+  'R25',
+  'R27',
+  'R33',
+  'R34',
+  'R35',
+  'R36',
+  'R37',
+  'R39',
+  'R40',
+  'R43',
+  'R44',
+  'R45',
+  'R46',
+  'R47',
+  'R48',
+  'R50',
+] as const;
+
 const autoIds = (phase: number) =>
   parsePhaseCriteria(requirements, phase)
     .filter((criterion) => criterion.kinds.includes('auto'))
@@ -54,6 +91,12 @@ describe('criteria coverage', () => {
     const cited = citedIds(testSources());
     const uncited = PHASE_2_RULES.filter((id) => !cited.has(id));
     expect(uncited, `Phase 2 rules with no test title citing them: ${uncited.join(', ')}`).toEqual([]);
+  });
+
+  it('Phase 3 traceability: every Phase 3 rule is cited by at least one test title', () => {
+    const cited = citedIds(testSources());
+    const uncited = PHASE_3_RULES.filter((id) => !cited.has(id));
+    expect(uncited, `Phase 3 rules with no test title citing them: ${uncited.join(', ')}`).toEqual([]);
   });
 
   it('US-1.7.5: the Phase 1 stories have the expected (auto) criteria', () => {
