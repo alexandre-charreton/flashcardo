@@ -16,7 +16,8 @@ import { PackBuildError } from './errors';
 import { extraWords } from './extra';
 import { kanjiCurriculum, kanjiItems, parseKanjiMeaningOverrides } from './kanji';
 import { readKanjidicGz } from './kanjidic';
-import { renderBuildReport } from './report';
+import { buildReading, lessonImageReader, readingSources } from './readings';
+import { renderBuildReport, type ReadingReportRow } from './report';
 
 export interface BuildPaths {
   readonly deck: string;
@@ -24,10 +25,11 @@ export interface BuildPaths {
   readonly kanjidicGz: string;
   readonly overridesDir: string;
 }
-/** The CLI passes expectedKanjiCount 317. */
+/** The CLI passes expectedKanjiCount 317 and expectedReadingCount 30. */
 export interface BuildOptions {
   readonly builtAt: string;
   readonly expectedKanjiCount?: number;
+  readonly expectedReadingCount?: number;
 }
 export interface BuildOutput {
   readonly pack: ContentPack;
@@ -78,7 +80,27 @@ export async function buildContentPack(paths: BuildPaths, options: BuildOptions)
   const deckKeys = new Set(deckWords.map((w) => wordKey(w.written, w.reading)));
   const extra = extraWords(readJisho(join(paths.gsrRoot, 'resources', 'javascript', 'jisho.js')), deckKeys);
 
+  // Readings (T-6-02, ADR-018).
+  const readImage = lessonImageReader(paths.gsrRoot);
+  const builtReadings = readingSources(paths.gsrRoot).map((source, order) => buildReading(source, order, readImage));
+  if (options.expectedReadingCount !== undefined && builtReadings.length !== options.expectedReadingCount) {
+    throw new PackBuildError(
+      `expected ${options.expectedReadingCount} readings, found ${builtReadings.length}`,
+      'reading pages',
+    );
+  }
+  const readingRows: ReadingReportRow[] = builtReadings.map(({ entry, dropped }) => ({
+    id: entry.id,
+    lesson: entry.lesson,
+    auto: entry.blanks.filter((b) => b.kind === 'auto').length,
+    self: entry.blanks.filter((b) => b.kind === 'self').length,
+    free: entry.blanks.filter((b) => b.kind === 'free').length,
+    pictures: Object.keys(entry.images).length,
+    dropped: dropped.buttons + dropped.icons,
+  }));
+
   const { pack, report } = assemblePack({
+    readings: builtReadings.map((r) => r.entry),
     deckWords,
     extraWords: extra.words,
     kanji: kanji.items,
@@ -104,5 +126,5 @@ export async function buildContentPack(paths: BuildPaths, options: BuildOptions)
       deckNotesOfOtherTypes: ignored,
     },
   });
-  return { pack, report, reportMarkdown: renderBuildReport(report, pack) };
+  return { pack, report, reportMarkdown: renderBuildReport(report, pack, readingRows) };
 }

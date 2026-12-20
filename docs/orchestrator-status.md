@@ -52,6 +52,8 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
   - T-6-01 (pack schema v2, readings storage): dev-done. `PackInfo.readingCount`; Dexie v4 `readings`; the tree is
     checked by an iterative walk (no recursive zod); `assemblePack` takes optional `readings` (version 1 without
     them).
+  - T-6-02 (reading extractor): dev-done. The real build gives 30 readings, blanks 160 / 67 / 3, and 6 pictures
+    (`content-src/build/`, git-ignored).
 
 ## Next session: start here
 1. `git status` should be clean. Check CI for the last commit by sha (command above). A red CI: use

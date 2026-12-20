@@ -7,7 +7,35 @@ import type { BuildReport } from './assemble';
 
 const list = (items: readonly string[]): string[] => (items.length > 0 ? items.map((i) => `- ${i}`) : ['None.']);
 
-export function renderBuildReport(report: BuildReport, pack: ContentPack): string {
+/** One reading in the report: its id and counts only (R24). `dropped` = buttons and icons removed (ADR-018 §2). */
+export interface ReadingReportRow {
+  readonly id: string;
+  readonly lesson: number;
+  readonly auto: number;
+  readonly self: number;
+  readonly free: number;
+  readonly pictures: number;
+  readonly dropped: number;
+}
+
+function readingSection(rows: readonly ReadingReportRow[]): string[] {
+  const sum = (key: 'auto' | 'self' | 'free' | 'pictures' | 'dropped'): number => rows.reduce((s, r) => s + r[key], 0);
+  return [
+    `## Readings (${rows.length})`,
+    '',
+    '| Reading | Lesson | Auto | Self-marked | Ungraded | Pictures | Dropped |',
+    '|---|---|---|---|---|---|---|',
+    ...rows.map((r) => `| ${r.id} | ${r.lesson} | ${r.auto} | ${r.self} | ${r.free} | ${r.pictures} | ${r.dropped} |`),
+    `| Total | | ${sum('auto')} | ${sum('self')} | ${sum('free')} | ${sum('pictures')} | ${sum('dropped')} |`,
+    '',
+  ];
+}
+
+export function renderBuildReport(
+  report: BuildReport,
+  pack: ContentPack,
+  readings: readonly ReadingReportRow[] = [],
+): string {
   const { deck, gsr, kanjidic } = pack.sources;
   return [
     '# Content pack build report',
@@ -38,5 +66,6 @@ export function renderBuildReport(report: BuildReport, pack: ContentPack): strin
     '',
     ...list(report.warnings),
     '',
+    ...readingSection(readings),
   ].join('\n');
 }

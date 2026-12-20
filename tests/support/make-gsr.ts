@@ -16,9 +16,42 @@ export interface SyntheticKanjiPage {
   readonly kind?: 'readings' | 'meanings';
 }
 
+/** A reading page (ADR-018): written as lessons-3rd/lesson-<n>/<slug>/index.html with type 'fill'. */
+export interface SyntheticReadingPage {
+  readonly lesson: number;
+  readonly slug: string;
+  /** Without the "Reading Exercise: " prefix, which is added. */
+  readonly title: string;
+  readonly keywords: string;
+  readonly info: string;
+  readonly quizlet: string;
+}
+
 export interface SyntheticGsr {
   readonly kanjiPages?: readonly SyntheticKanjiPage[];
   readonly jisho?: readonly JishoEntry[];
+  readonly readingPages?: readonly SyntheticReadingPage[];
+  /** Written to resources/images/lesson-images/<file>. */
+  readonly pictures?: Readonly<Record<string, Buffer>>;
+}
+
+function readingHtml(page: SyntheticReadingPage): string {
+  return `<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Reading Exercise: ${page.title} - Leçon ${page.lesson} | Synthetic</title>
+    <meta name="keywords" content="${page.keywords}" />
+  </head>
+  <body>
+    <script>Genki.generateQuiz({
+      type : 'fill',
+      info : ${JSON.stringify(page.info)},
+      quizlet : ${JSON.stringify(page.quizlet)}
+    });</script>
+  </body>
+</html>
+`;
 }
 
 function pageHtml(lesson: number, page: SyntheticKanjiPage): string {
@@ -58,6 +91,16 @@ export function writeGsrTree(root: string, gsr: SyntheticGsr): string {
     const dir = join(root, 'lessons-3rd', `lesson-${page.lesson}`, `literacy-${k}`);
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'index.html'), pageHtml(page.lesson, page), 'utf8');
+  }
+  for (const page of gsr.readingPages ?? []) {
+    const dir = join(root, 'lessons-3rd', `lesson-${page.lesson}`, page.slug);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'index.html'), readingHtml(page), 'utf8');
+  }
+  const pictureDir = join(root, 'resources', 'images', 'lesson-images');
+  for (const [file, bytes] of Object.entries(gsr.pictures ?? {})) {
+    mkdirSync(pictureDir, { recursive: true });
+    writeFileSync(join(pictureDir, file), bytes);
   }
   const jisho: Record<string, JishoEntry[]> = {};
   for (const entry of gsr.jisho ?? []) (jisho[entry.ja] ??= []).push(entry);

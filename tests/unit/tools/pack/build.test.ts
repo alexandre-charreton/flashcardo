@@ -59,6 +59,19 @@ beforeAll(async () => {
       { ja: '学|がく', en: 'syn kanji table word', l: '読L3-漢字表' },
       { ja: '生|せい', en: 'syn workbook word', l: 'ワークブック読L3' },
     ],
+    readingPages: [
+      {
+        lesson: 3,
+        slug: 'literacy-9',
+        title: 'A synthetic reading',
+        keywords: 'Synthetic I, page 5, problem I',
+        info: 'Read and answer.',
+        quizlet:
+          '<div class="text-passage">がくせいです。</div>{!IMG|syn.png|a picture}' +
+          '<div class="problem">{がくせい|学生|answer}</div><div class="problem">{b}</div>',
+      },
+    ],
+    pictures: { 'syn.png': Buffer.from('89504e47', 'hex') },
   });
   const kanjidicDir = join(dir, 'kanjidic');
   mkdirSync(kanjidicDir);
@@ -88,6 +101,25 @@ const T1 = '2026-12-20T10:00:00.000Z';
 const T2 = '2026-12-21T11:30:00.000Z';
 
 describe('buildContentPack', () => {
+  it("R38: the build adds the fork's readings with their pictures, as a version 2 pack", async () => {
+    const { pack, reportMarkdown } = await buildContentPack(paths, { builtAt: T1, expectedReadingCount: 1 });
+    expect(pack.schemaVersion).toBe(2);
+    expect(pack.counts.readings).toBe(1);
+    const [reading] = pack.readings ?? [];
+    expect(reading).toMatchObject({
+      id: 'reading:3-literacy-9',
+      title: 'A synthetic reading',
+      ref: 'page 5, problem I',
+    });
+    expect(reading?.blanks.map((b) => b.kind)).toEqual(['auto', 'auto']);
+    expect(Object.keys(reading?.images ?? {})).toEqual(['syn.png']);
+    // The report names readings by id and counts only: no reading text (R24).
+    expect(reportMarkdown).toContain('| reading:3-literacy-9 | 3 | 2 | 0 | 0 | 1 | 0 |');
+    expect(reportMarkdown).not.toContain('がくせい');
+    const wrong = await buildError(buildContentPack(paths, { builtAt: T1, expectedReadingCount: 30 }));
+    expect(wrong.message).toBe('expected 30 readings, found 1');
+  });
+
   it('R24: a pack is built from synthetic sources and passes the schema', async () => {
     const { pack } = await buildContentPack(paths, { builtAt: T1, expectedKanjiCount: 4 });
     expect(ContentPackSchema.safeParse(pack).success).toBe(true);

@@ -7,6 +7,9 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EXPECTED_KANJI_COUNT } from './lib/pack/kanji';
+
+/** The fork's reading pages, lessons 1–23 (R38). */
+const EXPECTED_READING_COUNT = 30;
 import { buildContentPack } from './lib/pack/build';
 import { assertInsideContentSrc, findDeck, parseBuildArgs } from './lib/pack/cli';
 import { PackBuildError } from './lib/pack/errors';
@@ -25,7 +28,11 @@ async function main(): Promise<void> {
       kanjidicGz: join(contentSrc, 'kanjidic', 'kanjidic2.xml.gz'),
       overridesDir: join(contentSrc, 'overrides'),
     },
-    { builtAt: new Date().toISOString(), expectedKanjiCount: EXPECTED_KANJI_COUNT },
+    {
+      builtAt: new Date().toISOString(),
+      expectedKanjiCount: EXPECTED_KANJI_COUNT,
+      expectedReadingCount: EXPECTED_READING_COUNT,
+    },
   );
   mkdirSync(args.out, { recursive: true });
   const json = `${JSON.stringify(pack)}\n`;
