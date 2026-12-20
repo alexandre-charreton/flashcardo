@@ -21,23 +21,22 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
   - Phase close: /code-review (high) on 1b302be..b7d4806 gave 4 findings, all fixed test-first in "Phase 2 close"
     (GSR commit read from an enclosing repo; huge files read before the size check; no retry after a failed import /
     same file not choosable again; extra words with a lesson outside 0–23 silently dropped).
-- Phase 3 (engine, pure `src/domain`): design done (architecture §12, ADR-011 … ADR-013, tickets T-3-01 … T-3-09).
-  **T-3-01 … T-3-09 dev-done and pushed** (T-3-09 `efdd329`, CI fix `426cab4`, rules report; `docs/reviews/phase-3-rules-report.md`: 33 rules, 108 tests, all passing).
-  Next: the Phase 3 close (/code-review on 143dbc6..HEAD).
+- Phase 3 (engine, pure `src/domain`): **done**. T-3-01 … T-3-09 dev-done and pushed; rules report
+  `docs/reviews/phase-3-rules-report.md` (33 rules, every one cited, all tests passing).
+  - Phase close: /code-review (high) on 143dbc6..e9193a4 gave 3 findings, all fixed test-first in "Phase 3 close"
+    (`6a73011`): events timed before their session start were dropped from the replay; R33 missed a (tr.)/(intr.) verb vs
+    an unmarked word with the same meaning; the rules report ignored test files that failed to run.
+  - Also in this range: the Kanas browse gojūon chart with a Hiragana | Katakana switch (user requests, decisions.md
+    2026-12-20).
 - Phases 4–7: not started.
 
 ## Next session: start here
-1. `git status` should be clean; the last commits are `8e83692` (this note) `f91581b` and `ba57b89` (Kanas browse: gojūon chart, then a Hiragana | Katakana switch; user requests made after the note). Check CI for both by
-   sha (command above). A red CI: use systematic-debugging before any new work.
-2. **T-3-09** (`docs/tasks/T-3-09.md`, depends on T-3-01 … T-3-08), test-first as usual:
-   - `PHASE_3_RULES` and the Phase 3 traceability test in `tests/unit/project/criteria-coverage.test.ts` (same pattern as
-     `PHASE_2_RULES`);
-   - `tools/rules-report.ts` + npm script `rules-report`, writing `docs/reviews/phase-3-rules-report.md`;
-   - `tests/unit/domain/engine-scenario.test.ts`, one scenario across the engine modules.
-3. **Phase 3 close:** /code-review (high) on the phase diff `143dbc6..HEAD` (the Phase 2 close commit to now), fix the
-   findings test-first in one "Phase 3 close" commit, push, check CI, update this file and the memory note.
-4. **Phase 4 (core UI)**: run /next-phase. Design first (architecture, ADRs, tickets T-4-*), then build with the
-   frontend-design skill and the Playwright flows on `pixel7` and `desktop`.
+1. `git status` should be clean. Check CI for the last commit by sha (command above). A red CI: use
+   systematic-debugging before any new work.
+2. **Phase 4 (core UI)**: run /next-phase. Design first (architecture, ADRs, tickets T-4-*, commit `Phase 4 design: …`),
+   then build each ticket test-first with the frontend-design skill and the Playwright flows on `pixel7` and `desktop`.
+   Phase 4 wires the Phase 3 engine into the Learn, Revise and Quiz screens (PLAN.md §3).
+3. Phase 4 close: /code-review on `<Phase 4 design commit>^..HEAD`, fix, update this file and the memory note.
 
 Phase 3 modules for reference (all in `src/domain`, pure, clock/RNG injected; RNG is `seededRng` from `random.ts`):
 `random`, `score`, `settings`, `timer`, `events`, `progress`, `pools`, `formats`, `faces` (shared by the next two),
