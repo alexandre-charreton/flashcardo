@@ -54,11 +54,13 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
     them).
   - T-6-02 (reading extractor): dev-done. The real build gives 30 readings, blanks 160 / 67 / 3, and 6 pictures
     (`content-src/build/`, git-ignored).
+  - T-6-03 (reading events, states, grading): dev-done. `src/domain/reading.ts`, `readingGrade.ts` (takes a structural
+    `GradableBlank`: the domain may not import `src/content`); both event kinds in the sync schema.
 
 ## Next session: start here
 1. `git status` should be clean. Check CI for the last commit by sha (command above). A red CI: use
    systematic-debugging before any new work.
-2. **Phase 6 (Reading)**: build T-6-02 … T-6-06 in order, test-first. Phase close: /code-review.
+2. **Phase 6 (Reading)**: build T-6-04 … T-6-06 in order, test-first. Phase close: /code-review.
    - T-6-02: the probe facts are in ADR-018 (tags, classes, 6 pictures in `content-src/gsr/resources/images/lesson-images/`,
      277 KB). The page list comes from `tools/lib/gsr.ts` `listLessonPages('content-src/gsr/lessons-3rd')`, titles
      `/^Reading Exerci/`.

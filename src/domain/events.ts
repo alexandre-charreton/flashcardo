@@ -34,7 +34,22 @@ export interface LearnedEvent extends EventBase {
   readonly itemIds: readonly string[];
 }
 
-export type ProgressEvent = SessionStartedEvent | AnswerEvent | LearnedEvent;
+/** The app found readings that the unlock rule opens (R39 "stays unlocked", ADR-019 §1). No session. */
+export interface ReadingUnlockedEvent extends EventBase {
+  readonly kind: 'readingUnlocked';
+  readonly readingIds: readonly string[];
+}
+
+/** One finished reading attempt (R42, ADR-019 §1). No session: readings stay out of scores and spacing. */
+export interface ReadingAttemptEvent extends EventBase {
+  readonly kind: 'readingAttempt';
+  readonly readingId: string;
+  readonly correct: number;
+  readonly counted: number;
+}
+
+export type ProgressEvent =
+  SessionStartedEvent | AnswerEvent | LearnedEvent | ReadingUnlockedEvent | ReadingAttemptEvent;
 
 /** Replay order: by ts, then by id. */
 export function compareEvents(a: ProgressEvent, b: ProgressEvent): number {

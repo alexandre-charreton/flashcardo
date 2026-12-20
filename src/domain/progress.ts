@@ -62,6 +62,12 @@ export function projectProgress(events: readonly ProgressEvent[]): Progress {
   }
 
   for (const event of ordered) {
+    // Readings have no session (ADR-019 §1): only their finished attempts count, as the Reading last activity (R3).
+    if (event.kind === 'readingAttempt') {
+      lastActivity.set('reading', event.ts);
+      continue;
+    }
+    if (event.kind === 'readingUnlocked') continue;
     const session = sessions.get(event.sessionId);
     if (!session) continue; // An event of an unknown session cannot be placed in a mode or a category.
     lastActivity.set(session.category, event.ts);
