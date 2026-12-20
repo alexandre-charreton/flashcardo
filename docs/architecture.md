@@ -811,7 +811,7 @@ All files are in the app's hidden `appDataFolder` (scope `drive.appdata`: Flashc
 | `content-pack.json` | the device that has the newest pack | the pack as imported (validated again on download); `appProperties.packId`, `appProperties.builtAt` |
 
 Merge rules: events are a **union by id** (each device writes only its own files, so there is no write conflict). The
-settings with the largest `savedAt` win (a tie goes to the larger device id). The pack with the later `builtAt` wins
+settings with the largest `savedAt` win (a tie goes to the larger settings text, ADR-016 §4). The pack with the later `builtAt` wins
 (then the larger `packId`); a device with no pack takes the remote one. Everything read from Drive is validated before
 use: events by a zod schema (a bad line is skipped and counted), settings by `readSettings`, the pack by
 `parseContentPack`; files over their size limit are skipped.

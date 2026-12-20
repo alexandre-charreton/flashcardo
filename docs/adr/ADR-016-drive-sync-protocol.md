@@ -22,8 +22,11 @@ There is no server of ours, and two devices may sync at the same moment.
    the count it merged last time (`pulled[name]` in the `sync` row). Events are never deleted, so equal counts mean
    equal content. An interrupted run leaves nothing wrong: the next run finds the same differences again. The device's
    own files are read too, so a device that lost a write can get its own events back.
-4. **Settings**: `settings.<device>.json` per device, with the `savedAt` of the save. The newest `savedAt` wins (tie:
-   the larger device id). Defaults never saved (`savedAt` 0) are never uploaded. The theme is not synced.
+4. **Settings**: `settings.<device>.json` per device, with the `savedAt` of the save. The newest `savedAt` wins. For
+   two saves at the same moment, the larger settings text (`JSON.stringify`) wins, which every device can compute: a
+   pulled record does not keep its origin device, so a device id cannot break the tie (T-5-04). A device uploads its
+   own file only when its record is newer than every remote one, so a pulled record is not sent back. Defaults never
+   saved (`savedAt` 0) are never uploaded. The theme is not synced.
 5. **Pack**: one `content-pack.json` with `appProperties.packId` and `builtAt`. The later `builtAt` wins (then the larger
    `packId`); a device without a pack takes the remote one; a device whose pack is newer uploads it. The pack's JSON is
    kept on the device at import (Dexie `packFile` table, version 3), because the stored items alone cannot rebuild the
