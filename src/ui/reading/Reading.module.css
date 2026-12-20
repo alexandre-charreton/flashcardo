@@ -1,0 +1,268 @@
+/*
+ * The reading screen (ADR-019 §4). One bold element: each blank is drawn as the ruled answer line of a workbook, in the
+ * accent colour. The passage around it stays plain, in the Japanese serif.
+ */
+.screen {
+  width: 100%;
+  text-align: left;
+}
+
+.title {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: 1.5rem;
+}
+
+.ref {
+  margin: 0 0 var(--space-3);
+  color: var(--color-muted);
+}
+
+.locked {
+  font-weight: 600;
+}
+
+.instructions {
+  margin-bottom: var(--space-3);
+  color: var(--color-muted);
+}
+
+.body {
+  font-family: var(--font-jp);
+  font-size: 1.125rem;
+  line-height: 2;
+  overflow-wrap: anywhere;
+}
+
+.body h2 {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: 1.25rem;
+}
+
+.body img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: var(--space-3) 0;
+}
+
+.body table {
+  border-collapse: collapse;
+  margin: var(--space-2) 0;
+}
+
+.body td {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-rule);
+  vertical-align: top;
+}
+
+.body [data-tag='p'] {
+  margin: 0 0 var(--space-2);
+}
+
+.body [data-roles~='passage'] {
+  margin: var(--space-3) 0;
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius);
+}
+
+/* Tategaki: read top to bottom, right to left. A long passage scrolls sideways instead of overflowing the screen. */
+.body [data-roles~='vertical'] {
+  writing-mode: vertical-rl;
+  max-block-size: none;
+  max-inline-size: 24em;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.body [data-roles~='glossary'] {
+  margin: var(--space-3) 0;
+  padding-left: var(--space-3);
+  font-size: 0.95rem;
+  border-left: 3px solid var(--color-rule);
+}
+
+.body [data-roles~='problem'] {
+  margin: var(--space-3) 0;
+}
+
+.body [data-roles~='section'] {
+  margin-top: var(--space-4);
+  font-weight: 600;
+}
+
+.body [data-roles~='number'] {
+  font-variant-numeric: tabular-nums;
+}
+
+.body [data-roles~='label'] {
+  font-weight: 600;
+}
+
+.body [data-roles~='center'] {
+  text-align: center;
+}
+
+.body [data-roles~='right'] {
+  text-align: right;
+}
+
+@media (min-width: 720px) {
+  .body [data-roles~='columns'] {
+    columns: 2;
+    column-gap: var(--space-4);
+  }
+}
+
+.blank {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: baseline;
+  max-width: 100%;
+  margin: 0 var(--space-1);
+  writing-mode: horizontal-tb;
+}
+
+.furigana {
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: var(--color-muted);
+}
+
+.field {
+  box-sizing: border-box;
+  min-width: 6rem;
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  font-family: var(--font-jp);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 0;
+  border-bottom: 2px solid var(--color-accent);
+  border-radius: 0;
+  resize: vertical;
+}
+
+/* A long answer gets its own line under its question. */
+.blank[data-kind='self'],
+.blank[data-kind='free'] {
+  display: flex;
+  margin: var(--space-2) 0 0;
+}
+
+.blank[data-kind='self'] .field,
+.blank[data-kind='free'] .field {
+  width: min(100%, 32rem);
+}
+
+.field:read-only {
+  background: transparent;
+  border-bottom-style: dashed;
+}
+
+.field:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.mark {
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.mark[data-outcome='correct'] {
+  color: var(--color-correct);
+}
+
+.mark[data-outcome='wrong'] {
+  color: var(--color-wrong);
+}
+
+.compare {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  padding: var(--space-2);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  background: var(--color-answer-soft);
+  border-radius: var(--radius);
+}
+
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.term {
+  min-width: 7rem;
+  color: var(--color-muted);
+}
+
+.markButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-4);
+}
+
+.primary,
+.secondary {
+  min-height: 2.75rem;
+  padding: 0 var(--space-4);
+  font: inherit;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.primary {
+  color: var(--color-accent-text);
+  background: var(--color-accent);
+}
+
+.secondary {
+  padding: 0 var(--space-3);
+  color: var(--color-accent);
+  background: var(--color-surface);
+}
+
+.primary:focus-visible,
+.secondary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.outcome {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-rule);
+}
+
+.result {
+  margin: 0 0 var(--space-2);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.note {
+  color: var(--color-muted);
+}
+
+.alert {
+  color: var(--color-error);
+}

@@ -6,6 +6,7 @@ import { HomeScreen } from './HomeScreen';
 import { ImportScreen } from './ImportScreen';
 import { ItemDetailScreen } from './ItemDetailScreen';
 import { NotFoundScreen } from './NotFoundScreen';
+import { ReadingScreen } from './reading/ReadingScreen';
 import { SettingsScreen } from './SettingsScreen';
 import { LearnScreen } from './study/LearnScreen';
 import { PracticeScreen } from './study/PracticeScreen';
@@ -22,6 +23,7 @@ export const appRoutes: RouteObject[] = [
       { path: 'quiz/:category', element: <PracticeScreen mode="quiz" /> },
       { path: 'browse/:category', element: <BrowseScreen /> },
       { path: 'browse/:category/:itemId', element: <ItemDetailScreen /> },
+      { path: 'reading/:id', element: <ReadingScreen /> },
       { path: '*', element: <NotFoundScreen /> },
     ],
   },
