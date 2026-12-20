@@ -17,10 +17,10 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
 ## Where we are (2026-12-20)
 - Phase 0, Phase 1: done.
 - Phase 2 (content pipeline, tickets T-2-01 … T-2-13 in docs/tasks/):
-  - T-2-01 … T-2-10: dev-done, pushed (T-2-10 last). Real pack built: content-src/build/.
+  - T-2-01 … T-2-11: dev-done, pushed (T-2-11 last). Real pack built: content-src/build/.
   - Design updates for the French GSR source: applied and pushed (ae51f21). Process change: 7d40438.
   - KANJIDIC2 is downloaded on the dev PC (content-src/kanjidic/, git-ignored; details in T-2-05 Dev report).
-  - Next: T-2-11 … T-2-13 in `depends-on` order. If a ticket is
+  - Next: T-2-12, T-2-13 in `depends-on` order. If a ticket is
     `in-progress` on resume, read its Dev report / progress note and `git status`.
 - Phases 3–7: not started.
 
@@ -46,3 +46,5 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
 - T-2-04 note on `PackBuildError.ref`: done in T-2-08 (the CLI prints message and ref).
 - T-2-03: no per-file coverage threshold for tools/lib/apkg-reader.ts (95.9 % now); add one if wanted.
 - T-2-05: readings with no `|` are on'yomi (the fork's own quiz code says so; KANJIDIC2 cross-check agrees) — settled.
+- T-2-01 parser wording: a damaged pack with one problem reads "(1 problems found)" (seen in T-2-11). Fix the plural if the
+  PO agrees.

@@ -2,6 +2,7 @@
 import type { RouteObject } from 'react-router';
 import { AppShell } from './AppShell';
 import { HomeScreen } from './HomeScreen';
+import { ImportScreen } from './ImportScreen';
 import { NotFoundScreen } from './NotFoundScreen';
 
 export const appRoutes: RouteObject[] = [
@@ -9,6 +10,7 @@ export const appRoutes: RouteObject[] = [
     element: <AppShell />,
     children: [
       { index: true, element: <HomeScreen /> },
+      { path: 'import', element: <ImportScreen /> },
       { path: '*', element: <NotFoundScreen /> },
     ],
   },

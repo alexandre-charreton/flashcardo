@@ -1,0 +1,39 @@
+.screen {
+  width: 100%;
+  text-align: left;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-3) 0;
+}
+
+.field input {
+  max-width: 100%;
+}
+
+.summary ul {
+  padding-left: var(--space-3);
+}
+
+.warning {
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.actions button {
+  min-height: 2.75rem;
+  padding: 0 var(--space-3);
+}
+
+.alert {
+  color: #b00020;
+  overflow-wrap: anywhere;
+}

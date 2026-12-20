@@ -2,6 +2,7 @@
 import type * as React from 'react';
 import { Link } from 'react-router';
 import styles from './HomeScreen.module.css';
+import { utcDay } from './packSummary';
 import { usePackInfo } from './usePackInfo';
 
 function ContentStatus(): React.JSX.Element {
@@ -29,7 +30,7 @@ function ContentStatus(): React.JSX.Element {
   return (
     <>
       <p>
-        Content pack: {info.kanjiCount} kanji, {info.lessonCount} Lessons items · built {info.builtAt.slice(0, 10)}
+        Content pack: {info.kanjiCount} kanji, {info.lessonCount} Lessons items · built {utcDay(info.builtAt)}
       </p>
       <p className={styles.links}>
         <Link to="/browse/kana">Browse items</Link>
