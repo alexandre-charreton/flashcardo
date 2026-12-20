@@ -6,6 +6,7 @@ import { HomeScreen } from './HomeScreen';
 import { ImportScreen } from './ImportScreen';
 import { ItemDetailScreen } from './ItemDetailScreen';
 import { NotFoundScreen } from './NotFoundScreen';
+import { SettingsScreen } from './SettingsScreen';
 
 export const appRoutes: RouteObject[] = [
   {
@@ -13,6 +14,7 @@ export const appRoutes: RouteObject[] = [
     children: [
       { index: true, element: <HomeScreen /> },
       { path: 'import', element: <ImportScreen /> },
+      { path: 'settings', element: <SettingsScreen /> },
       { path: 'browse/:category', element: <BrowseScreen /> },
       { path: 'browse/:category/:itemId', element: <ItemDetailScreen /> },
       { path: '*', element: <NotFoundScreen /> },

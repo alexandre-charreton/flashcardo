@@ -29,13 +29,14 @@ describe('routes', () => {
     await screen.findByText('No content pack imported yet.');
   });
 
-  it('R24: the main navigation links to Home, Browse and Import', async () => {
+  it('R24: the main navigation links to Home, Browse, Settings and Import', async () => {
     renderApp();
     const nav = screen.getByRole('navigation', { name: 'Main' });
     const links = within(nav).getAllByRole('link');
     expect(links.map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
       ['Home', '/'],
       ['Browse', '/browse/kana'],
+      ['Settings', '/settings'],
       ['Import', '/import'],
     ]);
     await screen.findByText('No content pack imported yet.');

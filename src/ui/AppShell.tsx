@@ -20,6 +20,9 @@ export function AppShell(): React.JSX.Element {
           <NavLink to="/browse/kana" className={linkClass}>
             Browse
           </NavLink>
+          <NavLink to="/settings" className={linkClass}>
+            Settings
+          </NavLink>
           <NavLink to="/import" className={linkClass}>
             Import
           </NavLink>

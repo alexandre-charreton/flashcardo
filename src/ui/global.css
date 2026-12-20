@@ -5,7 +5,9 @@
 }
 
 :root {
-  /* Design tokens (T-2-12): cool paper, sumi ink, ai-zome indigo; shu vermilion only marks the current tab. */
+  /* Design tokens (T-2-12, T-4-03): cool paper, sumi ink, ai-zome indigo; shu vermilion only marks the current tab.
+     Timer colours are pigments: matsu green, kihada yellow, kaki orange, beni red. */
+  color-scheme: light;
   --color-bg: #f6f7f9;
   --color-surface: #ffffff;
   --color-text: #1c2233;
@@ -15,6 +17,16 @@
   --color-accent-text: #ffffff;
   --color-shu: #b8402e;
   --color-error: #a3261b;
+  --color-correct: #1d6634;
+  --color-correct-soft: #e4f2e8;
+  --color-wrong: #a3261b;
+  --color-wrong-soft: #fbe8e4;
+  --color-answer-soft: #eaf4ec;
+  --color-track: #dfe3ea;
+  --timer-green: #3f7d4e;
+  --timer-yellow: #a07c12;
+  --timer-orange: #b9581a;
+  --timer-red: #b8402e;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 16px;
@@ -25,7 +37,57 @@
   --font-jp: 'Yu Mincho', YuMincho, 'Hiragino Mincho ProN', 'Noto Serif CJK JP', 'Noto Serif JP', serif;
 }
 
+/* Dark: an indigo-sumi night, paper-white text (ADR-015 §5). The two blocks must stay identical (themeTokens test). */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: #141a26;
+  --color-surface: #1d2433;
+  --color-text: #e6e8ee;
+  --color-muted: #a3abbd;
+  --color-rule: #333d52;
+  --color-accent: #9db3ec;
+  --color-accent-text: #141a26;
+  --color-shu: #e0806e;
+  --color-error: #f08c7e;
+  --color-correct: #8fd3a2;
+  --color-correct-soft: #1b3526;
+  --color-wrong: #f39a8c;
+  --color-wrong-soft: #3b2026;
+  --color-answer-soft: #1d3026;
+  --color-track: #2c3547;
+  --timer-green: #5fb57a;
+  --timer-yellow: #e0bd4a;
+  --timer-orange: #ec8f48;
+  --timer-red: #ee7060;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --color-bg: #141a26;
+    --color-surface: #1d2433;
+    --color-text: #e6e8ee;
+    --color-muted: #a3abbd;
+    --color-rule: #333d52;
+    --color-accent: #9db3ec;
+    --color-accent-text: #141a26;
+    --color-shu: #e0806e;
+    --color-error: #f08c7e;
+    --color-correct: #8fd3a2;
+    --color-correct-soft: #1b3526;
+    --color-wrong: #f39a8c;
+    --color-wrong-soft: #3b2026;
+    --color-answer-soft: #1d3026;
+    --color-track: #2c3547;
+    --timer-green: #5fb57a;
+    --timer-yellow: #e0bd4a;
+    --timer-orange: #ec8f48;
+    --timer-red: #ee7060;
+  }
+}
+
 body {
+  accent-color: var(--color-accent);
   margin: 0;
   font-family: var(--font-body);
   color: var(--color-text);
