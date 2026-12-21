@@ -30,7 +30,7 @@ const nested = (levels: number): ReadingNode => (levels <= 1 ? 'x' : { t: 'div',
 describe('content pack schema: readings', () => {
   it("R38: a reading's passage, glossary, questions and pictures are stored as a checked node tree", () => {
     const pack = makeSyntheticPack();
-    expect(pack.schemaVersion).toBe(3);
+    expect(pack.schemaVersion).toBe(4);
     expect(problems(pack)).toEqual([]);
     const reading = pack.readings?.[1] as ReadingEntry;
     const roles = JSON.stringify(reading.body);

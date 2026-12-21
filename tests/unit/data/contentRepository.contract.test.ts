@@ -35,7 +35,7 @@ describe.each<[string, () => ContentRepository]>([
     const info = await repo.replacePack(pack);
     expect(info).toEqual({
       packId: pack.packId,
-      schemaVersion: 3,
+      schemaVersion: 4,
       builtAt: pack.builtAt,
       importedAt: NOW,
       counts: pack.counts,

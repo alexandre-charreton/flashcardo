@@ -44,6 +44,9 @@ export interface KanjiItem {
   readonly on: readonly string[];
   /** Hiragana stems (R27). */
   readonly kun: readonly string[];
+  /** Valid readings that Genki does not teach, in hiragana. Never shown: a wrong option must not be one of them (R27).
+   *  Absent in packs before schema version 4. */
+  readonly alsoRead?: readonly string[] | undefined;
   /** 1..3, as the GSR fork gives them, English or French; KANJIDIC2 (English) as fallback (R26, ADR-007). */
   readonly meanings: readonly string[];
 }

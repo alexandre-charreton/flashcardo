@@ -197,6 +197,15 @@ export interface KanjiItemsResult {
   };
 }
 
+/** The dictionary's readings of a kanji that Genki does not teach (R27): on'yomi, kun'yomi stems, whole kun'yomi. */
+function otherReadings(g: GenkiKanji, kanjidic: Kanjidic): string[] {
+  const entry = kanjidic.entries.get(g.kanji);
+  if (entry === undefined) return [];
+  const taught = new Set([...g.on, ...g.kun]);
+  const all = new Set([...entry.on, ...entry.kun, ...entry.kunWhole]);
+  return [...all].filter((r) => !taught.has(r) && HIRAGANA_READING.test(r));
+}
+
 export function kanjiItems(
   curriculum: readonly GenkiKanji[],
   kanjidic: Kanjidic,
@@ -233,6 +242,7 @@ export function kanjiItems(
       on: [...g.on],
       kun: [...g.kun],
       meanings: [...meanings],
+      alsoRead: otherReadings(g, kanjidic),
     };
   });
   return { items, counts: { fromOverride, fromFork, fromKanjidic, withoutReadings } };

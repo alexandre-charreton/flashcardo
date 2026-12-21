@@ -47,7 +47,9 @@ graded records nothing. Progress is an event log merged by sync (ADR-011, ADR-01
    - **Browse → Reading**: every reading in Genki order, with its state (to learn per category, New, or the latest %).
      An unlocked one links to its screen.
    - The `readingUnlocked` event is written by the hook that loads the reading states (`useReadingData`), the first
-     time a load finds new unlocks. Sync then triggers as for a session end.
+     time a load finds new unlocks. Sync then triggers as for a session end. The end of a Learning session records them
+     too, before its sync (amended 2026-12-21, final review change 5): a new pack that arrived before the next load could
+     otherwise lock a reading again.
 5. **Untimed**: the reading screen has no timer bar, and no `TimerBar` code runs there.
 
 ## Alternatives

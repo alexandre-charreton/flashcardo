@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KANA_ITEMS } from '../../../src/content/kana';
 import type { ProgressEvent } from '../../../src/domain/events';
@@ -172,6 +172,23 @@ describe('LearnScreen', () => {
     expect(await screen.findByText('You learned 3 new items.')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Learn more' }));
     expect(await readCards()).toEqual(['え', 'お', 'か']);
+  });
+
+  it('R39: a reading that the session unlocks is recorded when the session ends, before any new pack can lock it', async () => {
+    const l = log();
+    l.learn('lesson', ['lesson:deck:1000']);
+    l.learn(
+      'kana',
+      KANA_ITEMS.slice(0, -1).map((k) => k.id),
+    );
+    const progress = open('/learn/kana', l.events);
+    await readCards();
+    await answerChecks();
+    await screen.findByRole('heading', { level: 1, name: 'Learning finished' });
+    await waitFor(async () => {
+      const unlocks = (await progress.listEvents()).filter((e) => e.kind === 'readingUnlocked');
+      expect(unlocks.map((e) => e.readingIds)).toEqual([['reading:1-literacy-7']]);
+    });
   });
 
   it('R48: leaving before the result screen learns nothing', async () => {

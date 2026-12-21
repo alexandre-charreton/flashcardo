@@ -263,12 +263,12 @@ type Event =
 ```
 - Score (R13–R16, R43): replay `answer` events with `mode: 'quiz'` in `(ts, id)` order from 0, +1/−2, clamped 0..10.
 - Spacing (R18, R44): the last 4 sessions of the category whose mode is revise/quiz **and** that have at least one `answer`.
-- Last activity (R3, R51): latest `ts` of any event of a session of that category.
+- Last activity (R3, R51): latest `ts` of any event of a session of that category, except the session's start.
 - Projections are cached in IndexedDB and rebuilt from the log on import/sync.
 
 ## 6. Content pack (Phase 1 sketch, superseded by §10.2)
 The Phase 1 sketch is kept as a record. The Phase 2 design (§10.2, ADR-006) keeps kana out of the pack, and it moves
-readings, pictures and grammar to schema versions 2 and 3.
+readings, pictures and grammar to schema versions 2 and 3. Version 4 adds the kanji readings Genki does not teach (ADR-012 §6).
 One JSON file `content-pack.json`, validated by a zod schema on import:
 `{ schema: 1, builtAt, sources: { deckSha256, gsrCommit, gsrEnCommit }, items: Item[], readings: Reading[],
 grammarExplanations: {id, html}[], pictures: {id, mime, base64}[], buildReport: {...counts} }`. Built on the PC by
@@ -385,6 +385,7 @@ export interface KanjiItem {
   readonly kanji: string;                                   // one character
   readonly on: readonly string[];                           // hiragana (R27)
   readonly kun: readonly string[];                          // hiragana stems (R27)
+  readonly alsoRead?: readonly string[];                    // valid, not taught by Genki; never shown (ADR-012 §6)
   readonly meanings: readonly string[];                     // 1..3, GSR fork as is (English or French), KANJIDIC2 fallback (R26, ADR-007)
 }
 export interface WrittenSegment {                           // ADR-010
@@ -624,7 +625,7 @@ duplicate ids (sync is a union), sorts by `(ts, id)` and replays:
 - learned: the first `learned` event of an item (a second one, e.g. from another device, changes nothing);
 - last asked (R48.2 ties): the latest answer of the item in any mode;
 - sessions: per session its category, mode, start and the items it asked (items with at least one answer);
-- last activity (R3): the latest event `ts` of each category's sessions.
+- last activity (R3): the latest event `ts` of each category's sessions, not counting `sessionStarted`.
 `recentlyAskedItems(progress, category)` = the items asked in the last 4 revise/quiz sessions of the category that asked
 at least one item (R44: an interrupted session counts with what it asked).
 
@@ -940,7 +941,7 @@ events sync) and R24 (pictures only in the pack).
   and English answers, the result line. It writes the `readingAttempt` once the attempt is finished, then asks for a
   sync (as after a session).
 - `useReadingData` loads the readings, the items and the events. It writes `readingUnlocked` for new unlocks and
-  re-reads on the sync revision.
+  re-reads on the sync revision. The end of a Learning session records new unlocks too (`src/ui/reading/unlocks.ts`).
 
 ### 15.4 Tests
 - Unit: the schema (tree limits, tags, roles, data URLs), the extractor on synthetic pages (tags, roles, blanks, kinds,
@@ -984,7 +985,7 @@ accessibility and performance check (decisions.md "Phase 7: grammar options and 
 
 ### 16.3 Screens
 - `src/ui/RichText.tsx` renders every rich tree (readings and grammar).
-- Question view: instruction, cue, options for grammar. Learn card for grammar (R52.4). Browse rows and item detail for
+- Question view: instruction (in a bounded scroll box, ADR-021 §5), cue, options for grammar. Learn card for grammar (R52.4). Browse rows and item detail for
   grammar. Import preview and Home content line count grammar items.
 
 ### 16.4 Tests

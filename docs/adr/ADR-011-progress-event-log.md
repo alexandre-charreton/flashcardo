@@ -21,7 +21,8 @@ mutable score row per item would conflict between devices; an event log merged b
    - Learned: the first `learned` event of the item; later ones change nothing (learning happens once).
    - Last asked: the latest answer `ts` of the item in any mode (R48.2 ties).
    - Sessions: category, mode, start `ts`, and the items with at least one answer, in start order.
-   - Last activity (R3): the latest `ts` of any event that belongs to a session of the category.
+   - Last activity (R3): the latest `ts` of any event that belongs to a session of the category, except the session's
+     start (amended 2026-12-21, final review change 6: a session that was only opened is not activity).
 3. **Spacing** (R18, R44): `recentlyAskedItems(progress, category)` = items asked in the last 4 `revise`/`quiz`
    sessions of the category that asked at least one item. A session left early counts with what it asked; one that
    asked nothing does not count (it "asked no item", so it cannot space anything).

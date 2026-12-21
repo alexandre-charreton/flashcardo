@@ -33,6 +33,7 @@ const kanjiItem = (kanji: string, lesson: number, order: number, on: string[], k
   on,
   kun,
   meanings: [`syn ${kanji}`],
+  alsoRead: [],
 });
 const KANJI: KanjiItem[] = [
   kanjiItem('学', 3, 0, ['がく'], ['まな']),
@@ -308,7 +309,7 @@ describe('assemblePack', () => {
         grammarPoints: [POINT],
       }),
     ).pack;
-    expect(built.schemaVersion).toBe(3);
+    expect(built.schemaVersion).toBe(4);
     expect(built.grammarPoints).toEqual([POINT]);
     expect(built.lessons.map((l) => [l.order, l.lesson, l.subtype])).toEqual([
       [0, 0, 'vocab'],

@@ -153,7 +153,7 @@ describe('buildContentPack', () => {
 
   it('R29, R30: grammar items come after the words of their lesson, in page order, with the points they link', async () => {
     const { pack, reportMarkdown } = await buildContentPack(grammarPaths, { builtAt: T1, expectedGrammarCount: 3 });
-    expect(pack.schemaVersion).toBe(3);
+    expect(pack.schemaVersion).toBe(4);
     expect(ContentPackSchema.safeParse(pack).success).toBe(true);
     expect(pack.lessons.map((l) => `${String(l.lesson)} ${l.subtype === 'grammar' ? l.id : 'word'}`)).toEqual([
       '1 word',

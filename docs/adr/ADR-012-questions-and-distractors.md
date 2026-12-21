@@ -25,9 +25,16 @@ and must never also be a right answer (R33). Japanese is shown with furigana tha
 4. **Search order** (R50): same subtype (kana: same script, basic and extended katakana together); grouped by lesson
    distance 0, 1, 2, …; shuffled inside each group; the first 3 valid are taken. Kanji readings: the right option is one
    random reading of the target; a distractor shows one random reading of its kanji that is not a reading of the target
-   (R27).
+   (R27). "A reading of the target" includes the valid readings that Genki does not teach (`KanjiItem.alsoRead`, amended
+   2026-12-21 after the final review, §6).
 5. **Shortage**: if fewer than 3 valid distractors exist (only in tiny packs), the question has fewer options; a format
    with no valid distractor is not used, and `buildQuestion` returns null when no format works.
+6. **Readings Genki does not teach** (amended 2026-12-21, final review change 1; R27). The pack's kanji carry `alsoRead`:
+   every on'yomi and kun'yomi that KANJIDIC2 lists for the kanji and that `on` and `kun` lack, in hiragana, kun'yomi both
+   as the stem and with the okurigana. The engine only uses it to refuse wrong options; no screen shows it. `alsoRead` is
+   required from **pack schema version 4** (which is otherwise version 3); versions 1 to 3 still import, without this
+   protection until the pack is rebuilt. An app older than this change rejects a version 4 pack received through sync
+   until it is updated.
 
 ## Consequences
 - The engine needs all the items of the category (at most about 2,550), not only learned ones: Phase 4 loads them once

@@ -10,10 +10,19 @@
   color: var(--color-muted);
 }
 
-/* A grammar page's instruction (ADR-021 §5): left-aligned like a workbook, its tables scroll sideways on a phone. */
+/*
+ * A grammar page's instruction (ADR-021 §5): left-aligned like a workbook. It is bounded and scrolls both ways, so the cue
+ * and the options stay on screen while the time runs. The shadows at its top and bottom show that there is more to read.
+ */
 .pageInstruction {
+  max-height: min(30vh, 18rem);
   margin: 0 0 var(--space-3);
-  overflow-x: auto;
+  overflow: auto;
+  background:
+    linear-gradient(var(--color-bg) 40%, transparent) top / 100% 2rem no-repeat local,
+    linear-gradient(transparent, var(--color-bg) 60%) bottom / 100% 2rem no-repeat local,
+    linear-gradient(var(--color-rule), transparent) top / 100% 0.625rem no-repeat scroll,
+    linear-gradient(transparent, var(--color-rule)) bottom / 100% 0.625rem no-repeat scroll;
   font-family: var(--font-jp);
   line-height: 1.7;
   text-align: left;
@@ -229,4 +238,5 @@
 /* A wide table scrolls sideways in the instruction instead of wrapping each cell to a character or two. */
 .pageInstruction td {
   min-width: 4.5em;
+  overflow-wrap: break-word;
 }

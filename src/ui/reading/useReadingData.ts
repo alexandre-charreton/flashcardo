@@ -3,11 +3,10 @@
  *  event and asks for a sync, so they stay unlocked on every device after a new pack (ADR-019 §1). */
 import { useEffect, useState } from 'react';
 import type { ReadingSummary as ReadingSummaryRow } from '../../data/contentRepository';
-import { isLearned, projectProgress } from '../../domain/progress';
-import type { ReadingUnlockedEvent } from '../../domain/events';
-import { newUnlocks, readingStates, type ReadingState } from '../../domain/reading';
+import type { ReadingState } from '../../domain/reading';
 import { useAppServices } from '../appContext';
 import { useSyncRevision } from '../useSync';
+import { loadReadings, recordUnlocks } from './unlocks';
 
 export type { ReadingSummaryRow };
 
@@ -29,36 +28,18 @@ export function useReadingData(): ReadingDataState {
   const [state, setState] = useState<ReadingDataState>({ status: 'loading' });
   useEffect(() => {
     let active = true;
-    // Written only by a load that is still current, so StrictMode's discarded first effect writes nothing. A failed
-    // write is left for the next load to try again: the unlock rule still holds until then.
-    const recordUnlocks = (readingIds: readonly string[]): void => {
-      const ts = clock.now();
-      progress
-        .deviceId()
-        .then(async (device) => {
-          if (!active) return;
-          const event: ReadingUnlockedEvent = { id: newId(), ts, device, kind: 'readingUnlocked', readingIds };
-          await progress.appendEvent(event);
-          sync.requestSync();
-        })
-        .catch(() => undefined);
-    };
-    Promise.all([
-      repository.listReadings(),
-      repository.listAllItems('kana'),
-      repository.listAllItems('kanji'),
-      repository.listAllItems('lesson'),
-      progress.listEvents(),
-    ]).then(
-      ([summaries, kana, kanji, lessons, events]) => {
+    loadReadings({ repository, progress }).then(
+      ({ summaries, states, opened }) => {
         if (!active) return;
-        const projected = projectProgress(events);
-        const states = readingStates(summaries, [...kana, ...kanji, ...lessons], events, (id) =>
-          isLearned(projected, id),
-        );
         setState({ status: 'ready', states, summaries });
-        const opened = newUnlocks(states, events);
-        if (opened.length > 0) recordUnlocks(opened);
+        if (opened.length === 0) return;
+        // Written only by a load that is still current, so StrictMode's discarded first effect writes nothing. A failed
+        // write is left for the next load to try again: the unlock rule still holds until then.
+        recordUnlocks({ progress, clock, newId }, opened, () => active)
+          .then((written) => {
+            if (written) sync.requestSync();
+          })
+          .catch(() => undefined);
       },
       (error: unknown) => {
         if (active) setState({ status: 'error', message: error instanceof Error ? error.message : String(error) });

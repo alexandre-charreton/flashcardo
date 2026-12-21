@@ -61,16 +61,23 @@ export function QuestionView({
     answer: `${id}-answer`,
   };
 
-  // A grammar page's own instruction (ADR-021 §5) replaces the general one; it scrolls with the page.
+  // A grammar page's own instruction (ADR-021 §5) replaces the general one. A long one scrolls in its box, so the cue and
+  // the first options are on screen while the time runs; it takes the focus so that the keyboard can scroll it.
   const pageInstruction =
     question.instruction !== undefined && question.instruction.length > 0 ? question.instruction : null;
   const images = question.images ?? {};
   return (
     <section className={styles.question} aria-label="Question" data-format={question.format}>
       {pageInstruction ? (
-        <div className={`${richTextClass} ${styles.pageInstruction}`} lang="ja" data-testid="instruction">
+        <section
+          className={`${richTextClass} ${styles.pageInstruction}`}
+          aria-label="Instruction"
+          tabIndex={0}
+          lang="ja"
+          data-testid="instruction"
+        >
           <RichText nodes={pageInstruction} images={images} />
-        </div>
+        </section>
       ) : (
         <p className={styles.instruction}>{instructionOf(question.format)}</p>
       )}

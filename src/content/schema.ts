@@ -1,6 +1,6 @@
 /**
- * Content pack, schema v3 (docs/architecture.md §10.2, §15.1, §16.1; ADR-006, ADR-010, ADR-018, ADR-020). Version 1
- * (no readings) and version 2 (no grammar) packs are still accepted.
+ * Content pack, schema v4 (docs/architecture.md §10.2, §15.1, §16.1; ADR-006, ADR-010, ADR-018, ADR-020). Versions 1
+ * (no readings), 2 (no grammar) and 3 (kanji without `alsoRead`) are still accepted.
  *
  * The single schema shared by the PC build (`tools/`) and the app's importer. Objects are strict: unknown fields are
  * rejected. Cross-item rules (unique ids, id/source agreement, gap-free order, furigana consistency) live in the pack's
@@ -11,9 +11,9 @@ import { KANJI_LESSON_MIN, LESSON_MAX, LESSON_MIN, type RubySegment } from '../d
 import { RICH_ROLES, RICH_TAGS, type RichNode, type RichRole, type RichTag } from '../domain/richText';
 
 export const PACK_FORMAT = 'flashcardo-content-pack';
-/** The version the build writes. The schema also accepts versions 1 (no readings) and 2 (no grammar). */
-export const PACK_SCHEMA_VERSION = 3;
-export const SUPPORTED_SCHEMA_VERSIONS: readonly number[] = [1, 2, 3];
+/** The version the build writes. The schema also accepts the older versions. */
+export const PACK_SCHEMA_VERSION = 4;
+export const SUPPORTED_SCHEMA_VERSIONS: readonly number[] = [1, 2, 3, 4];
 export const MAX_PACK_BYTES = 64 * 1024 * 1024;
 /** Hiragana (ぁ…ゖ) and the long-vowel mark, at least one character (R27). */
 export const HIRAGANA_READING = /^[\u3041-\u3096ー]+$/u;
@@ -55,6 +55,8 @@ export const KanjiItemSchema = z.strictObject({
   on: z.array(z.string().regex(HIRAGANA_READING, 'readings must be hiragana')),
   kun: z.array(z.string().regex(HIRAGANA_READING, 'readings must be hiragana')),
   meanings: z.array(meaning).min(1).max(3),
+  /** Required from version 4 (R27). */
+  alsoRead: z.array(z.string().regex(HIRAGANA_READING, 'readings must be hiragana')).optional(),
 });
 
 export const LessonItemSchema = z.strictObject({
@@ -343,7 +345,7 @@ function lessonIssues(item: z.infer<typeof LessonItemSchema>, i: number): Issue[
 export const ContentPackSchema = z
   .strictObject({
     format: z.literal(PACK_FORMAT),
-    schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+    schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
     packId: z.string().regex(SHA256_HEX, 'must be 64 hex characters'),
     builtAt: z.iso.datetime(),
     sources: PackSourcesSchema,
@@ -364,6 +366,8 @@ export const ContentPackSchema = z
       checkId(k.id, ['kanji', i, 'id']);
       if (k.id !== `kanji:${k.kanji}`)
         issues.push({ message: `id must be "kanji:${k.kanji}"`, path: ['kanji', i, 'id'] });
+      if (pack.schemaVersion >= 4 && k.alsoRead === undefined)
+        issues.push({ message: 'alsoRead is required from schema version 4', path: ['kanji', i, 'alsoRead'] });
     });
     const points = new Set((pack.grammarPoints ?? []).map((p) => p.id));
     pack.lessons.forEach((l, i) => {
@@ -380,8 +384,8 @@ export const ContentPackSchema = z
     issues.push(...orderIssues('kanji', pack.kanji), ...orderIssues('lessons', pack.lessons));
     if (pack.schemaVersion >= 2 && pack.readings === undefined)
       issues.push({ message: 'readings are required from schema version 2', path: ['readings'] });
-    if (pack.schemaVersion === 3 && pack.grammarPoints === undefined)
-      issues.push({ message: 'grammarPoints are required in schema version 3', path: ['grammarPoints'] });
+    if (pack.schemaVersion >= 3 && pack.grammarPoints === undefined)
+      issues.push({ message: 'grammarPoints are required from schema version 3', path: ['grammarPoints'] });
     if (pack.schemaVersion < 3 && pack.grammarPoints !== undefined)
       issues.push({ message: 'grammarPoints need schema version 3', path: ['grammarPoints'] });
     (pack.grammarPoints ?? []).forEach((p, i) => {

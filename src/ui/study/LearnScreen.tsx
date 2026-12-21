@@ -9,6 +9,7 @@ import { buildQuestion, type Question } from '../../domain/questions';
 import type { AnswerOutcome } from '../../domain/score';
 import { useAppServices } from '../appContext';
 import { CATEGORY_LABELS } from '../itemText';
+import { recordNewUnlocks } from '../reading/unlocks';
 import { createCueMemory } from './cueMemory';
 import { NotFoundScreen } from '../NotFoundScreen';
 import { itemLabel } from './itemLabel';
@@ -87,7 +88,7 @@ function LearnRun({
   readonly onAgain: () => void;
 }): React.JSX.Element {
   const services = useAppServices();
-  const { clock, rng, sync } = services;
+  const { clock, rng, sync, repository, progress, newId } = services;
 
   const [start] = useState(() => {
     const data = studyDataOf(setup.events);
@@ -148,11 +149,16 @@ function LearnRun({
     if (phase.kind !== 'result' || learned.current) return;
     learned.current = true;
     start.recorder.learned(start.newItems.map((i) => i.id)).catch(failed);
-    // Then a sync, once the session's writes have settled (ADR-017 §4).
-    void start.recorder.settled().then(() => {
-      sync.requestSync();
-    });
-  }, [phase.kind, start, failed, sync]);
+    // Then, once the session's writes have settled, the readings it unlocked (R39) and a sync (ADR-017 §4). A failure to
+    // record them is left to the next screen that loads the readings.
+    void start.recorder
+      .settled()
+      .then(() => recordNewUnlocks({ repository, progress, clock, newId }))
+      .catch(() => undefined)
+      .then(() => {
+        sync.requestSync();
+      });
+  }, [phase.kind, start, failed, sync, repository, progress, clock, newId]);
 
   const toChecksFrom = useCallback(
     (from: number) => {

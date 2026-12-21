@@ -72,7 +72,8 @@ export function projectProgress(events: readonly ProgressEvent[]): Progress {
     if (event.kind === 'readingUnlocked') continue;
     const session = sessions.get(event.sessionId);
     if (!session) continue; // An event of an unknown session cannot be placed in a mode or a category.
-    lastActivity.set(session.category, event.ts);
+    // R3: learning or a review was done. A session that was only opened does not count.
+    if (event.kind !== 'sessionStarted') lastActivity.set(session.category, event.ts);
 
     if (event.kind === 'answer') {
       const current = itemOf(event.itemId);

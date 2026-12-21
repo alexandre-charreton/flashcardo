@@ -163,4 +163,5 @@
 .grammarInstruction td,
 .explanation td {
   min-width: 4.5em;
+  overflow-wrap: break-word;
 }

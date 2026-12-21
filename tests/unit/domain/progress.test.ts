@@ -95,12 +95,22 @@ describe('progress', () => {
     const log = new EventLog();
     log.learn('kanji', [K1]);
     const kanjiTime = log.ts;
-    log.start('kana', 'quiz');
+    log.practice('kana', 'quiz', [['kana:あ', 'wrong']]);
     const kanaTime = log.ts;
     const progress = projectProgress(log.events);
     expect(progress.lastActivity.get('kanji')).toBe(kanjiTime);
     expect(progress.lastActivity.get('kana')).toBe(kanaTime);
     expect(progress.lastActivity.has('lesson')).toBe(false);
+  });
+
+  it('R3: a session left before its first answer is no activity', () => {
+    const log = new EventLog();
+    log.start('lesson', 'quiz');
+    expect(projectProgress(log.events).lastActivity.has('lesson')).toBe(false);
+    log.practice('kana', 'revise', [['kana:あ', 'correct']]);
+    const answered = log.ts;
+    log.start('kana', 'learn');
+    expect(projectProgress(log.events).lastActivity.get('kana')).toBe(answered);
   });
 
   it('R44: the items asked in the last 4 Revision or Quiz sessions of the category are recent', () => {

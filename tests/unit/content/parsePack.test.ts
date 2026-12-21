@@ -67,10 +67,10 @@ describe('parseContentPack', () => {
   });
 
   it('R24: a pack with another schema version asks for a rebuild', () => {
-    expect(errorOf(parseValue({ ...makeSyntheticPack(), schemaVersion: 4 }))).toEqual({
+    expect(errorOf(parseValue({ ...makeSyntheticPack(), schemaVersion: 5 }))).toEqual({
       kind: 'wrong-version',
       message:
-        'This content pack has schema version 4; this app needs version 3. ' +
+        'This content pack has schema version 5; this app needs version 4. ' +
         'Rebuild it on the PC with "npm run build-content-pack" and import the new file.',
       details: [],
     });
@@ -103,7 +103,7 @@ describe('parseContentPack', () => {
 
     // A single problem is listed alone, with its full path.
     const one = errorOf(parseValue({ ...pack, kanji: [{ ...pack.kanji[0], meanings: [] }, ...pack.kanji.slice(1)] }));
-    expect(one.message).toBe('This content pack is damaged or incomplete (1 problems found).');
+    expect(one.message).toBe('This content pack is damaged or incomplete (1 problem found).');
     expect(one.details).toHaveLength(1);
     expect(one.details[0]).toMatch(/^kanji\.0\.meanings: /);
   });

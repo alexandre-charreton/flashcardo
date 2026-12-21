@@ -95,7 +95,7 @@ describe('kanjiCurriculum (synthetic GSR tree)', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  it('R26: kanji come from the readings pages in lesson order, then page order', () => {
+  it('R6, R26: kanji come from the readings pages in lesson order, then page order', () => {
     // Pages given in reverse: the lesson order must come from sorting, the kanji order from the readings page.
     const curriculum = kanjiCurriculum([...pages].reverse());
     expect(curriculum.map((k) => [k.kanji, k.lesson, k.order])).toEqual([
@@ -285,7 +285,19 @@ describe('kanjiItems', () => {
       on: ['にち'],
       kun: ['ひ'],
       meanings: ['syn sun', 'syn day'],
+      alsoRead: [],
     });
+  });
+
+  it('R27: a kanji lists the dictionary readings that Genki does not teach, stems and whole words, in hiragana', () => {
+    const dictionary = parseKanjidic(
+      makeKanjidicXml([
+        { literal: '山', meanings: [], on: ['サン', 'セン'], kun: ['やま', 'やま.しい', 'む.れる', '-む', 'x・y'] },
+      ]),
+    );
+    const { items } = kanjiItems([genki('山', ['syn'], ['さん'], ['やま'])], dictionary, NO_OVERRIDES);
+    expect(items[0]?.alsoRead).toEqual(['せん', 'む', 'やましい', 'むれる']);
+    expect([items[0]?.on, items[0]?.kun]).toEqual([['さん'], ['やま']]);
   });
 });
 

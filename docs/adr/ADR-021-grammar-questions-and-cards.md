@@ -27,8 +27,10 @@ of Phase 3 builds questions from item faces (ADR-012); grammar has no faces of t
 4. **Scoring and pools**: unchanged; grammar items are Lessons items in every pool, spacing rule and Learning session
    (R13–R18, R44, R45, R48).
 5. **Question view**: for a grammar question the view shows the instruction (rich, with tables and pictures), then the
-   cue, then the options; long instructions scroll with the page, and the options stay below them. Hints (R34) do not
-   apply.
+   cue, then the options. Hints (R34) do not apply. The instruction sits in a box of bounded height (30 % of the screen,
+   at most 18rem) that scrolls both ways and that the keyboard can reach, so the cue and the first options are on screen
+   while the time runs (amended 2026-12-21, final review change 2: at first long instructions scrolled with the page, and
+   on a phone 8 of the 214 real items opened with no option in view).
 6. **Learn card** (R52.4), in order: the point's name (`title`), the explanation (`getGrammarPoint(pointId).body`, none
    without a link), the instruction, 2 worked examples (the first 2 cues: prompt → correct option; 1 when the page has
    1 cue), the lesson. The explanation sits in a scroll box of bounded height, so "Next" stays on screen.

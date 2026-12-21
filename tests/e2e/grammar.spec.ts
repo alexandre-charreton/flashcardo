@@ -1,7 +1,7 @@
 /** Phase 7 grammar flow in the built app (T-7-06), on the phone and desktop projects. Synthetic pack only (R24). */
 import type { Page } from '@playwright/test';
 import type { ContentPack } from '../../src/content/schema';
-import { isWord } from '../../src/domain/items';
+import { isGrammar, isWord } from '../../src/domain/items';
 import { makeSyntheticPack } from '../support/make-pack';
 import { expect, test } from './fixtures';
 import { expectNoHorizontalOverflow } from './helpers';
@@ -16,6 +16,26 @@ function packWithLongExplanation(): ContentPack {
     c: [`More about it, line ${String(n + 1)}.`],
   }));
   return makeSyntheticPack({ grammarPoints: [{ ...point, body: [...point.body, ...more] }] });
+}
+
+/** The synthetic pack, its first grammar page with a table larger than a phone's screen. */
+function packWithLargeTable(): ContentPack {
+  const pack = makeSyntheticPack();
+  const cells = ['Synthetic', 'nationality', 'description', 'occupation', 'handwriting', 'conversation'];
+  const table = {
+    t: 'table' as const,
+    c: Array.from({ length: 16 }, () => ({
+      t: 'tr' as const,
+      c: cells.map((text) => ({ t: 'td' as const, c: [text] })),
+    })),
+  };
+  return makeSyntheticPack({
+    lessons: pack.lessons.map((item) =>
+      isGrammar(item) && item.id === 'lesson:gr:4-grammar-1'
+        ? { ...item, instruction: ['Use the table.', table] }
+        : item,
+    ),
+  });
 }
 
 /** The cues of 'lesson:gr:4-grammar-1' by the prompt's text (a ruby shows its reading in the text). */
@@ -49,6 +69,40 @@ async function totalOf(page: Page, word: 'Check' | 'Question'): Promise<number> 
 test.describe('grammar flow', () => {
   test.beforeEach(async ({ page }) => {
     await pauseClock(page);
+  });
+
+  test('R22, R30: with a large table in the instruction, the cue and the first options are on screen when the time starts', async ({
+    page,
+    app,
+  }, testInfo) => {
+    await importSyntheticPack(page, app, testInfo, packWithLargeTable());
+    await seedEvents(page, learnedEvents({ lesson: ['lesson:gr:4-grammar-1'] }));
+    await page.goto(`${app.appUrl}#/quiz/lesson`);
+    await expect(page.getByRole('timer', { name: 'Time left' })).toHaveText('24 s');
+    await expect(question(page).getByTestId('prompt')).toBeInViewport({ ratio: 1 });
+    await expect(options(page).nth(0)).toBeInViewport({ ratio: 1 });
+    await expect(options(page).nth(1)).toBeInViewport({ ratio: 1 });
+    // The whole table is still there to read: it scrolls inside its box, and no word is broken in the middle.
+    const instruction = question(page).getByTestId('instruction');
+    const box = await instruction.evaluate((e) => ({
+      client: e.clientHeight,
+      scroll: e.scrollHeight,
+      linesPerCell: Math.max(
+        ...[...e.querySelectorAll('td')].map((td) => {
+          const range = document.createRange();
+          range.selectNodeContents(td);
+          return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+        }),
+      ),
+    }));
+    expect(box.scroll).toBeGreaterThan(box.client);
+    expect(box.linesPerCell).toBe(1);
+    await expectNoHorizontalOverflow(page, 'main section, main button');
+    // The keyboard can scroll it.
+    await instruction.focus();
+    await page.keyboard.press('End');
+    await page.clock.runFor(500);
+    await expect.poll(() => instruction.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
   });
 
   test('R30, R52: a grammar item is learned with its card and asked with its instruction, options and doubled timer', async ({

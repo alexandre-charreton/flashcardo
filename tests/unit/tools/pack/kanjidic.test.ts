@@ -47,6 +47,11 @@ describe('parseKanjidic', () => {
     expect(dic.entries.get('本')?.kun).toEqual([]);
   });
 
+  it("R27: whole kun'yomi keep their okurigana, for the readings a wrong option must avoid", () => {
+    expect(dic.entries.get('山')?.kunWhole).toEqual(['やま', 'やましい']);
+    expect(dic.entries.get('日')?.kunWhole).toEqual(['ひ', 'び', 'か']);
+  });
+
   it('R26: the creation date is read from the header', () => {
     expect(dic.created).toBe('2026-02-03');
     expect(parseKanjidic('<kanjidic2><header></header></kanjidic2>').created).toBeNull();

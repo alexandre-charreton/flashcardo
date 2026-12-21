@@ -4,7 +4,7 @@ import { summarizePack, summarizePackInfo } from '../../../src/ui/packSummary';
 import { makeSyntheticPack } from '../../support/make-pack';
 
 describe('packSummary', () => {
-  it('R31, R30: the summary splits Lessons items into words, expressions and grammar exercises', () => {
+  it('R7, R30, R31: the summary splits Lessons items into words, expressions and grammar exercises', () => {
     const summary = summarizePack(makeSyntheticPack());
     expect(summary.vocab).toBe(4);
     expect(summary.expressions).toBe(2);

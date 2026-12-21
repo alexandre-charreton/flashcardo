@@ -26,6 +26,7 @@ const KANJI: ContentPack['kanji'] = [
     on: ['さん'],
     kun: ['やま'],
     meanings: ['mountain'],
+    alsoRead: [],
   },
   {
     id: 'kanji:川',
@@ -37,6 +38,7 @@ const KANJI: ContentPack['kanji'] = [
     on: ['せん'],
     kun: ['かわ'],
     meanings: ['river', 'stream'],
+    alsoRead: [],
   },
   {
     id: 'kanji:田',
@@ -48,6 +50,7 @@ const KANJI: ContentPack['kanji'] = [
     on: ['でん'],
     kun: ['た'],
     meanings: ['rice field'],
+    alsoRead: [],
   },
 ];
 
@@ -287,7 +290,7 @@ const READINGS: ReadingEntry[] = [
   },
 ];
 
-/** A valid synthetic pack (schema v2). `packId` and `counts` follow the items and readings unless overridden. */
+/** A valid synthetic pack (the current schema version). `packId` and `counts` follow the items and readings unless overridden. */
 export function makeSyntheticPack(overrides?: Partial<ContentPack>): ContentPack {
   const kanji = overrides?.kanji ?? structuredClone(KANJI);
   const lessons = overrides?.lessons ?? structuredClone([...LESSONS, ...GRAMMAR]);

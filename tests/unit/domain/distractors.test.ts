@@ -207,6 +207,30 @@ describe('distractors', () => {
     }
   });
 
+  it('R27: a valid reading of the prompt kanji that Genki does not teach is never a wrong option', () => {
+    const target = kanjiItem('山', { on: ['さん'], kun: ['やま'], alsoRead: ['せん', 'むれ'] });
+    const items = [
+      target,
+      kanjiItem('川', { on: ['せん'], kun: ['かわ'] }),
+      kanjiItem('群', { on: ['せん'], kun: ['むれ'] }),
+      kanjiItem('田', { on: ['でん'], kun: ['た'] }),
+      kanjiItem('木', { on: ['もく'], kun: ['き'] }),
+      // Another kanji's own extra readings are never shown either: Genki does not teach them.
+      kanjiItem('石', { on: ['せき'], kun: [], alsoRead: ['こく'] }),
+    ];
+    for (const seed of SEEDS) {
+      const picked = pickDistractors(
+        target,
+        'kanji-to-reading',
+        { kind: 'reading', text: 'やま' },
+        items,
+        seededRng(seed),
+      );
+      expect(picked).toHaveLength(3);
+      for (const d of picked) expect(['せん', 'むれ', 'さん', 'やま', 'こく']).not.toContain(faceText(d.face));
+    }
+  });
+
   it('R50: word questions never take a grammar item as a wrong option', () => {
     const target = wordItem('いぬ', 'いぬ', { lesson: 5, meanings: ['dog'] });
     const words = [

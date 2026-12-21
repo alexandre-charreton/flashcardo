@@ -26,9 +26,9 @@ function withGrammar(patch: Partial<PackGrammar>): ContentPack {
 const nested = (levels: number): ReadingNode => (levels <= 1 ? 'x' : { t: 'div', c: [nested(levels - 1)] });
 
 describe('content pack schema: grammar', () => {
-  it('R30: a version 3 pack carries grammar items with their cues and authored options', () => {
+  it('R30: a pack from version 3 on carries grammar items with their cues and authored options', () => {
     const pack = makeSyntheticPack();
-    expect(pack.schemaVersion).toBe(3);
+    expect(pack.schemaVersion).toBe(4);
     expect(problems(pack)).toEqual([]);
     const [linked, plain] = grammarOf(pack);
     expect(linked).toMatchObject({ id: 'lesson:gr:4-grammar-1', subtype: 'grammar', lesson: 4, pointId: 'l4-p1' });
@@ -80,6 +80,16 @@ describe('content pack schema: grammar', () => {
     const twice = { ...pack, grammarPoints: [...(pack.grammarPoints ?? []), ...(pack.grammarPoints ?? [])] };
     expect(problems(twice).join()).toContain('duplicate');
     expect(problems({ ...pack, grammarPoints: [{ ...pack.grammarPoints?.[0], id: 'p1' }] }).join()).toContain('id');
+  });
+
+  it("R24, R27: version 4 packs list each kanji's other readings; a version 3 pack without them still imports", () => {
+    const pack = makeSyntheticPack();
+    const bare = pack.kanji.map((k) => ({ ...k, alsoRead: undefined }));
+    expect(problems({ ...pack, kanji: bare }).join()).toContain('alsoRead');
+    expect(problems({ ...pack, schemaVersion: 3, kanji: bare })).toEqual([]);
+    expect(problems({ ...pack, kanji: pack.kanji.map((k) => ({ ...k, alsoRead: ['サン'] })) }).join()).toContain(
+      'hiragana',
+    );
   });
 
   it('R24: version 1 and 2 packs still import; grammar needs version 3', () => {

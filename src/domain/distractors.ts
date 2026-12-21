@@ -40,6 +40,9 @@ export function pickDistractors(
   for (const item of categoryItems) {
     if (sideKeys(item, promptSide).some((k) => prompt.has(k))) for (const k of sideKeys(item, answerSide)) right.add(k);
   }
+  // R27: a valid reading that Genki does not teach is no wrong option either.
+  if (answerSide === 'reading' && target.category === 'kanji')
+    for (const reading of target.alsoRead ?? []) right.add(normalizeKey(reading));
   const used = new Set([faceKey(correct)]);
 
   // Nearest lessons first; random order inside a lesson distance (shuffle, then a stable sort).

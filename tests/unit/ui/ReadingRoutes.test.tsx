@@ -98,7 +98,10 @@ describe('reading routes', () => {
     expect(done.textContent).toContain('A synthetic self-introduction');
     expect(done.textContent).toContain('80 %');
     expect(within(rows[1] as HTMLElement).queryByRole('link')).toBeNull();
-    expect(rows[1]?.textContent).toContain('Kanas: 228, Kanjis: 2, Lessons: 4 to learn.');
+    expect(done.textContent).toBe('A synthetic self-introductionLesson 1: 80 %, known');
+    expect(rows[1]?.textContent).toBe(
+      'A synthetic walk by the riverLesson 3: Kanas: 228, Kanjis: 2, Lessons: 4 to learn.',
+    );
     cleanup();
 
     open('/browse/reading', [unlocked([FIRST])]);

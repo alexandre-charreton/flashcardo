@@ -88,14 +88,18 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
     page), and a `placeholder` flag's text was dropped (now the blank's hint, as genki.js shows it). The real pack is
     unchanged by both (same pack id b843d730…).
 
+- Final review by the product owner: **done**, `docs/reviews/R-final.md` (52 rules met, 5 partly, 0 not met; 7 changes
+  requested). All 7 corrections are made, test-first; the table at the end of that file has the evidence. New in the
+  code: `KanjiItem.alsoRead` and pack schema v4 (ADR-012 §6), the scroll box of a grammar instruction (ADR-021 §5),
+  `src/ui/reading/unlocks.ts`. Real pack rebuilt: id `46f19a88…`.
+
 ## Next session: start here
-1. The product-owner `/review` of all phases against the requirements, correction rounds, then one final demo. Tell the user
-   that PLAN's stats screen and JSON backup were scoped out by their decision (2026-12-20). For the review: on a phone, a
-   grammar page with a large instruction table has its options below the fold while the timer runs (T-7-06 limitations).
-2. **For the user** (once, before the final demo): add the GitHub repository variable `VITE_GOOGLE_CLIENT_ID` (repo
-   Settings → Secrets and variables → Actions → Variables → New repository variable) with the value from `.env.local`.
-   Until then the deployed app shows sync as not set up. Also import the rebuilt `content-src/build/content-pack.json` again
-   (progress is kept).
+1. The final demo with the user (list in `docs/reviews/R-final.md`, "For the final demo"). Tell them that the stats screen
+   and the JSON backup were scoped out by their decision (2026-12-20) and that Home still says "Hello Flashcardo". Ask Q-25
+   (Japanese font on the PC, `docs/po/questions.md`) and record the answer in decisions.md.
+2. **For the user**: first update the app on each device, then import the rebuilt `content-src/build/content-pack.json`
+   (schema v4: an older app version refuses it; progress is kept). The repository variable `VITE_GOOGLE_CLIENT_ID` is set
+   (2026-12-21) and the live build contains it; signing in on the live app is not tried yet.
 
 Phase 4 pieces for reference: storage `src/data/progressRepository.ts` (+ Dexie and memory versions; Dexie v2 tables
 `events`, `local`); services in `src/ui/appContext.tsx` (progress, clock, rng, newId, theme); session code in
@@ -129,6 +133,7 @@ Phase 3 modules for reference (all in `src/domain`, pure, clock/RNG injected; RN
 - Running `npx vitest` directly fails here (ADR-003 drive letter); use `npx tsx tools/run-vitest.ts run …`.
 
 ## Notes for later tickets / the final PO review
+- (Settled in R-final.md: T-2-04, T-2-01, T-3-06; T-2-12 is Q-25.)
 - T-2-04: expression rule counts only ASCII `.`/`!`/`?` as sentence endings (as ticketed), not `。！？` — PO to confirm
   in the final review. `cleanText` turns U+3000 into an ASCII space.
 - T-2-04 note on `PackBuildError.ref`: done in T-2-08 (the CLI prints message and ref).
@@ -160,3 +165,5 @@ Phase 3 modules for reference (all in `src/domain`, pure, clock/RNG injected; RN
   `pauseAt`, and sample the timer mid-second (frames).
 - T-4-08: R46 is proven end to end with the Learning size (a Quiz size check needs more learned items than one Learning
   session gives); the Quiz size is proven in `PracticeScreen.test.tsx`.
+- Known console message, harmless: "Applying inline style violates … style-src 'self'" comes from Google's sign-in script,
+  which adds styles for its own button. The app does not use that button, so the CSP stays strict.

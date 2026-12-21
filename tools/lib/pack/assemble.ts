@@ -296,7 +296,7 @@ export function assemblePack(input: AssembleInput): { readonly pack: ContentPack
   // A pack without readings stays version 1 (ADR-018 §1); the reading extractor (T-6-02) gives them.
   const readings = input.readings === undefined ? undefined : [...input.readings];
   if (readings !== undefined) counts.readings = readings.length;
-  // Version 3 (ADR-020 §4) only with grammar; the schema refuses grammar without readings.
+  // The current version (ADR-020 §4) only with grammar; the schema refuses grammar without readings.
   const grammarPoints = input.grammar === undefined ? undefined : [...(input.grammarPoints ?? [])];
   const allLessons = withGrammar(lessons, input.grammar ?? []);
   const schemaVersion = grammarPoints !== undefined ? PACK_SCHEMA_VERSION : readings !== undefined ? 2 : 1;

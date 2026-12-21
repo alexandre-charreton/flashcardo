@@ -172,6 +172,14 @@ describe('criteria coverage', () => {
     expect(uncited, `Phase 7 rules with no test title citing them: ${uncited.join(', ')}`).toEqual([]);
   });
 
+  it('US-1.7.5: every R-rule of the requirements is cited by at least one test title', () => {
+    const rules = [...requirements.matchAll(/^- (R\d+)\. /gm)].map((m) => m[1] ?? '');
+    expect(rules).toEqual(Array.from({ length: 52 }, (_, n) => `R${String(n + 1)}`));
+    const cited = citedIds(testSources());
+    const uncited = rules.filter((id) => !cited.has(id));
+    expect(uncited, `rules with no test title citing them: ${uncited.join(', ')}`).toEqual([]);
+  });
+
   it('US-1.7.5: the Phase 1 stories have the expected (auto) criteria', () => {
     expect(autoIds(1)).toEqual([
       'US-1.1.1',

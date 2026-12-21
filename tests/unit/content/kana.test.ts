@@ -87,7 +87,7 @@ function pairs(items: readonly KanaItem[]): string[][] {
 }
 
 describe('built-in kana table', () => {
-  it('R25: the table has 228 items: 104 hiragana, 104 katakana and 20 extended katakana', () => {
+  it('R5, R25: the table has 228 items: 104 hiragana, 104 katakana and 20 extended katakana', () => {
     expect(KANA_ITEMS).toHaveLength(228);
     expect(select('hiragana')).toHaveLength(104);
     expect(select('katakana').filter((item) => item.group !== 'extended')).toHaveLength(104);

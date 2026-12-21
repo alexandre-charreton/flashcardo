@@ -18,6 +18,8 @@ export interface KanjidicEntry {
   readonly on: readonly string[];
   /** ja_kun → stem before '.', leading/trailing '-' removed, distinct. */
   readonly kun: readonly string[];
+  /** ja_kun with its okurigana ('あたら.しい' → 'あたらしい'), dashes removed, distinct. */
+  readonly kunWhole: readonly string[];
 }
 
 export interface Kanjidic {
@@ -50,19 +52,23 @@ function kunStem(reading: string): string {
   return (reading.replace(/^-+|-+$/g, '').split('.')[0] ?? '').trim();
 }
 
+const kunWhole = (reading: string): string => reading.replace(/^-+|-+$/g, '').replace('.', '');
+
 export function parseKanjidic(xml: string): Kanjidic {
   const createdMatch = /<date_of_creation>(.*?)<\/date_of_creation>/s.exec(xml);
   const created = createdMatch ? decodeXml(createdMatch[1] ?? '').trim() || null : null;
   const entries = new Map<string, KanjidicEntry>();
   for (const m of xml.matchAll(/<character>([\s\S]*?)<\/character>/g)) {
     const block = m[1] ?? '';
+    const kun = textsOf(block, /<reading r_type="ja_kun">([\s\S]*?)<\/reading>/g);
     const literal = decodeXml(/<literal>([\s\S]*?)<\/literal>/.exec(block)?.[1] ?? '').trim();
     if (!literal || entries.has(literal)) continue;
     entries.set(literal, {
       literal,
       meanings: distinct(textsOf(block, /<meaning>([\s\S]*?)<\/meaning>/g)),
       on: distinct(textsOf(block, /<reading r_type="ja_on">([\s\S]*?)<\/reading>/g).map(katakanaToHiragana)),
-      kun: distinct(textsOf(block, /<reading r_type="ja_kun">([\s\S]*?)<\/reading>/g).map(kunStem)),
+      kun: distinct(kun.map(kunStem)),
+      kunWhole: distinct(kun.map(kunWhole)),
     });
   }
   return { created, entries };

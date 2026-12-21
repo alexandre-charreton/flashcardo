@@ -8,10 +8,11 @@ import { lockText } from './lockText';
 import styles from './Reading.module.css';
 import { useReadingData } from './useReadingData';
 
+/** 'Lesson 1: New', 'Lesson 1: 80 %, known', or what a locked reading still needs. */
 function stateText(state: ReadingState, lesson: number): string {
   if (state.state === 'locked') return lockText(lesson, state.left);
-  if (state.state === 'new') return 'New';
-  return `${String(state.percent)} %${state.known ? ', known' : ''}`;
+  const text = state.state === 'new' ? 'New' : `${String(state.percent)} %${state.known ? ', known' : ''}`;
+  return `Lesson ${String(lesson)}: ${text}`;
 }
 
 export function BrowseReadings(): React.JSX.Element {
@@ -44,9 +45,7 @@ export function BrowseReadings(): React.JSX.Element {
           const content = (
             <>
               <span className={styles.rowTitle}>{row.title}</span>
-              <span className={styles.rowState}>
-                Lesson {row.lesson}: {stateText(state, row.lesson)}
-              </span>
+              <span className={styles.rowState}>{stateText(state, row.lesson)}</span>
             </>
           );
           return (

@@ -63,5 +63,6 @@ export function parseContentPack(text: string, byteLength: number): ParsePackRes
     const path = issue.path.length === 0 ? '(root)' : issue.path.map(String).join('.');
     return `${path}: ${issue.message}`;
   });
-  return fail('invalid', `This content pack is damaged or incomplete (${issues.length} problems found).`, details);
+  const count = issues.length === 1 ? '1 problem' : `${issues.length} problems`;
+  return fail('invalid', `This content pack is damaged or incomplete (${count} found).`, details);
 }
