@@ -1,4 +1,4 @@
-/** Score rules (R4, R13–R16, R43). Only quiz answers change a score (R13); see progress.ts for the replay. */
+/** Score rules (R4, R13–R16, R43). Only quiz answers (R13) and the user by hand (R53) change a score; see progress.ts. */
 export const SCORE_MIN = 0;
 export const SCORE_MAX = 10;
 /** R4: known from this score. */

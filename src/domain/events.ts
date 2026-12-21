@@ -50,8 +50,21 @@ export interface ReadingAttemptEvent extends EventBase {
   readonly counted: number;
 }
 
+/** Scores set by hand on the Scores page (R53, ADR-022). No session: it is no activity and spaces nothing. */
+export interface ScoreSetEvent extends EventBase {
+  readonly kind: 'scoreSet';
+  /** At most MAX_ITEMS_PER_EVENT. */
+  readonly itemIds: readonly string[];
+  /** 0..10; an item not learned becomes learned. Null: back to not learned. */
+  readonly score: number | null;
+}
+
+/** The most item ids one event may name (the sync schema refuses more). */
+export const MAX_ITEMS_PER_EVENT = 1000;
+
+/** A new kind must also raise EVENT_KINDS in src/sync/engine.ts (ADR-022 §4). */
 export type ProgressEvent =
-  SessionStartedEvent | AnswerEvent | LearnedEvent | ReadingUnlockedEvent | ReadingAttemptEvent;
+  SessionStartedEvent | AnswerEvent | LearnedEvent | ReadingUnlockedEvent | ReadingAttemptEvent | ScoreSetEvent;
 
 /** Replay order: by ts, then by id. */
 export function compareEvents(a: ProgressEvent, b: ProgressEvent): number {

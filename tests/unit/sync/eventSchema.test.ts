@@ -82,4 +82,20 @@ describe('parseEvent', () => {
       expect(parseEvent(bad)).toBeNull();
     }
   });
+
+  it('R53, D3: parseEvent accepts a score set by hand and refuses scores outside 0..10', () => {
+    const set = { kind: 'scoreSet', id: 'e9', ts: 5, device: 'pc', itemIds: ['kana:あ'], score: 10 };
+    expect(parseEvent(set)).toEqual(set);
+    expect(parseEvent({ ...set, score: null })).toEqual({ ...set, score: null });
+    expect(parseEvent({ ...set, score: 0 })).toEqual({ ...set, score: 0 });
+    for (const bad of [
+      { ...set, score: 11 },
+      { ...set, score: -1 },
+      { ...set, score: 2.5 },
+      { ...set, score: undefined },
+      { ...set, itemIds: [] },
+      { ...set, itemIds: Array.from({ length: 1001 }, (_, i) => `kana:${String(i)}`) },
+    ])
+      expect(parseEvent(bad), JSON.stringify(bad).slice(0, 80)).toBeNull();
+  });
 });

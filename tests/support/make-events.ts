@@ -44,6 +44,12 @@ export class EventLog {
     return this;
   }
 
+  /** A score set by hand (ADR-022); null: not learned. */
+  scoreSet(itemIds: readonly string[], score: number | null): this {
+    this.events.push({ ...this.base(), kind: 'scoreSet', itemIds, score });
+    return this;
+  }
+
   /** A Learning session that reaches its result screen. */
   learn(category: Category, itemIds: readonly string[]): string {
     const sessionId = this.start(category, 'learn');

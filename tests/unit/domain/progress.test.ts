@@ -218,4 +218,50 @@ describe('progress', () => {
     expect(scoreOf(progress, K1)).toBe(0);
     expect(progress.items.get(K1)?.lastAskedAt).not.toBe(log.ts);
   });
+
+  it('R53, R14: a score set by hand replaces the score, and later quiz answers go on from it', () => {
+    const log = new EventLog();
+    log.learn('kanji', [K1, K2]);
+    log.practice('kanji', 'quiz', [[K1, 'correct']]);
+    log.scoreSet([K1, K2], 7);
+    expect(scoreOf(projectProgress(log.events), K1)).toBe(7);
+    log.practice('kanji', 'quiz', [
+      [K1, 'correct'],
+      [K2, 'wrong'],
+    ]);
+    const progress = projectProgress(log.events);
+    expect(scoreOf(progress, K1)).toBe(8);
+    expect(scoreOf(progress, K2)).toBe(5);
+  });
+
+  it('R53, R43: setting a score marks a new item as learned; "not learned" puts it back, and it can be learned again', () => {
+    const log = new EventLog();
+    log.scoreSet([K1], 9);
+    expect(isLearned(projectProgress(log.events), K1)).toBe(true);
+    expect(projectProgress(log.events).items.get(K1)?.learnedAt).toBe(log.ts);
+    expect(categoryStatus(projectProgress(log.events), [K1, K2])).toEqual({ known: 1, learned: 1, total: 2 });
+    log.scoreSet([K1], null);
+    expect(isLearned(projectProgress(log.events), K1)).toBe(false);
+    expect(scoreOf(projectProgress(log.events), K1)).toBe(0);
+    log.learn('kanji', [K1]);
+    expect(isLearned(projectProgress(log.events), K1)).toBe(true);
+    expect(scoreOf(projectProgress(log.events), K1)).toBe(0);
+  });
+
+  it('R53: setting the score of a learned item keeps the time it was learned', () => {
+    const log = new EventLog();
+    log.learn('kanji', [K1]);
+    const learnedAt = log.ts;
+    log.scoreSet([K1], 3);
+    expect(projectProgress(log.events).items.get(K1)?.learnedAt).toBe(learnedAt);
+  });
+
+  it('R53, R3, R44: a score set by hand is no activity and no session', () => {
+    const log = new EventLog();
+    log.scoreSet([K1], 9);
+    const progress = projectProgress(log.events);
+    expect(progress.lastActivity.size).toBe(0);
+    expect(progress.sessions).toEqual([]);
+    expect(recentlyAskedItems(progress, 'kanji').size).toBe(0);
+  });
 });

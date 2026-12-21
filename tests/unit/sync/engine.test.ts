@@ -315,4 +315,29 @@ describe('runSync', () => {
     await runSync(fresh);
     expect((await fresh.content.getPackInfo())?.packId).toBe(pack.packId);
   });
+
+  it('R53, D3: a device that synced a change before its app update reads it after the update', async () => {
+    const drive = createMemoryDrive();
+    const a = createSyncDevice('device-a', drive);
+    const b = createSyncDevice('device-b', drive);
+    await learn(a, ['kana:あ']);
+    await a.progress.appendEvent({
+      id: newId(),
+      ts: a.clock.now(),
+      device: 'device-a',
+      kind: 'scoreSet',
+      itemIds: ['kana:い'],
+      score: 9,
+    });
+    await runSync(a);
+    // The app before Phase 8 dropped the line it did not know, and noted the whole file as read under its plain name.
+    const learnedOnly = a.progress.stored().filter((e) => e.kind !== 'scoreSet');
+    await b.progress.appendEvents(learnedOnly);
+    const file = eventFileName('device-a', '2026-12');
+    await b.state.save({ ...(await b.state.get()), pulled: { [file]: a.progress.stored().length } });
+    expect(await runSync(b)).toMatchObject({ changed: true });
+    expect(scoreOf(projected(b), 'kana:い')).toBe(9);
+    // Once is enough: the next run downloads nothing.
+    expect(await runSync(b)).toMatchObject({ pulledEvents: 0, changed: false });
+  });
 });

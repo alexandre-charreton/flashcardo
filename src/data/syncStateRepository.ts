@@ -10,7 +10,7 @@ export interface SyncState {
   readonly connected: boolean;
   readonly token: StoredToken | null;
   readonly lastSyncedAt: number | null;
-  /** Remote event file name → number of lines already merged from it. */
+  /** Remote event file (its name, after the version of the event kinds, ADR-022 §4) → number of lines already merged. */
   readonly pulled: Readonly<Record<string, number>>;
 }
 

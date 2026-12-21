@@ -70,6 +70,18 @@ export function projectProgress(events: readonly ProgressEvent[]): Progress {
       continue;
     }
     if (event.kind === 'readingUnlocked') continue;
+    if (event.kind === 'scoreSet') {
+      for (const id of event.itemIds) {
+        const current = itemOf(id);
+        items.set(
+          id,
+          event.score === null
+            ? { ...current, score: INITIAL_SCORE, learnedAt: null }
+            : { ...current, score: event.score, learnedAt: current.learnedAt ?? event.ts },
+        );
+      }
+      continue;
+    }
     const session = sessions.get(event.sessionId);
     if (!session) continue; // An event of an unknown session cannot be placed in a mode or a category.
     // R3: learning or a review was done. A session that was only opened does not count.

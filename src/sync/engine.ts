@@ -43,6 +43,13 @@ export interface SyncReport {
   readonly changed: boolean;
 }
 
+/**
+ * The version of the event kinds this app reads. An app that does not know a kind skips its lines and still notes the file
+ * as read, so each new kind raises this: after its update the app reads every event file once more (ADR-022 §4).
+ */
+const EVENT_KINDS = 'k2';
+const cursorOf = (fileKey: string): string => `${EVENT_KINDS}:${fileKey}`;
+
 /** A remote event file's line count, or null when its appProperties do not give one. */
 function countOf(file: RemoteFile): number | null {
   const text = file.appProperties.count;
@@ -87,7 +94,7 @@ export async function runSync(deps: SyncDeps): Promise<SyncReport> {
   const canonical = canonicalFiles(files);
   // The pull cursor is kept by name; another copy of a name is kept by name and id, so the copies do not overwrite it.
   const cursorKey = (file: RemoteFile): string =>
-    canonical.get(file.name)?.id === file.id ? file.name : `${file.name}#${file.id}`;
+    cursorOf(canonical.get(file.name)?.id === file.id ? file.name : `${file.name}#${file.id}`);
   const pulledBefore = (await state.get()).pulled;
   let rejectedLines = 0;
   let skippedFiles = 0;
@@ -160,7 +167,7 @@ export async function runSync(deps: SyncDeps): Promise<SyncReport> {
     if (remote) await port.update(remote, encodeEvents(events), props);
     else await port.create(name, encodeEvents(events), props);
     pushedFiles += 1;
-    await saveState((s) => ({ ...s, pulled: { ...s.pulled, [name]: events.length } }));
+    await saveState((s) => ({ ...s, pulled: { ...s.pulled, [cursorOf(name)]: events.length } }));
   }
 
   await saveState((s) => ({ ...s, lastSyncedAt: clock.now() }));
