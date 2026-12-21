@@ -130,25 +130,28 @@ function ChangeBar({
   const services = useAppServices();
   const scoreId = useId();
   const [choice, setChoice] = useState('');
-  const [asking, setAsking] = useState(false);
+  /** The selection the question is about: any other selection takes the question away for good. */
+  const [askedFor, setAskedFor] = useState<ReadonlySet<string> | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
   const setButton = useRef<HTMLButtonElement>(null);
   const confirmButton = useRef<HTMLButtonElement>(null);
-  const asked = useRef(false);
+  const returnFocus = useRef(false);
   const score = choice === NOT_LEARNED ? null : Number(choice);
-  const confirming = asking && selected.size > 1;
+  const confirming = askedFor === selected;
 
-  // The focus follows the question, and comes back to the button that asked it.
+  // The focus goes to the question, and back to the button that asked it once it is answered. A question that a new search
+  // or selection takes away leaves the focus where the user is.
   useEffect(() => {
     if (confirming) confirmButton.current?.focus();
-    else if (asked.current) setButton.current?.focus();
-    asked.current = confirming;
+    else if (returnFocus.current) setButton.current?.focus();
+    returnFocus.current = false;
   }, [confirming]);
 
   const apply = (): void => {
     if (busy) return;
     const ids = [...selected];
+    returnFocus.current = confirming;
     setBusy(true);
     setMessage(null);
     changeScores(services, ids, score)
@@ -163,7 +166,7 @@ function ChangeBar({
       )
       .finally(() => {
         setBusy(false);
-        setAsking(false);
+        setAskedFor(null);
       });
   };
 
@@ -171,7 +174,7 @@ function ChangeBar({
     setMessage(null);
     if (selected.size === 0) setMessage({ kind: 'done', text: 'Tick at least one item first.' });
     else if (choice === '') setMessage({ kind: 'done', text: 'Choose a score first.' });
-    else if (selected.size > 1) setAsking(true);
+    else if (selected.size > 1) setAskedFor(selected);
     else apply();
   };
 
@@ -187,7 +190,8 @@ function ChangeBar({
             <button
               type="button"
               onClick={() => {
-                setAsking(false);
+                returnFocus.current = true;
+                setAskedFor(null);
               }}
             >
               Cancel
@@ -245,11 +249,16 @@ function ScoreList({
   const [group, setGroup] = useState('');
   const [query, setQuery] = useState('');
   const [limit, setLimit] = useState(PAGE_SIZE);
-  const [selected, setSelected] = useState<ReadonlySet<string>>(NOTHING);
+  const [ticked, setSelected] = useState<ReadonlySet<string>>(NOTHING);
   const groups = useMemo(() => [...new Set(items.map(groupOf))], [items]);
   const matching = useMemo(
     () => items.filter((item) => (group === '' || groupOf(item) === group) && matchesSearch(item, query)),
     [items, group, query],
+  );
+  // A synced pack can take items out of the list while the page is open: they are not changed (ADR-022 §5).
+  const selected = useMemo(
+    () => new Set(matching.filter((item) => ticked.has(item.id)).map((item) => item.id)),
+    [matching, ticked],
   );
   const byScript = items[0]?.category === 'kana';
 

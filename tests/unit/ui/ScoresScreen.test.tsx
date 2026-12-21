@@ -198,4 +198,39 @@ describe('ScoresScreen', () => {
     open('/scores/reading');
     expect(await screen.findByRole('heading', { level: 1, name: 'Page not found' })).toBeDefined();
   });
+
+  it('R53: a new search takes an open confirmation away for good and leaves the focus in the search box', async () => {
+    const { progress } = open('/scores/kanji');
+    await tick(/山/);
+    await tick(/川/);
+    choose('New score', '10');
+    press('Set score');
+    const search = screen.getByLabelText('Search');
+    search.focus();
+    fireEvent.change(search, { target: { value: 'r' } });
+    expect(screen.queryByRole('button', { name: /^Change/ })).toBeNull();
+    expect(document.activeElement).toBe(search);
+    // Two ticked items ask nothing until "Set score" is pressed again.
+    press('Select all 2 items');
+    expect(screen.queryByRole('button', { name: /^Change/ })).toBeNull();
+    expect(progress.stored()).toEqual([]);
+  });
+
+  it('R53: items that a synced pack takes out of the list are not changed', async () => {
+    const pack = makeSyntheticPack();
+    const repository = createMemoryRepository(() => new Date(TEST_NOW), pack);
+    const progress = createMemoryProgressRepository(() => 'pc');
+    const sync = createFakeSync();
+    renderApp({ path: '/scores/kanji', progress, sync, repository });
+    await list();
+    press('Select all 3 items');
+    await repository.replacePack(makeSyntheticPack({ kanji: pack.kanji.slice(0, 2) }));
+    sync.bump();
+    expect(await screen.findByText('2 selected')).toBeDefined();
+    choose('New score', '6');
+    press('Set score');
+    press('Change 2 items');
+    expect(await screen.findByText('2 items set to score 6.')).toBeDefined();
+    expect(progress.stored()).toMatchObject([{ kind: 'scoreSet', itemIds: ['kanji:山', 'kanji:川'] }]);
+  });
 });

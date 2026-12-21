@@ -80,4 +80,52 @@ describe('changeScores', () => {
     await expect(changeScores(services, ['kana:あ'], 6)).rejects.toThrow('disk full');
     expect(services.sync.calls).toEqual([]);
   });
+
+  it('R53, R39: a reset is refused when the open readings cannot be recorded first', async () => {
+    const services = setup();
+    await services.progress.appendEvent({
+      id: 'x',
+      ts: 1,
+      device: 'phone',
+      kind: 'scoreSet',
+      itemIds: NEEDED,
+      score: 5,
+    });
+    services.progress.appendEvent = () => Promise.reject(new Error('disk full'));
+    await expect(changeScores(services, ['kana:あ'], null)).rejects.toThrow('disk full');
+    expect(isLearned(projectProgress(services.progress.stored()), 'kana:あ')).toBe(true);
+  });
+
+  it('R53, R39: a new score is kept when the readings it unlocks cannot be recorded', async () => {
+    const services = setup();
+    services.progress.appendEvent = () => Promise.reject(new Error('disk full'));
+    await changeScores(services, NEEDED, 5);
+    expect(scoreOf(projectProgress(services.progress.stored()), 'kana:あ')).toBe(5);
+    expect(services.sync.calls).toEqual(['requestSync']);
+  });
+
+  it('R53: a change counts even after events of the item from a device whose clock is ahead, and in the same millisecond', async () => {
+    const services = setup();
+    const ahead = TEST_NOW + 300_000;
+    await services.progress.appendEvents([
+      {
+        id: 'a',
+        ts: ahead - 1,
+        device: 'phone',
+        kind: 'sessionStarted',
+        sessionId: 's',
+        category: 'kana',
+        mode: 'learn',
+      },
+      { id: 'z', ts: ahead, device: 'phone', kind: 'learned', sessionId: 's', itemIds: ['kana:あ'] },
+    ]);
+    await changeScores(services, ['kana:あ'], null);
+    expect(isLearned(projectProgress(services.progress.stored()), 'kana:あ')).toBe(false);
+    // Another item keeps the time of this device.
+    await changeScores(services, ['kana:い'], 3);
+    expect(services.progress.stored().at(-1)?.ts).toBe(TEST_NOW);
+    services.newId = () => 'a-sorts-first';
+    await changeScores(services, ['kana:い'], 4);
+    expect(scoreOf(projectProgress(services.progress.stored()), 'kana:い')).toBe(4);
+  });
 });

@@ -1,4 +1,6 @@
 /** The Scores page in the built app (R53, ADR-022), on the phone and desktop projects. Synthetic pack only (R24). */
+import { isGrammar } from '../../src/domain/items';
+import { makeSyntheticPack } from '../support/make-pack';
 import { expect, test } from './fixtures';
 import { expectNoHorizontalOverflow } from './helpers';
 import { importSyntheticPack, pauseClock } from './study-helpers';
@@ -29,7 +31,6 @@ test.describe('scores set by hand', () => {
     await tile.getByRole('link', { name: 'Quiz Kanas' }).click();
     await expect(page.getByRole('region', { name: 'Question' })).toBeVisible();
 
-    await page.clock.runFor(1000); // the paused clock would give both changes the same time
     await page.goto(`${app.appUrl}#/scores/kana`);
     await page.getByLabel('Search').fill('kya');
     await page.getByRole('checkbox', { name: /きゃ/ }).check();
@@ -38,5 +39,23 @@ test.describe('scores set by hand', () => {
     await expect(page.getByText('1 item put back to not learned.')).toBeVisible();
     await page.goto(`${app.appUrl}#/`);
     await expect(tile).toContainText('103 / 228 known');
+  });
+
+  test('R53: a long title leaves room for the text beside it', async ({ page, app }, testInfo) => {
+    const pack = makeSyntheticPack();
+    const title = 'A synthetic grammar point with a very long title that goes on and on for more than one line';
+    const lessons = pack.lessons.map((item) => (isGrammar(item) ? { ...item, title } : item));
+    await pauseClock(page);
+    await importSyntheticPack(page, app, testInfo, makeSyntheticPack({ lessons }));
+    await page.goto(`${app.appUrl}#/scores/lesson`);
+    const text = page
+      .getByRole('listitem')
+      .filter({ hasText: title })
+      .first()
+      .getByText(/^grammar/);
+    await expect(text).toBeVisible();
+    // Not a column of single letters.
+    expect((await text.boundingBox())?.width).toBeGreaterThan(50);
+    await expectNoHorizontalOverflow(page, 'main li, main label');
   });
 });

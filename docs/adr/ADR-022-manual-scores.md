@@ -12,9 +12,12 @@ no score row to edit.
    for "not learned". One event names at most 1,000 items; a larger change is several events stored in one transaction.
 2. **Projection**: a number replaces the score, and an item not learned becomes learned at that moment. `null` puts the item
    back to not learned with score 0. Later quiz answers and Learning sessions go on from there, in replay order. The event
-   is no activity (R3: no learning or review was done) and no session (R44: it spaces nothing).
+   is no activity (R3: no learning or review was done) and no session (R44: it spaces nothing). Its time is this device's
+   clock, or 1 ms after the newest event that names one of its items when that is later (a device whose clock is ahead):
+   the user's choice must not be undone by something older that only looks newer.
 3. **Readings** (R39): after a change the app records the readings it unlocks, as at the end of a Learning session. A
-   reading that was unlocked stays unlocked when items are put back to not learned.
+   reading that was unlocked stays unlocked when items are put back to not learned: open readings are recorded before the
+   reset, and a reset is refused when that fails.
 4. **Sync**: the event schema gains the kind. An app older than this version rejects such lines, and it notes the file as
    read (`pulled[name] = count`, ADR-016 §3), so after its update it would never read them. The pull cursor's key therefore
    starts with the version of the event kinds (`EVENT_KINDS`, now `k2`): an updated app reads every event file once more,
