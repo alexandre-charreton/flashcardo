@@ -70,3 +70,7 @@ when the network comes and goes (the phone).
 - On the phone, the first sync of the day takes one tap on "Sync now" (Google's popup may flash and close).
 - The CSP also guards against injected scripts in the rest of the app. Any new external origin needs an ADR and a
   policy change.
+- Known limitation (user's phone, 2026-12-21): opened from a Firefox "Add to home screen" shortcut, the login succeeds but
+  Google's window stays white; from the normal web page it works. Likely reason: the popup cannot reach the app's window to
+  hand over the token. The user accepts it. If it must work there, the way is a full-page redirect to Google instead of a
+  popup, which needs an authorised redirect URI in the user's Google console.

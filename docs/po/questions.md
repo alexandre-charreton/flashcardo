@@ -188,7 +188,7 @@ Options: 1) Yes, accept it: in those two cases the new version simply starts at 
 
 ## Final review (2026-12-21, docs/reviews/R-final.md)
 
-### Q-25 [open] Japanese font on the PC
+### Q-25 [answered 2026-12-21: keep it as it is] Japanese font on the PC
 Question: On this PC, Japanese text in Flashcardo shows in a plain sans-serif style (like Yu Gothic), because Windows does not have the book-style (mincho) font the app asks for first. Your phone normally shows the book style. Is the PC look fine for you?
 Why it matters: It decides how every kana, kanji and sentence looks on the PC. The characters are correct either way.
 Options: 1) Keep it as it is: clear to read, nothing to install (Recommended) 2) I install Windows' free "Japanese Supplemental Fonts" on this PC, and the app then shows the book style by itself 3) Put a Japanese font in the app, so both devices look the same (the app becomes several MB larger to download)

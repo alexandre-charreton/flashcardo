@@ -95,11 +95,13 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
 
 ## Next session: start here
 1. The final demo with the user (list in `docs/reviews/R-final.md`, "For the final demo"). Tell them that the stats screen
-   and the JSON backup were scoped out by their decision (2026-12-20) and that Home still says "Hello Flashcardo". Ask Q-25
-   (Japanese font on the PC, `docs/po/questions.md`) and record the answer in decisions.md.
+   and the JSON backup were scoped out by their decision (2026-12-20) and that Home still says "Hello Flashcardo".
+   Done so far (2026-12-21): Google Drive connects on the PC and on the phone; fonts are fine on both (Q-25 answered).
+   Known limitation, accepted by the user: Google's sign-in window stays white when the app is opened from its Firefox
+   home screen shortcut on the phone; it works from the normal web page (ADR-017, Consequences).
 2. **For the user**: first update the app on each device, then import the rebuilt `content-src/build/content-pack.json`
    (schema v4: an older app version refuses it; progress is kept). The repository variable `VITE_GOOGLE_CLIENT_ID` is set
-   (2026-12-21) and the live build contains it; signing in on the live app is not tried yet.
+   (2026-12-21) and the live build contains it; signing in works on the live app.
 
 Phase 4 pieces for reference: storage `src/data/progressRepository.ts` (+ Dexie and memory versions; Dexie v2 tables
 `events`, `local`); services in `src/ui/appContext.tsx` (progress, clock, rng, newId, theme); session code in

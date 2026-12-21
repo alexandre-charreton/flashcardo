@@ -142,3 +142,7 @@ orders), and GSR counts a click on any of them as right. R30 said "one correct".
   and the feedback shows every right option. R30 amended ("one or more correct"). The pack keeps the indexes of all
   marked options (ADR-020 §2); a cue needs at least one marked and at least one unmarked option.
 
+## 2026-12-21 — Final demo: Japanese font (user answer, Q-25)
+- **Font**: keep it as it is. The user finds the fonts "perfect" on the PC and on the phone. No web font, nothing to install.
+- **Google sign-in on the phone**: works from the normal web page in Firefox. Opened from the "Add to home screen" shortcut,
+  Google's window stays white after the login. The user connects from the web page and is fine with that; no change asked.
