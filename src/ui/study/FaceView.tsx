@@ -44,7 +44,7 @@ export function FaceView({
     case 'rich':
       // A grammar cue or option (ADR-021 §1): the pack's text, never HTML; it has no blanks.
       return (
-        <span lang="ja" className={`${richTextClass} ${big ? styles.jaPrompt : styles.ja}`}>
+        <span lang="ja" className={`${richTextClass} ${big ? styles.cuePrompt : styles.ja}`}>
           <RichText nodes={face.nodes} images={images} />
         </span>
       );

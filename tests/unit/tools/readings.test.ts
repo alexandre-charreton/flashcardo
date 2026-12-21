@@ -7,6 +7,7 @@ import { ContentPackSchema, type ReadingBlank } from '../../../src/content/schem
 import { PackBuildError } from '../../../tools/lib/pack/errors';
 import {
   blankKind,
+  bookRef,
   buildReading,
   htmlToNodes,
   lessonImageReader,
@@ -152,6 +153,19 @@ describe('reading extractor', () => {
     expect(blankKind('あいうえおかきくけこさしすせそた')).toBe('self'); // 16 characters
     expect(blankKind('He likes the mountain.')).toBe('self');
     expect(blankKind(undefined)).toBe('free');
+  });
+
+  it('R30, R38: the book reference keeps the part letter, every page and every problem', () => {
+    const refs = [
+      ['Synthetic I, page 46, problem I-A, synthetic', 'page 46, problem I-A'],
+      ['Synthetic I, page 47, page 48, problem II-B, い-adjective', 'pages 47–48, problem II-B'],
+      ['Synthetic II, page 86, page 87, page 88, synthetic', 'pages 86–88'],
+      ['Synthetic II, page 276, problem I-A, problem I-B, synthetic', 'page 276, problems I-A, I-B'],
+      ['Synthetic II, page 296, problem I-B, problem I-B, problem I-C', 'page 296, problems I-B, I-C'],
+      ['Synthetic I, page 330 synthetic', 'page 330'],
+      ['synthetic', ''],
+    ] as const;
+    expect(refs.map(([keywords]) => bookRef(keywords))).toEqual(refs.map(([, ref]) => ref));
   });
 
   it('R38: a reading without a "Reading Exercise:" prefix or a book page keeps its title and an empty ref', () => {

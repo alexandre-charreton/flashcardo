@@ -17,6 +17,7 @@ import styles from './Learn.module.css';
 import { NeedsPack } from './PracticeScreen';
 import { QuestionPlayer } from './QuestionPlayer';
 import { createSessionRecorder } from './recorder';
+import { SessionHeading } from './SessionHeading';
 import sessionStyles from './Session.module.css';
 import { studyDataOf } from './useStudyData';
 import { isStudyCategory, useSessionSetup, type SessionSetup, type StudyCategory } from './useSessionSetup';
@@ -42,7 +43,7 @@ function Learn({ category }: { readonly category: StudyCategory }): React.JSX.El
       </p>
     );
   }
-  if (setup.items.length === 0) return <NeedsPack category={category} />;
+  if (setup.items.length === 0) return <NeedsPack mode="learn" category={category} />;
   return (
     <LearnRun
       key={run}
@@ -176,6 +177,7 @@ function LearnRun({
   if (start.newItems.length === 0) {
     return (
       <div className={sessionStyles.screen}>
+        <SessionHeading mode="learn" category={category} />
         <p>You have learned every item in {name}.</p>
         <p>
           <Link to="/">Home</Link>
@@ -229,6 +231,7 @@ function LearnRun({
     const last = phase.index === start.newItems.length - 1;
     return (
       <div className={sessionStyles.screen}>
+        <SessionHeading mode="learn" category={category} />
         <div className={sessionStyles.bar}>
           <p className={sessionStyles.counter}>
             Card {phase.index + 1} of {start.newItems.length}
@@ -254,6 +257,7 @@ function LearnRun({
 
   return (
     <div className={sessionStyles.screen}>
+      <SessionHeading mode="learn" category={category} />
       <div className={sessionStyles.bar}>
         <p className={sessionStyles.counter}>
           Check {phase.check.index + 1} of {start.checks.length}

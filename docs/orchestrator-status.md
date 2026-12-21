@@ -66,6 +66,9 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
     pictures in `QuestionView`, the doubled timer, `cueMemory.ts`, `recorder.answer(itemId, outcome, cue?)`,
     `GrammarCard.tsx` (pure view + `GrammarLearnCard` loader, reusable by the item detail in T-7-05).
   - T-7-05 (Browse row with the book page, item detail with the card's content, counts): dev-done.
+  - T-7-06 (e2e grammar flow, accessibility checks, PHASE_7_RULES, timings, real pack): dev-done. Fixed on the way: no `h1`
+    in sessions, clipped focus outlines in Browse, `bookRef` dropping part letters (new real pack id b2ebb1de…), cue text
+    too large. The user must import the rebuilt pack again.
   - T-6-01 (pack schema v2, readings storage): dev-done. `PackInfo.readingCount`; Dexie v4 `readings`; the tree is
     checked by an iterative walk (no recursive zod); `assemblePack` takes optional `readings` (version 1 without
     them).
@@ -82,8 +85,7 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
     unchanged by both (same pack id b843d730…).
 
 ## Next session: start here
-1. T-7-06 (e2e grammar flows, PHASE_7_RULES, real pack check),
-   Phase 7 close (/code-review), then the product-owner `/review` of all phases, correction rounds, final demo. Tell
+1. Phase 7 close (/code-review), then the product-owner `/review` of all phases, correction rounds, final demo. Tell
    the user that PLAN's stats screen and JSON backup were scoped out by their decision (2026-12-20).
 2. **For the user** (once, before the final demo): add the GitHub repository variable `VITE_GOOGLE_CLIENT_ID` (repo
    Settings → Secrets and variables → Actions → Variables → New repository variable) with the value from `.env.local`.

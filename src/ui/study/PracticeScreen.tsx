@@ -2,7 +2,7 @@
 import type * as React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import type { ProgressEvent } from '../../domain/events';
+import type { ProgressEvent, SessionMode } from '../../domain/events';
 import { isGrammar, type Item } from '../../domain/items';
 import { planPractice } from '../../domain/pools';
 import { isLearned, scoreOf } from '../../domain/progress';
@@ -15,6 +15,7 @@ import { createCueMemory } from './cueMemory';
 import { NotFoundScreen } from '../NotFoundScreen';
 import { QuestionPlayer } from './QuestionPlayer';
 import { createSessionRecorder, type SessionRecorder } from './recorder';
+import { SessionHeading } from './SessionHeading';
 import styles from './Session.module.css';
 import { SessionResult, type AskedResult } from './SessionResult';
 import { studyDataOf } from './useStudyData';
@@ -44,7 +45,7 @@ function Practice({ mode, category }: { readonly mode: Mode; readonly category: 
       </p>
     );
   }
-  if (setup.items.length === 0) return <NeedsPack category={category} />;
+  if (setup.items.length === 0) return <NeedsPack mode={mode} category={category} />;
   return (
     <PracticeRun
       key={run}
@@ -64,9 +65,16 @@ function isGrammarId(items: ReadonlyMap<string, Item>, itemId: string): boolean 
   return item !== undefined && isGrammar(item);
 }
 
-export function NeedsPack({ category }: { readonly category: StudyCategory }): React.JSX.Element {
+export function NeedsPack({
+  mode,
+  category,
+}: {
+  readonly mode: SessionMode;
+  readonly category: StudyCategory;
+}): React.JSX.Element {
   return (
     <div className={styles.screen}>
+      <SessionHeading mode={mode} category={category} />
       <p>Import a content pack to study {CATEGORY_LABELS[category]}.</p>
       <p>
         <Link to="/import">Import content pack</Link>
@@ -203,6 +211,7 @@ function PracticeRun({
   if (start.first === null) {
     return (
       <div className={styles.screen}>
+        <SessionHeading mode={mode} category={category} />
         <p>{emptyMessage(mode, category, start.anyLearned, start.planned.length > 0)}</p>
         <p>
           <Link to="/">Home</Link>
@@ -216,6 +225,7 @@ function PracticeRun({
   const itemId = current.question.itemId;
   return (
     <div className={styles.screen}>
+      <SessionHeading mode={mode} category={category} />
       <div className={styles.bar}>
         <p className={styles.counter}>
           Question {current.index + 1} of {start.planned.length}

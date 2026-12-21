@@ -24,6 +24,12 @@
   white-space: nowrap;
 }
 
+/* Drawn inside: the bars that hold these links clip an outline around them. */
+.tab:focus-visible,
+.scriptOption:focus-visible {
+  outline-offset: -2px;
+}
+
 .tab[aria-current='page'] {
   color: var(--color-text);
   font-weight: 600;
@@ -117,6 +123,11 @@
 .scriptOption[aria-current='page'] {
   background: var(--color-accent);
   color: var(--color-accent-text);
+}
+
+.scriptOption[aria-current='page']:focus-visible {
+  outline-color: var(--color-accent-text);
+  outline-offset: -4px;
 }
 
 /* Equal cells of at most 4.5rem; the table's outer spacing hangs into the margin so the tiles align with the text. */

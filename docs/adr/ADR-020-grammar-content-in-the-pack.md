@@ -40,7 +40,8 @@ Facts from a probe of the fork (2026-12-20, counts only):
    images: Record<file, dataUrl> }` with `GrammarCue { prompt: RichNode[], options: RichNode[][], correct: number[] }`.
    Options are kept in source order with the indexes of the correct ones (one or more, and at least one wrong option;
    decisions.md "Grammar cues with several correct options"); the app shuffles them. `title` follows R52.4.1;
-   `pointId` is the first linked section (R52.4.2); `ref` is the page's `keywords` book page and problem. The `Item`
+   `pointId` is the first linked section (R52.4.2); `ref` is the page's `keywords` book pages and problems with
+   their part letters ("page 46, problem I-A", "pages 47–48, problem II-A"; T-7-06). The `Item`
    union gains `GrammarItem`; the word item type keeps its name `LessonItem` (subtypes vocab and expression).
 3. **Grammar points**: `GrammarPoint { id: 'l<n>-p<nn>', lesson, title, ref, body: RichNode[] }`, one per section that is
    a grammar item's `pointId` (its first link), stored once: 125 sections for the 202 linked pages of the fork on

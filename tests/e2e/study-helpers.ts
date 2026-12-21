@@ -1,6 +1,7 @@
 /** Phase 4 study flows in the built app (T-4-08): kana answers from the R25 table, on Playwright's paused clock. */
 import { writeFileSync } from 'node:fs';
 import { expect, type Page, type TestInfo } from '@playwright/test';
+import type { ContentPack } from '../../src/content/schema';
 import type { ProgressEvent } from '../../src/domain/events';
 import { correctKanaOption } from '../support/kana-answers';
 import { makeSyntheticPack } from '../support/make-pack';
@@ -50,13 +51,32 @@ export function writeFile(testInfo: TestInfo, name: string, text: string): strin
   return path;
 }
 
-export async function importSyntheticPack(page: Page, app: PagesServer, testInfo: TestInfo): Promise<void> {
-  const file = writeFile(testInfo, 'synthetic-pack.json', JSON.stringify(makeSyntheticPack()));
+/** `pack`: the synthetic pack, or a variant with the same items. */
+export async function importSyntheticPack(
+  page: Page,
+  app: PagesServer,
+  testInfo: TestInfo,
+  pack: ContentPack = makeSyntheticPack(),
+): Promise<void> {
+  const file = writeFile(testInfo, 'synthetic-pack.json', JSON.stringify(pack));
   await page.goto(`${app.appUrl}#/import`);
   await page.getByLabel('Content pack file').setInputFiles(file);
   await expect(page.getByText('Lessons items: 8 (4 words, 2 expressions, 2 grammar exercises)')).toBeVisible();
   await page.getByRole('button', { name: 'Import' }).click();
   await expect(page.getByRole('status')).toHaveText('Content pack imported.');
+}
+
+/** Events of one finished Learning session per category, a day before `E2E_NOW`: these items are learned at score 0. */
+export function learnedEvents(
+  learned: Partial<Readonly<Record<'kana' | 'kanji' | 'lesson', readonly string[]>>>,
+): ProgressEvent[] {
+  return Object.entries(learned).flatMap(([category, itemIds]): ProgressEvent[] => {
+    const base = { device: 'seed', ts: E2E_NOW.getTime() - 86_400_000, sessionId: `seed-${category}` } as const;
+    return [
+      { ...base, id: `seed-${category}-1`, kind: 'sessionStarted', category: category as 'kana', mode: 'learn' },
+      { ...base, id: `seed-${category}-2`, kind: 'learned', itemIds },
+    ];
+  });
 }
 
 /** Stores events straight in the app's IndexedDB log, for progress that would take many sessions to reach in the UI

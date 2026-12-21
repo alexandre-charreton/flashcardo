@@ -363,8 +363,20 @@ export function imagesOf(
   return images;
 }
 
-/** The book page and problem of a page's `keywords`, e.g. "page 12, problem II"; empty when absent. */
-export const bookRef = (keywords: string): string => /page \d+(?:, problem [IVXLC]+)?/i.exec(keywords)?.[0] ?? '';
+/**
+ * The book pages and problems of a page's `keywords`, e.g. "page 46, problem I-A" or "pages 47–48, problems II-A, II-B";
+ * empty without a book page. The part letter matters: exercises of one problem share their title and page.
+ */
+export function bookRef(keywords: string): string {
+  const all = (pattern: RegExp): string[] => [...new Set([...keywords.matchAll(pattern)].map((m) => m[1] ?? ''))];
+  const pages = all(/\bpage (\d+)/gi);
+  const problems = all(/\bproblem ([IVXLC]+(?:-[A-Z])?)\b/g);
+  const [first] = pages;
+  if (first === undefined) return '';
+  const where = pages.length === 1 ? `page ${first}` : `pages ${first}–${pages.at(-1) ?? first}`;
+  if (problems.length === 0) return where;
+  return `${where}, ${problems.length === 1 ? 'problem' : 'problems'} ${problems.join(', ')}`;
+}
 
 export function buildReading(source: ReadingSource, order: number, readImage: (file: string) => Buffer): ReadingBuild {
   const where = `L${source.lesson} ${source.slug}`;

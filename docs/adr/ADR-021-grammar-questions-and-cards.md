@@ -32,7 +32,7 @@ of Phase 3 builds questions from item faces (ADR-012); grammar has no faces of t
 6. **Learn card** (R52.4), in order: the point's name (`title`), the explanation (`getGrammarPoint(pointId).body`, none
    without a link), the instruction, 2 worked examples (the first 2 cues: prompt → correct option; 1 when the page has
    1 cue), the lesson. The explanation sits in a scroll box of bounded height, so "Next" stays on screen.
-7. **Browse**: a grammar row shows the title, a "grammar" label and the lesson; the item detail shows the Learn card's
+7. **Browse**: a grammar row shows the title, the book page (`ref`, since pages share titles), a "grammar" label and the lesson; the item detail shows the Learn card's
    content.
 
 ## Alternatives
