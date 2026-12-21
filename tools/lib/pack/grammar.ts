@@ -125,6 +125,14 @@ function pageTitle(title: string): string {
   return short === '' ? title.trim() : short;
 }
 
+/** Whether a tree shows anything: a picture, or text other than spaces. */
+const showsSomething = (nodes: readonly RichNode[]): boolean =>
+  nodes.some((node) => {
+    if (typeof node === 'string') return node.trim() !== '';
+    if (node.t === 'img' || node.t === 'ruby') return true;
+    return 'c' in node && showsSomething(node.c);
+  });
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -183,14 +191,14 @@ export function buildGrammarItem(
       const text = answer.startsWith('A') || answer.startsWith('!') ? answer.slice(1) : answer;
       return htmlToNodes(text, where, { blanks: null, pictures: false }, dropped);
     });
+    const empty = options.findIndex((option) => !showsSomething(option));
+    if (empty >= 0) fail(`option ${String(empty + 1)} of ${label} is empty`);
+    const prompt = htmlToNodes(entry.question, where, { blanks: null, pictures: true }, dropped);
+    if (!showsSomething(prompt)) fail(`${label} has no text or picture`);
     if (correct.length === 0) fail(`no option marked correct in ${label}`);
     if (correct.length === options.length) fail(`only correct options in ${label}`);
     if (correct.length > 1) severalCorrect += 1;
-    cues.push({
-      prompt: htmlToNodes(entry.question, where, { blanks: null, pictures: true }, dropped),
-      options,
-      correct,
-    });
+    cues.push({ prompt, options, correct });
   });
   if (cues.length === 0) fail('no multiple-choice cue');
 

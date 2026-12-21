@@ -18,6 +18,7 @@ import { createSessionRecorder, type SessionRecorder } from './recorder';
 import { SessionHeading } from './SessionHeading';
 import styles from './Session.module.css';
 import { SessionResult, type AskedResult } from './SessionResult';
+import { useScrollToTop } from './useScrollToTop';
 import { studyDataOf } from './useStudyData';
 import { isStudyCategory, useSessionSetup, type SessionSetup, type StudyCategory } from './useSessionSetup';
 
@@ -180,6 +181,7 @@ function PracticeRun({
   // A finished session asks for a sync once its writes have settled (ADR-017 §4).
   const syncAsked = useRef(false);
   const done = finished || current === null;
+  useScrollToTop(done ? 'result' : current.index);
   useEffect(() => {
     if (!done || start.first === null || syncAsked.current) return;
     syncAsked.current = true;

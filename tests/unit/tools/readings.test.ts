@@ -218,6 +218,16 @@ describe('reading extractor', () => {
     ]);
   });
 
+  it('R24, R30: a ruby that is never closed, or a cell merged over rows, fails the build and names the page', () => {
+    const read = (html: string) => () => htmlToNodes(html, 'L9 test', { blanks: null, pictures: false });
+    const cell = '<table><tr><td><ruby>山<rt>やま</td></tr><tr><td>a <ruby>川<rt>かわ</rt></ruby> b</td></tr></table>';
+    expect(read(cell)).toThrow(/a <ruby> is not closed in L9 test/);
+    expect(read('<table><tr><td rowspan="2">a</td><td>b</td></tr></table>')).toThrow(/rowspan.* in L9 test/);
+    expect(read('<table><tr><td rowspan="1">a</td></tr></table>')()).toEqual([
+      { t: 'table', c: [{ t: 'tr', c: [{ t: 'td', c: ['a'] }] }] },
+    ]);
+  });
+
   it('R30: pictures can be read without blanks, and braces that are not pictures then stay text', () => {
     expect(htmlToNodes('{!IMG|pic.png|a <b>cat</b>} {a}', 'test', { blanks: null, pictures: true })).toEqual([
       { t: 'img', file: 'pic.png', alt: 'a cat' },

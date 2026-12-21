@@ -19,6 +19,7 @@ import { QuestionPlayer } from './QuestionPlayer';
 import { createSessionRecorder } from './recorder';
 import { SessionHeading } from './SessionHeading';
 import sessionStyles from './Session.module.css';
+import { useScrollToTop } from './useScrollToTop';
 import { studyDataOf } from './useStudyData';
 import { isStudyCategory, useSessionSetup, type SessionSetup, type StudyCategory } from './useSessionSetup';
 
@@ -126,6 +127,8 @@ function LearnRun({
     return { data, newItems, checks, build, recorder, cues };
   });
   const [phase, setPhase] = useState<Phase>({ kind: 'cards', index: 0 });
+  const step = phase.kind === 'checks' ? phase.check.index : phase.kind === 'cards' ? phase.index : 0;
+  useScrollToTop(`${phase.kind} ${String(step)}`);
   const [saveError, setSaveError] = useState<string | null>(null);
   const failed = useCallback((error: unknown) => {
     setSaveError(error instanceof Error ? error.message : String(error));

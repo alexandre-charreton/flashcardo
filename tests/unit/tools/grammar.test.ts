@@ -249,6 +249,9 @@ describe('grammar extractor', () => {
       [{ quizlet: [[cue('x', ['Aa', 'Ab'])], ''] }, /only correct options in cue 1/],
       [{ quizlet: [[cue('x', ['Aa'])], ''] }, /2 to 6 options in cue 1/],
       [{ quizlet: [[cue('x', ['Aa', 'b', 'c', 'd', 'e', 'f', 'g'])], ''] }, /2 to 6 options in cue 1/],
+      // An icon is dropped: an option or a cue of nothing else would be a blank button or prompt.
+      [{ quizlet: [[cue('x', ['Aa', '<i class="fa">&#xf00d;</i>'])], ''] }, /option 2 of cue 1 is empty/],
+      [{ quizlet: [[cue('<b> </b>', ['Aa', 'b'])], ''] }, /cue 1 has no text or picture/],
       [{ quizlet: [[first, { question: 'x', answers: 'Aa' }], ''] }, /cue 2 is not a question with options/],
       [{ quizlet: [[{ text: 'only text' }], ''] }, /no multiple-choice cue/],
       [{ quizlet: ['not a list', ''] }, /multiple-choice variant is not a list/],

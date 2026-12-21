@@ -14,7 +14,7 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
   `curl -s "https://api.github.com/repos/alexandre-charreton/flashcardo/actions/runs?head_sha=<full sha>"` and the live
   `https://alexandre-charreton.github.io/flashcardo/version.json`.
 
-## Where we are (2026-12-20)
+## Where we are (2026-12-21)
 - Phase 0, Phase 1: done.
 - Phase 2 (content pipeline): **done**. T-2-01 … T-2-13 dev-done and pushed. Real pack built and imported in a real
   browser (counts in the T-2-13 Dev report). KANJIDIC2 is downloaded on the dev PC (content-src/kanjidic/, git-ignored).
@@ -49,7 +49,7 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
 - Phase 6 (Reading): **done**. Design: architecture §15, ADR-018 (reading content: pack schema v2, safe node tree,
   blanks, pictures), ADR-019 (unlock and attempt events, grading, screens), tickets T-6-01 … T-6-06 dev-done and
   pushed.
-- Phase 7 (Grammar & polish): **designed**. Decisions 2026-12-20 (decisions.md "Phase 7: grammar options and scope"):
+- Phase 7 (Grammar & polish): **done**. Decisions 2026-12-20 (decisions.md "Phase 7: grammar options and scope"):
   grammar options as authored (2–6, R30 amended), grammar only (no stats screen, no JSON backup), the point's name is
   the grammar-index section heading (R52.4.1 amended). Design: architecture §16, ADR-020 (grammar content, rich text in
   the domain, pack schema v3), ADR-021 (grammar questions, cue choice, timer, card), tickets T-7-01 … T-7-06.
@@ -69,6 +69,10 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
   - T-7-06 (e2e grammar flow, accessibility checks, PHASE_7_RULES, timings, real pack): dev-done. Fixed on the way: no `h1`
     in sessions, clipped focus outlines in Browse, `bookRef` dropping part letters (new real pack id b2ebb1de…), cue text
     too large. The user must import the rebuilt pack again.
+  - Phase close: /code-review (high) on da6d775^..1135e54 gave 4 findings, all fixed test-first in "Phase 7 review fixes":
+    a card or question could open scrolled down, out of view while its time ran (`useScrollToTop`); and three silent losses
+    in the extractor that are now build errors naming the page (an unclosed `<ruby>`, a `rowspan`, an empty option or cue).
+    None of the three occurs in today's source: the real pack is unchanged by them (id b2ebb1de…).
   - T-6-01 (pack schema v2, readings storage): dev-done. `PackInfo.readingCount`; Dexie v4 `readings`; the tree is
     checked by an iterative walk (no recursive zod); `assemblePack` takes optional `readings` (version 1 without
     them).
@@ -85,11 +89,13 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
     unchanged by both (same pack id b843d730…).
 
 ## Next session: start here
-1. Phase 7 close (/code-review), then the product-owner `/review` of all phases, correction rounds, final demo. Tell
-   the user that PLAN's stats screen and JSON backup were scoped out by their decision (2026-12-20).
+1. The product-owner `/review` of all phases against the requirements, correction rounds, then one final demo. Tell the user
+   that PLAN's stats screen and JSON backup were scoped out by their decision (2026-12-20). For the review: on a phone, a
+   grammar page with a large instruction table has its options below the fold while the timer runs (T-7-06 limitations).
 2. **For the user** (once, before the final demo): add the GitHub repository variable `VITE_GOOGLE_CLIENT_ID` (repo
    Settings → Secrets and variables → Actions → Variables → New repository variable) with the value from `.env.local`.
-   Until then the deployed app shows sync as not set up.
+   Until then the deployed app shows sync as not set up. Also import the rebuilt `content-src/build/content-pack.json` again
+   (progress is kept).
 
 Phase 4 pieces for reference: storage `src/data/progressRepository.ts` (+ Dexie and memory versions; Dexie v2 tables
 `events`, `local`); services in `src/ui/appContext.tsx` (progress, clock, rng, newId, theme); session code in
@@ -116,6 +122,10 @@ Phase 3 modules for reference (all in `src/domain`, pure, clock/RNG injected; RN
 - git pushes use the Windows certificate store (`http.sslBackend=schannel`, repo config); `gh` is not installed.
 - Local Playwright runs are capped at 2 workers (loopback stalls on this PC, Avast suspected; ADR-003); a single
   connection-reset failure that passes on re-run is that known issue.
+- Faster check on this PC (T-7-06): run guard, lint, typecheck and unit tests at the same time (about 25 s), then e2e alone.
+  Unit tests beside e2e made a git test of `guard.test.ts` pass its 20 s limit.
+- Loopback stalls can also hit page loads after the warm-up (seen: a 50 s reload in the first test of both workers). Keep
+  page loads in e2e tests few: use hash navigation, not `page.reload()`, when a fresh load is not what is tested.
 - Running `npx vitest` directly fails here (ADR-003 drive letter); use `npx tsx tools/run-vitest.ts run …`.
 
 ## Notes for later tickets / the final PO review

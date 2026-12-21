@@ -74,10 +74,10 @@ interface Screen {
   readonly open: (page: Page, app: PagesServer) => Promise<void>;
 }
 
-/** Opens a hash address on a fresh load, so the screen reads the seeded events. */
+/** Opens a hash address in the loaded app: the screen reads the seeded events when it opens. No reload, because page
+ *  loads are what stalls on the dev PC (ADR-003). */
 async function load(page: Page, app: PagesServer, hash: string): Promise<void> {
   await page.goto(`${app.appUrl}#${hash}`);
-  await page.reload();
 }
 
 const SCREENS: readonly Screen[] = [

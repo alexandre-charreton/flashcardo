@@ -326,11 +326,15 @@ export function htmlToNodes(
       if (/text-align\s*:\s*right/.test(attrs.get('style') ?? '') && !roles.includes('right')) roles.push('right');
       const node: { t: ReadingTag; c: ReadingNode[]; roles?: ReadingRole[]; span?: number } = { t: tag, c: [] };
       if (roles.length > 0) node.roles = roles;
+      // A tree has no cells merged over rows; dropping the attribute would shift the next row's cells.
+      if (Number(attrs.get('rowspan') ?? 1) !== 1) throw new PackBuildError(`a cell with a rowspan in ${where}`, where);
       const span = Number(attrs.get('colspan'));
       if (tag === 'td' && Number.isInteger(span) && span > 1) node.span = span;
       stack.push({ kind: 'element', name, node });
     }
   }
+  // An open ruby took in everything after it, markup included: nothing past it can be trusted.
+  if (stack.some((f) => f.kind === 'ruby')) throw new PackBuildError(`a <ruby> is not closed in ${where}`, where);
   while (stack.length > 1) close(top().name);
   return tidy(root.node.c);
 }

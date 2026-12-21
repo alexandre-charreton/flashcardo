@@ -60,7 +60,6 @@ test.describe('grammar flow', () => {
     const words = makeSyntheticPack().lessons.filter(isWord);
     await seedEvents(page, learnedEvents({ lesson: words.map((item) => item.id) }));
     await page.goto(`${app.appUrl}#/learn/lesson`);
-    await page.reload();
 
     await expect(page.getByText('Card 1 of 2')).toBeVisible();
     const card = page.getByRole('article', { name: 'Learn card' });
