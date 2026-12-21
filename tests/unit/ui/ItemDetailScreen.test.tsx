@@ -105,6 +105,32 @@ describe('ItemDetailScreen', () => {
     expect(screen.queryByText('Example', { selector: 'dt' })).toBeNull();
   });
 
+  it("R52: a grammar item's detail shows its name, explanation, instruction, examples and lesson", async () => {
+    openDetail('lesson', 'lesson:gr:4-grammar-1');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Grammar' })).toBeDefined();
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Xてください');
+    expect(screen.getByText('page 1, problem I')).toBeDefined();
+    // The linked point is read from the stored pack.
+    expect((await screen.findByRole('region', { name: 'Explanation' })).textContent).toContain('A polite request.');
+    expect(screen.getByTestId('card-instruction').textContent).toContain('Ask politely');
+    const examples = within(screen.getByRole('list', { name: 'Examples' })).getAllByRole('listitem');
+    expect(examples.map((li) => li.textContent)).toEqual(['みる → みてください。', 'たべる → たべてください。']);
+    expect((await field('Lesson')).textContent).toBe('4');
+  });
+
+  it('R52: a grammar detail whose explanation cannot be read still shows the rest', async () => {
+    const broken: ContentRepository = {
+      ...createMemoryRepository(clock, makeSyntheticPack()),
+      getGrammarPoint: () => Promise.reject(new Error('the database is blocked')),
+    };
+    renderApp({ path: detailPath('lesson', 'lesson:gr:4-grammar-1'), repository: broken });
+    expect(await screen.findByRole('list', { name: 'Examples' })).toBeDefined();
+    await waitFor(() => {
+      expect(screen.queryByText('Loading the explanation…')).toBeNull();
+    });
+    expect(screen.queryByRole('region', { name: 'Explanation' })).toBeNull();
+  });
+
   it('R25: a kana detail shows its rōmaji, script and group', async () => {
     openDetail('kana', 'kana:ご');
     expect((await field('Kana')).textContent).toBe('ご');

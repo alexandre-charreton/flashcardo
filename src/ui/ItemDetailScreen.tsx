@@ -1,4 +1,4 @@
-/** Every field of one item (docs/architecture.md §10.6; R25, R27, R31, R34, R35, R36, R49). */
+/** Every field of one item (docs/architecture.md §10.6; R25, R27, R31, R34, R35, R36, R49, R52.4). */
 import type * as React from 'react';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
@@ -17,6 +17,7 @@ import { useRepository } from './appContext';
 import { isBrowsableCategory, meaningWithTransitivity, sourceLabel } from './itemText';
 import { NotFoundScreen } from './NotFoundScreen';
 import { RubyText } from './RubyText';
+import { GrammarLearnCard } from './study/GrammarCard';
 import { useKanjiLearned } from './study/useStudyData';
 import { WrittenForm } from './WrittenForm';
 
@@ -186,12 +187,15 @@ function ItemDetail({ category, itemId }: { readonly category: Category; readonl
     <div className={styles.screen}>
       {back}
       <h1 className={styles.title}>{heading(item)}</h1>
-      <dl className={styles.fields}>
-        {item.category === 'kana' && <KanaFields item={item} />}
-        {item.category === 'kanji' && <KanjiFields item={item} />}
-        {isWord(item) && <LessonFields item={item} />}
-        {isGrammar(item) && <Field term="Grammar point">{item.title}</Field>}
-      </dl>
+      {isGrammar(item) ? (
+        <GrammarLearnCard item={item} />
+      ) : (
+        <dl className={styles.fields}>
+          {item.category === 'kana' && <KanaFields item={item} />}
+          {item.category === 'kanji' && <KanjiFields item={item} />}
+          {isWord(item) && <LessonFields item={item} />}
+        </dl>
+      )}
     </div>
   );
 }

@@ -147,13 +147,22 @@ describe('BrowseScreen', () => {
     ]);
   });
 
-  it('R30: a grammar item shows its title and a grammar label in the Lessons list, after the words of its lesson', async () => {
+  it('R30: Browse lists grammar items after the words of their lesson, with their book page and a grammar label', async () => {
     const pack = makeSyntheticPack();
     renderApp({ path: '/browse/lesson', repository: withPack(pack) });
     const rows = await rowsOf('8 items');
-    expect(rows[6]?.textContent).toBe('XてくださいgrammarL4');
-    expect(rows[7]?.textContent).toBe('Counting thingsgrammarL4');
+    expect(rows[6]?.textContent).toBe('Xてくださいpage 1, problem IgrammarL4');
+    expect(rows[7]?.textContent).toBe('Counting thingspage 2, problem IIgrammarL4');
     expect(rows[6]?.getAttribute('href')).toBe('/browse/lesson/lesson%3Agr%3A4-grammar-1');
+  });
+
+  it('R28, R30: the lesson filter keeps the grammar items of that lesson', async () => {
+    const pack = makeSyntheticPack();
+    renderApp({ path: '/browse/lesson?lesson=4', repository: withPack(pack) });
+    const ofLesson = pack.lessons.filter((i) => i.lesson === 4);
+    const rows = await rowsOf(`${ofLesson.length} items`);
+    expect(rows.map((row) => row.getAttribute('href'))).toEqual(ofLesson.map(itemPath));
+    expect(rows.filter((row) => within(row).queryByText('grammar') !== null)).toHaveLength(2);
   });
 
   it('R28: the lesson filter shows only that lesson and survives a reload of the address', async () => {

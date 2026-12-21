@@ -65,6 +65,7 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
   - T-7-04 (grammar UI): dev-done. `src/ui/RichText.tsx` (moved from `reading/ReadingBody.tsx`), the page instruction and
     pictures in `QuestionView`, the doubled timer, `cueMemory.ts`, `recorder.answer(itemId, outcome, cue?)`,
     `GrammarCard.tsx` (pure view + `GrammarLearnCard` loader, reusable by the item detail in T-7-05).
+  - T-7-05 (Browse row with the book page, item detail with the card's content, counts): dev-done.
   - T-6-01 (pack schema v2, readings storage): dev-done. `PackInfo.readingCount`; Dexie v4 `readings`; the tree is
     checked by an iterative walk (no recursive zod); `assemblePack` takes optional `readings` (version 1 without
     them).
@@ -81,8 +82,7 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
     unchanged by both (same pack id b843d730…).
 
 ## Next session: start here
-1. T-7-05 (Browse row and item detail for grammar: show `ref` beside the title, since 55 titles are shared by
-   2–5 pages; the detail shows the Learn card content), T-7-06 (e2e grammar flows, PHASE_7_RULES, real pack check),
+1. T-7-06 (e2e grammar flows, PHASE_7_RULES, real pack check),
    Phase 7 close (/code-review), then the product-owner `/review` of all phases, correction rounds, final demo. Tell
    the user that PLAN's stats screen and JSON backup were scoped out by their decision (2026-12-20).
 2. **For the user** (once, before the final demo): add the GitHub repository variable `VITE_GOOGLE_CLIENT_ID` (repo

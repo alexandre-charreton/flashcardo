@@ -43,6 +43,18 @@ describe('ImportScreen', () => {
     expect(await repository.getPackInfo()).toBeNull();
   });
 
+  it('R2: the import preview counts grammar items among the Lessons items', async () => {
+    renderApp({ path: '/import', repository: createMemoryRepository(clock) });
+    choosePack(makeSyntheticPack());
+    expect(await screen.findByText('Lessons items: 8 (4 words, 2 expressions, 2 grammar exercises)')).toBeDefined();
+    cleanup();
+    // A pack built before grammar existed does not mention it.
+    const pack = makeSyntheticPack();
+    renderApp({ path: '/import', repository: createMemoryRepository(clock) });
+    choosePack(makeSyntheticPack({ lessons: pack.lessons.filter((i) => i.subtype !== 'grammar'), grammarPoints: [] }));
+    expect(await screen.findByText('Lessons items: 6 (4 words, 2 expressions)')).toBeDefined();
+  });
+
   it('R24: confirming the import stores the pack and offers to browse it', async () => {
     const repository = createMemoryRepository(clock);
     renderApp({ path: '/import', repository });

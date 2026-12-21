@@ -64,13 +64,14 @@ function Row({
       </>
     );
   } else if (item.subtype === 'grammar') {
-    // ADR-021: a grammar exercise is listed by its title until its own card exists (T-7-05).
+    // ADR-021 §7. The book page tells apart the exercises that share a grammar point, and so a title.
     content = (
       <>
         <span className={styles.word} lang="ja">
           {item.title}
         </span>
         <span className={styles.text}>
+          {item.ref !== '' && <span className={styles.reading}>{item.ref}</span>}
           <span className={styles.tag}>grammar</span>
         </span>
         <span className={styles.lessonNo}>L{item.lesson}</span>
