@@ -1,0 +1,235 @@
+.screen {
+  width: 100%;
+  text-align: left;
+}
+
+.title {
+  margin: 0 0 var(--space-2);
+  font-size: 1.75rem;
+}
+
+.help {
+  margin: 0 0 var(--space-3);
+  color: var(--color-muted);
+}
+
+/* The same tabs as Browse. */
+.tabs {
+  display: flex;
+  gap: var(--space-4);
+  border-bottom: 1px solid var(--color-rule);
+  overflow-x: auto;
+}
+
+.tab {
+  position: relative;
+  padding: var(--space-2) 0;
+  color: var(--color-muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* Drawn inside: the bar clips an outline around its links. */
+.tab:focus-visible {
+  outline-offset: -2px;
+}
+
+.tab[aria-current='page'] {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.tab[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-shu);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-3) 0;
+}
+
+.filter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.filter:last-child {
+  flex: 1 1 14rem;
+}
+
+.filter input {
+  flex: 1;
+  min-width: 0;
+}
+
+.filter select,
+.filter input,
+.actions select {
+  min-height: 2.75rem;
+  padding: 0 var(--space-2);
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.actions button,
+.more {
+  min-height: 2.75rem;
+  padding: 0 var(--space-3);
+  font: inherit;
+  color: var(--color-accent);
+  background: transparent;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.actions .primary {
+  color: var(--color-accent-text);
+  background: var(--color-accent);
+}
+
+.list {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  border-top: 1px solid var(--color-rule);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(3rem, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--space-3);
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-1);
+  border-bottom: 1px solid var(--color-rule);
+  cursor: pointer;
+}
+
+.row:has(input:checked) {
+  background: var(--color-surface);
+}
+
+.row input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-accent);
+  /* The keyboard scrolls a row clear of the bar that covers the end of the list. */
+  scroll-margin-block: 1rem 9rem;
+}
+
+.jp {
+  font-size: 1.375rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.text {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.reading {
+  color: var(--color-muted);
+}
+
+.state {
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.more {
+  display: block;
+  margin: var(--space-3) auto;
+}
+
+/* Always in reach: the list can be hundreds of rows long. */
+.bar {
+  position: sticky;
+  bottom: 0;
+  margin-top: var(--space-3);
+  padding: var(--space-3) 0 calc(var(--space-2) + env(safe-area-inset-bottom));
+  background: var(--color-bg);
+  border-top: 1px solid var(--color-rule);
+}
+
+.selected,
+.question {
+  margin: 0;
+}
+
+.selected {
+  font-variant-numeric: tabular-nums;
+}
+
+.question {
+  margin-bottom: var(--space-2);
+}
+
+.message {
+  min-height: 1.5em;
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+}
+
+.alert {
+  margin: 0;
+  color: var(--color-error);
+  overflow-wrap: anywhere;
+}
+
+/* A word or a grammar title gets its own line on a phone. */
+@media (max-width: 30rem) {
+  .row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .row input {
+    grid-row: 1 / span 2;
+  }
+
+  .jp {
+    grid-column: 2;
+  }
+
+  .text {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .state {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+
+  /* The count above, then the label, the list and the button on one line. */
+  .selected {
+    flex-basis: 100%;
+  }
+}

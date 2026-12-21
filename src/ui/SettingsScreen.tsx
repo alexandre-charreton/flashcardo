@@ -1,6 +1,7 @@
 /** Settings (docs/architecture.md §13.3): session sizes (R46), timer (R47), start lessons (R48.1), theme. */
 import type * as React from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import {
   DEFAULT_SETTINGS,
   SETTING_LIMITS,
@@ -185,6 +186,7 @@ export function SettingsScreen(): React.JSX.Element {
   // a later Save does not send old values back with a new save time (R46).
   const revision = useSyncRevision();
   const edited = useRef(false);
+  const scoresHeading = useId();
 
   useEffect(() => {
     let active = true;
@@ -308,6 +310,15 @@ export function SettingsScreen(): React.JSX.Element {
         </form>
       )}
       <ThemePicker />
+      <section className={styles.group} aria-labelledby={scoresHeading}>
+        <h2 id={scoresHeading} className={styles.heading}>
+          Scores
+        </h2>
+        <p className={styles.help}>
+          Set the score of kanas, kanjis and lesson items yourself, or mark them as learned.
+        </p>
+        <Link to="/scores/kana">Change scores by hand</Link>
+      </section>
       <SyncPanel />
     </div>
   );

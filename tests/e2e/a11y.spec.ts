@@ -134,6 +134,13 @@ const SCREENS: readonly Screen[] = [
       await expect(page.getByRole('button', { name: 'Save settings' })).toBeVisible();
     },
   },
+  {
+    name: 'Scores',
+    open: async (page, app) => {
+      await load(page, app, '/scores/lesson');
+      await expect(page.getByRole('list', { name: 'Items' })).toBeVisible();
+    },
+  },
 ];
 
 async function setUp(page: Page, app: PagesServer, testInfo: TestInfo): Promise<void> {

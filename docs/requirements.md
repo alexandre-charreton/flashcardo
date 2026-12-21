@@ -322,7 +322,7 @@ Facts, not rules. Sources: `docs/discovery/apkg-report.md`, `docs/discovery/gsr-
 - R53. **Scores set by hand** [decided 2026-12-21]. A Scores page, opened from Settings, lists the items of Kanas, Kanjis and
   Lessons with their score, and lets the user change it. Readings are not on it.
   1. The user picks a score from **0 to 10** for one item, or for a selection ("Select all" takes every item that matches the
-     lesson and the search). A change of more than one item asks for a confirmation first.
+     lesson, or for Kanas the script, and the search). A change of more than one item asks for a confirmation first.
   2. Giving a score to an item not yet learned also marks it as **learned**. An item can be put back to **not learned**
      (score 0): Learning offers it again (R48).
   3. A change by hand is not a session: it does not count as activity (R3) or for spacing (R44). Readings it completes unlock

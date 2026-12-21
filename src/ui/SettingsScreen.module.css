@@ -23,6 +23,12 @@
   clear: left;
 }
 
+.heading {
+  margin: 0 0 var(--space-2);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
 .help {
   margin: 0 0 var(--space-2);
   color: var(--color-muted);
