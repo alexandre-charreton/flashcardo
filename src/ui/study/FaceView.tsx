@@ -1,7 +1,7 @@
 /** Renders one face of a question (ADR-012 §2, ADR-015 §3): Japanese in Japanese type, words with R36 furigana. */
 import type * as React from 'react';
 import type { Face } from '../../domain/questions';
-import { ReadingBody } from '../reading/ReadingBody';
+import { RichText, richTextClass } from '../RichText';
 import { WrittenForm } from '../WrittenForm';
 import styles from './Study.module.css';
 
@@ -44,8 +44,8 @@ export function FaceView({
     case 'rich':
       // A grammar cue or option (ADR-021 §1): the pack's text, never HTML; it has no blanks.
       return (
-        <span lang="ja" className={big ? styles.jaPrompt : styles.ja}>
-          <ReadingBody nodes={face.nodes} images={images} renderBlank={() => null} />
+        <span lang="ja" className={`${richTextClass} ${big ? styles.jaPrompt : styles.ja}`}>
+          <RichText nodes={face.nodes} images={images} />
         </span>
       );
   }

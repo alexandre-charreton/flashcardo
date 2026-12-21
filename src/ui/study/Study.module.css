@@ -10,6 +10,15 @@
   color: var(--color-muted);
 }
 
+/* A grammar page's instruction (ADR-021 §5): left-aligned like a workbook, its tables scroll sideways on a phone. */
+.pageInstruction {
+  margin: 0 0 var(--space-3);
+  overflow-x: auto;
+  font-family: var(--font-jp);
+  line-height: 1.7;
+  text-align: left;
+}
+
 .prompt {
   display: flex;
   justify-content: center;
@@ -207,4 +216,9 @@
   color: var(--color-text);
   background: var(--color-bg);
   border-radius: calc(var(--radius) / 2);
+}
+
+/* A wide table scrolls sideways in the instruction instead of wrapping each cell to a character or two. */
+.pageInstruction td {
+  min-width: 4.5em;
 }

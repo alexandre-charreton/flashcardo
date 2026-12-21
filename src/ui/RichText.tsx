@@ -1,17 +1,23 @@
-/** A reading's node tree as React elements (ADR-018 §2): text is always text, never HTML, and only the pack's fixed
- *  tags are made. Roles become `data-roles`, which Reading.module.css styles. The schema caps the depth at 16. */
+/** A rich-text tree of the pack as React elements (ADR-018 §2, ADR-020 §1): readings, grammar cues, instructions and
+ *  explanations. Text is always text, never HTML, and only the pack's fixed tags are made. Roles become `data-roles`,
+ *  which RichText.module.css styles inside `richTextClass`. The schema caps the depth at 16. */
 import * as React from 'react';
-import type { ReadingNode, ReadingTag } from '../../content/schema';
+import type { RichNode, RichTag } from '../domain/richText';
+import styles from './RichText.module.css';
 
-export interface ReadingBodyProps {
-  readonly nodes: readonly ReadingNode[];
+export interface RichTextProps {
+  readonly nodes: readonly RichNode[];
   /** Picture file → data URL, from the pack (R24, R38). */
   readonly images: Readonly<Record<string, string>>;
-  readonly renderBlank: (n: number) => React.ReactNode;
+  /** A reading's typed fields; other trees have no blanks. */
+  readonly renderBlank?: (n: number) => React.ReactNode;
 }
 
+/** The class of a block that holds rich text: its tables, pictures, paragraphs and roles. */
+export const richTextClass = styles.rich;
+
 /** `p` is drawn as a block `div`: a source paragraph may hold blocks, which a real `<p>` cannot. */
-const ELEMENT: Readonly<Record<Exclude<ReadingTag, 'table' | 'hr'>, string>> = {
+const ELEMENT: Readonly<Record<Exclude<RichTag, 'table' | 'hr'>, string>> = {
   div: 'div',
   p: 'div',
   span: 'span',
@@ -28,11 +34,11 @@ const ELEMENT: Readonly<Record<Exclude<ReadingTag, 'table' | 'hr'>, string>> = {
   s: 's',
 };
 
-function renderNodes(nodes: readonly ReadingNode[], props: ReadingBodyProps): React.ReactNode[] {
+function renderNodes(nodes: readonly RichNode[], props: RichTextProps): React.ReactNode[] {
   return nodes.map((node, key) => renderNode(node, key, props));
 }
 
-function renderNode(node: ReadingNode, key: number, props: ReadingBodyProps): React.ReactNode {
+function renderNode(node: RichNode, key: number, props: RichTextProps): React.ReactNode {
   if (typeof node === 'string') return <React.Fragment key={key}>{node}</React.Fragment>;
   switch (node.t) {
     case 'ruby':
@@ -45,7 +51,7 @@ function renderNode(node: ReadingNode, key: number, props: ReadingBodyProps): Re
     case 'br':
       return <br key={key} />;
     case 'blank':
-      return <React.Fragment key={key}>{props.renderBlank(node.n)}</React.Fragment>;
+      return <React.Fragment key={key}>{props.renderBlank?.(node.n) ?? null}</React.Fragment>;
     case 'img': {
       const src = props.images[node.file];
       return src === undefined ? <span key={key}>{node.alt}</span> : <img key={key} src={src} alt={node.alt} />;
@@ -68,6 +74,6 @@ function renderNode(node: ReadingNode, key: number, props: ReadingBodyProps): Re
   }
 }
 
-export function ReadingBody(props: ReadingBodyProps): React.JSX.Element {
+export function RichText(props: RichTextProps): React.JSX.Element {
   return <>{renderNodes(props.nodes, props)}</>;
 }

@@ -2,6 +2,7 @@
 import type * as React from 'react';
 import { useEffect, useId } from 'react';
 import type { Question } from '../../domain/questions';
+import { RichText, richTextClass } from '../RichText';
 import { FaceView } from './FaceView';
 import { FEEDBACK_TEXT, instructionOf, outcomeOf } from './feedback';
 import styles from './Study.module.css';
@@ -60,11 +61,21 @@ export function QuestionView({
     answer: `${id}-answer`,
   };
 
+  // A grammar page's own instruction (ADR-021 §5) replaces the general one; it scrolls with the page.
+  const pageInstruction =
+    question.instruction !== undefined && question.instruction.length > 0 ? question.instruction : null;
+  const images = question.images ?? {};
   return (
     <section className={styles.question} aria-label="Question" data-format={question.format}>
-      <p className={styles.instruction}>{instructionOf(question.format)}</p>
+      {pageInstruction ? (
+        <div className={`${richTextClass} ${styles.pageInstruction}`} lang="ja" data-testid="instruction">
+          <RichText nodes={pageInstruction} images={images} />
+        </div>
+      ) : (
+        <p className={styles.instruction}>{instructionOf(question.format)}</p>
+      )}
       <div className={styles.prompt} data-testid="prompt">
-        <FaceView face={question.prompt} isKanjiLearned={isKanjiLearned} role="prompt" />
+        <FaceView face={question.prompt} isKanjiLearned={isKanjiLearned} role="prompt" images={images} />
       </div>
       {question.hints.length > 0 && <p className={styles.hint}>Hint: {question.hints.join('; ')}</p>}
       <ol className={styles.options} aria-label="Options">
@@ -83,7 +94,7 @@ export function QuestionView({
                   onChoose(index);
                 }}
               >
-                <FaceView face={option.face} isKanjiLearned={isKanjiLearned} role="option" />
+                <FaceView face={option.face} isKanjiLearned={isKanjiLearned} role="option" images={images} />
               </button>
             </li>
           );

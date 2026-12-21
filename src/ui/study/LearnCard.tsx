@@ -4,6 +4,7 @@ import { isGrammar, isWord, type Item, type KanaItem, type KanjiItem, type Lesso
 import { meaningWithTransitivity } from '../itemText';
 import { RubyText } from '../RubyText';
 import { WrittenForm } from '../WrittenForm';
+import { GrammarLearnCard } from './GrammarCard';
 import styles from './Learn.module.css';
 
 function Field({ term, children }: { readonly term: string; readonly children: React.ReactNode }): React.JSX.Element {
@@ -101,7 +102,7 @@ export function LearnCard({
       {item.category === 'kana' && <KanaCard item={item} />}
       {item.category === 'kanji' && <KanjiCard item={item} />}
       {isWord(item) && <WordCard item={item} isKanjiLearned={isKanjiLearned} />}
-      {isGrammar(item) && <h2 className={styles.label}>{item.title}</h2>}
+      {isGrammar(item) && <GrammarLearnCard item={item} />}
     </article>
   );
 }

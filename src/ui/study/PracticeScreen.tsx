@@ -3,6 +3,7 @@ import type * as React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import type { ProgressEvent } from '../../domain/events';
+import { isGrammar, type Item } from '../../domain/items';
 import { planPractice } from '../../domain/pools';
 import { isLearned, scoreOf } from '../../domain/progress';
 import { buildQuestion, type Question } from '../../domain/questions';
@@ -10,6 +11,7 @@ import { scoreAfterQuizAnswer, type AnswerOutcome } from '../../domain/score';
 import { timeAllowedMs } from '../../domain/timer';
 import { useAppServices } from '../appContext';
 import { CATEGORY_LABELS } from '../itemText';
+import { createCueMemory } from './cueMemory';
 import { NotFoundScreen } from '../NotFoundScreen';
 import { QuestionPlayer } from './QuestionPlayer';
 import { createSessionRecorder, type SessionRecorder } from './recorder';
@@ -55,6 +57,11 @@ function Practice({ mode, category }: { readonly mode: Mode; readonly category: 
       }}
     />
   );
+}
+
+function isGrammarId(items: ReadonlyMap<string, Item>, itemId: string): boolean {
+  const item = items.get(itemId);
+  return item !== undefined && isGrammar(item);
 }
 
 export function NeedsPack({ category }: { readonly category: StudyCategory }): React.JSX.Element {
@@ -123,10 +130,15 @@ function PracticeRun({
       category,
       mode,
     );
+    const cues = createCueMemory(data.progress);
     const build = (itemId: string): Question | null => {
       const item = items.get(itemId);
       return item
-        ? buildQuestion(item, { categoryItems: setup.items, isKanjiLearned: data.isKanjiLearned }, rng)
+        ? buildQuestion(
+            item,
+            { categoryItems: setup.items, isKanjiLearned: data.isKanjiLearned, lastCueOf: cues.lastCueOf },
+            rng,
+          )
         : null;
     };
     const planned = plan.kind === 'ready' ? plan.itemIds : [];
@@ -134,6 +146,7 @@ function PracticeRun({
       data,
       items,
       recorder,
+      cues,
       build,
       planned,
       first: nextQuestion(planned, 0, build),
@@ -170,12 +183,13 @@ function PracticeRun({
   const onAnswered = useCallback(
     (outcome: AnswerOutcome) => {
       if (!current) return;
-      const itemId = current.question.itemId;
+      const { itemId, cue } = current.question;
       const before = scoreOf(start.data.progress, itemId);
       const after = mode === 'quiz' ? scoreAfterQuizAnswer(before, outcome) : before;
       setResults((list) => [...list, { itemId, outcome, scoreBefore: before, scoreAfter: after }]);
       // Stored at once: a session left early keeps its answers (R44).
-      start.recorder.answer(itemId, outcome).catch(failed);
+      if (cue !== undefined) start.cues.remember(itemId, cue);
+      start.recorder.answer(itemId, outcome, cue).catch(failed);
     },
     [current, start, mode, failed],
   );
@@ -224,7 +238,12 @@ function PracticeRun({
       <QuestionPlayer
         key={current.index}
         question={current.question}
-        allowedMs={timeAllowedMs(scoreOf(start.data.progress, itemId), setup.settings)}
+        allowedMs={timeAllowedMs(
+          scoreOf(start.data.progress, itemId),
+          setup.settings,
+          // R30.1: grammar questions get double the time.
+          isGrammarId(start.items, itemId) ? 'grammar' : 'normal',
+        )}
         clock={clock}
         isKanjiLearned={start.data.isKanjiLearned}
         onAnswered={onAnswered}

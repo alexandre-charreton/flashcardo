@@ -10,7 +10,7 @@ import { useAppServices, useRepository } from '../appContext';
 import { NotFoundScreen } from '../NotFoundScreen';
 import styles from './Reading.module.css';
 import { lockText } from './lockText';
-import { ReadingBody } from './ReadingBody';
+import { RichText, richTextClass } from '../RichText';
 import { useReadingData } from './useReadingData';
 
 type EntryState =
@@ -156,11 +156,11 @@ function ReadingAttempt({ entry }: { readonly entry: ReadingEntry }): React.JSX.
     <div className={styles.screen}>
       <h1 className={styles.title}>{entry.title}</h1>
       <p className={styles.ref}>{entry.ref}</p>
-      <div className={styles.instructions} lang="ja">
-        <ReadingBody nodes={entry.instructions} images={entry.images} renderBlank={() => null} />
+      <div className={`${richTextClass} ${styles.instructions}`} lang="ja">
+        <RichText nodes={entry.instructions} images={entry.images} />
       </div>
-      <div className={styles.body} lang="ja">
-        <ReadingBody nodes={entry.body} images={entry.images} renderBlank={renderBlank} />
+      <div className={`${richTextClass} ${styles.body}`} lang="ja">
+        <RichText nodes={entry.body} images={entry.images} renderBlank={renderBlank} />
       </div>
       {!checked && (
         <div className={styles.actions}>

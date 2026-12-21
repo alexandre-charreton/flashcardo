@@ -90,6 +90,21 @@ describe('session recorder', () => {
     expect(store.writes).toEqual([]);
   });
 
+  it('R30: a grammar answer stores the cue that was asked; other answers have none', async () => {
+    const progress = createMemoryProgressRepository(counterIds('dev'));
+    const recorder = createSessionRecorder(
+      { progress, clock: fixedClock(5000), newId: counterIds('e'), device: 'pc-1' },
+      'lesson',
+      'quiz',
+    );
+    await recorder.start();
+    const grammar = await recorder.answer('lesson:gr:4-grammar-1', 'correct', 2);
+    const word = await recorder.answer('lesson:deck:1', 'correct');
+    expect(grammar.cue).toBe(2);
+    expect('cue' in word).toBe(false);
+    expect((await progress.listEvents()).filter((e) => e.kind === 'answer')).toEqual([grammar, word]);
+  });
+
   it('R44: the recorder stores a session start, each answer and the learned items as events of one session', async () => {
     const progress = createMemoryProgressRepository(counterIds('dev'));
     const clock = fixedClock(5000);

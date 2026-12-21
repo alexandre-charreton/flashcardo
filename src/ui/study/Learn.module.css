@@ -76,3 +76,91 @@
   justify-content: flex-end;
   margin-top: var(--space-3);
 }
+
+/*
+ * The grammar card (R52.4): a workbook page, read top to bottom and left-aligned. The worked examples carry the card:
+ * each cue turns into its sentence across an accent arrow.
+ */
+.grammar {
+  width: 100%;
+  max-width: 34rem;
+  text-align: left;
+}
+
+.grammarName {
+  margin: 0;
+  font-family: var(--font-jp);
+  font-size: clamp(1.5rem, 6vw, 2rem);
+  line-height: 1.4;
+  text-align: center;
+}
+
+.grammarRef {
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.grammarNote {
+  margin: var(--space-3) 0 0;
+  color: var(--color-muted);
+}
+
+/* Bounded, so "Next" stays on screen however long GSR's explanation is (R52.4). */
+.explanation {
+  max-height: min(45vh, 22rem);
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  overflow: auto;
+  font-family: var(--font-jp);
+  line-height: 1.8;
+  background: var(--color-bg);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius);
+}
+
+.explanation:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.grammarInstruction {
+  margin-top: var(--space-3);
+  overflow-x: auto;
+  color: var(--color-muted);
+  line-height: 1.7;
+}
+
+.examples {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workedExample {
+  padding: var(--space-2) 0;
+  font-family: var(--font-jp);
+  font-size: 1.125rem;
+  line-height: 1.9;
+  border-top: 1px solid var(--color-rule);
+}
+
+.workedExample img {
+  max-height: 6rem;
+}
+
+.arrow {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.exampleAnswer {
+  font-weight: 600;
+}
+
+/* On a phone a wide GSR table scrolls sideways in its block instead of wrapping each cell to a character or two. */
+.grammarInstruction td,
+.explanation td {
+  min-width: 4.5em;
+}

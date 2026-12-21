@@ -20,7 +20,8 @@ export interface SessionRecorder {
   readonly sessionId: string;
   /** Each promise settles when its event is stored, and rejects if it could not be. */
   start(): Promise<SessionStartedEvent>;
-  answer(itemId: string, outcome: AnswerOutcome): Promise<AnswerEvent>;
+  /** `cue`: the grammar cue that was asked (ADR-021 §2). */
+  answer(itemId: string, outcome: AnswerOutcome, cue?: number): Promise<AnswerEvent>;
   learned(itemIds: readonly string[]): Promise<LearnedEvent>;
   /** Resolves when every write queued so far has settled (stored or failed). */
   settled(): Promise<void>;
@@ -55,8 +56,8 @@ export function createSessionRecorder(deps: RecorderDeps, category: Category, mo
       startEvent = event;
       return enqueue(event, storeStart);
     },
-    answer: (itemId, outcome) => {
-      const event: AnswerEvent = { ...base(), kind: 'answer', itemId, outcome };
+    answer: (itemId, outcome, cue) => {
+      const event: AnswerEvent = { ...base(), kind: 'answer', itemId, outcome, ...(cue === undefined ? {} : { cue }) };
       return enqueue(event, async () => {
         await storeStart();
         await deps.progress.appendEvent(event);

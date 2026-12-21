@@ -186,6 +186,35 @@ describe('QuestionPlayer', () => {
     expect(options().map((b) => b.dataset.result ?? '')).toEqual(['answer', 'wrong', 'answer', '']);
   });
 
+  it('R30: a grammar question shows its page instruction, with tables and pictures, above the cue', () => {
+    const cue = {
+      ...question(
+        'grammar-cue',
+        rich({ t: 'img', file: 'cat.png', alt: 'a cat' }, ' ねこ'),
+        [rich('ねこです'), rich('いぬです')],
+        {
+          instruction: ['Choose the polite form.', { t: 'table', c: [{ t: 'tr', c: [{ t: 'td', c: ['みる'] }] }] }],
+        },
+      ),
+      images: { 'cat.png': 'data:image/png;base64,AAAA' },
+    };
+    play(cue);
+    const region = screen.getByRole('region', { name: 'Question' });
+    const instruction = within(region).getByTestId('instruction');
+    expect(instruction.textContent).toBe('Choose the polite form.みる');
+    expect(within(instruction).getByRole('table')).toBeDefined();
+    expect(within(region).queryByText('Choose the right answer.')).toBeNull();
+    // The instruction comes before the cue.
+    expect(
+      instruction.compareDocumentPosition(screen.getByTestId('prompt')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'a cat' }).getAttribute('src')).toBe('data:image/png;base64,AAAA');
+    cleanup();
+    // A page without an instruction shows the general one.
+    play(question('grammar-cue', rich('みる'), [rich('みます'), rich('みるます')]));
+    expect(screen.getByText('Choose the right answer.')).toBeDefined();
+  });
+
   it('R30: choosing the second right option of a grammar cue is a correct answer', () => {
     const cue = question('grammar-cue', rich('みる'), [rich('みます'), rich('みるます'), rich('ごらんになります')], {
       correctIndexes: [0, 2],

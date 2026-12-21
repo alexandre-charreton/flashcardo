@@ -9,6 +9,7 @@ import { buildQuestion, type Question } from '../../domain/questions';
 import type { AnswerOutcome } from '../../domain/score';
 import { useAppServices } from '../appContext';
 import { CATEGORY_LABELS } from '../itemText';
+import { createCueMemory } from './cueMemory';
 import { NotFoundScreen } from '../NotFoundScreen';
 import { itemLabel } from './itemLabel';
 import { LearnCard } from './LearnCard';
@@ -101,11 +102,16 @@ function LearnRun({
       rng,
     );
     const items = new Map<string, Item>(setup.items.map((i) => [i.id, i] as const));
+    const cues = createCueMemory(data.progress);
     const build = (from: number): Check | null => {
       for (let index = from; index < checks.length; index++) {
         const item = items.get(checks[index] ?? '');
         const question = item
-          ? buildQuestion(item, { categoryItems: setup.items, isKanjiLearned: data.isKanjiLearned }, rng)
+          ? buildQuestion(
+              item,
+              { categoryItems: setup.items, isKanjiLearned: data.isKanjiLearned, lastCueOf: cues.lastCueOf },
+              rng,
+            )
           : null;
         if (question) return { index, question };
       }
@@ -116,7 +122,7 @@ function LearnRun({
       category,
       'learn',
     );
-    return { data, newItems, checks, build, recorder };
+    return { data, newItems, checks, build, recorder, cues };
   });
   const [phase, setPhase] = useState<Phase>({ kind: 'cards', index: 0 });
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -155,7 +161,9 @@ function LearnRun({
   const onAnswered = useCallback(
     (outcome: AnswerOutcome) => {
       if (phase.kind !== 'checks') return;
-      start.recorder.answer(phase.check.question.itemId, outcome).catch(failed);
+      const { itemId, cue } = phase.check.question;
+      if (cue !== undefined) start.cues.remember(itemId, cue);
+      start.recorder.answer(itemId, outcome, cue).catch(failed);
     },
     [phase, start, failed],
   );
