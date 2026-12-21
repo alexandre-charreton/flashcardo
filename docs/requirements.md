@@ -46,6 +46,8 @@ Change log
   link labels are mostly sentence fragments such as "Click here"). No R-number added or removed.
 - v1.0, T-7-02 decision (2026-12-20, decisions.md "Grammar cues with several correct options") — R30: a cue may have
   several correct options (166 of 2,222 cues in the source); picking any of them is a correct answer, as in GSR.
+- v1.1 (2026-12-21, user request after the final demo, decisions.md "Scores page") — **R53 added**: scores set by hand. R13
+  and the glossary's "Learned" now name that exception.
 
 ## 1. Vision
 An interactive Japanese learning and spaced-repetition app, similar to Memrise around 2015: you learn a few new
@@ -88,7 +90,7 @@ exercises and the grammar exercises come from GSR (3rd-edition section). See §1
 - R12. **Quiz**: a timed multiple-choice quiz on all the items learned so far. Pool: R45.
 
 ## 7. Scoring
-- R13. Revisions **do not** change an item's score. Only quizzes do. (Learning does not either: R48.)
+- R13. Revisions **do not** change an item's score. Only quizzes do, and the user by hand (R53). (Learning does not either: R48.)
 - R14. In a quiz, a correct answer adds **1 point** and a wrong answer removes **2 points**.
 - R15. A question **not answered** before its time runs out in a quiz counts as a wrong answer (−2).
 - R16. An item's score is always between **0 and 10** (clamped: +1 at 10 stays 10, −2 at 1 gives 0).
@@ -113,7 +115,7 @@ exercises and the grammar exercises come from GSR (3rd-edition section). See §1
 
 ## 10. Glossary [settled]
 - **Learned** (= "seen" in R8, R12): the item has been presented in a Learning session that reached its result screen
-  (R48). Learning an item happens once.
+  (R48), or the user gave it a score by hand (R53). Learning an item happens once, unless the user resets it (R53).
 - **Known**: score ≥ 8 (R4). An item can lose "known" status when its score drops.
 - **Session**: one run of Learning, Revision, Quiz or Reading in one category, from its start to its result screen.
 - **Genki order**: lesson number first, then the order of the book's list (vocabulary list, kanji list, kana chart; R25,
@@ -317,6 +319,15 @@ Facts, not rules. Sources: `docs/discovery/apkg-report.md`, `docs/discovery/gsr-
         when the page has only 1 cue);
      5. the lesson.
      A long explanation scrolls; the card's "Next" control stays reachable.
+- R53. **Scores set by hand** [decided 2026-12-21]. A Scores page, opened from Settings, lists the items of Kanas, Kanjis and
+  Lessons with their score, and lets the user change it. Readings are not on it.
+  1. The user picks a score from **0 to 10** for one item, or for a selection ("Select all" takes every item that matches the
+     lesson and the search). A change of more than one item asks for a confirmation first.
+  2. Giving a score to an item not yet learned also marks it as **learned**. An item can be put back to **not learned**
+     (score 0): Learning offers it again (R48).
+  3. A change by hand is not a session: it does not count as activity (R3) or for spacing (R44). Readings it completes unlock
+     (R39), and a reading that is unlocked stays unlocked.
+  4. It syncs like every answer (D3). Later quiz answers go on from the new score (R14).
 
 ## 15. Out of scope for v1
 - GSR exercises other than the readings and the grammar multiple-choice variant: typed grammar variant, workbook drills,

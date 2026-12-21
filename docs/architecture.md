@@ -1008,3 +1008,14 @@ accessibility and performance check (decisions.md "Phase 7: grammar options and 
 | T-7-05 | Browse rows, item detail, import preview and Home counts for grammar | T-7-04 |
 | T-7-06 | e2e grammar flows, PHASE_7_RULES, accessibility and performance check, real pack check | T-7-02, T-7-05 |
 
+## 17. Phase 8 design: scores set by hand (2026-12-21)
+Requirement: R53 (with R13, R3, R39, R44, D3 touched). ADR-022.
+- Event `scoreSet { itemIds, score: 0..10 | null }` without a session; `projectProgress` replays it; the sync schema accepts
+  it; the pull cursor's key carries the version of the event kinds, so an updated device reads every file once more.
+- `src/ui/scores/`: `changeScores.ts` (events in one transaction, then new unlocks, then a sync), `scoreRows.ts` (texts and
+  search, pure), `ScoresScreen.tsx` (`#/scores/:category`, linked from Settings).
+
+| Ticket | Content | Depends on |
+|---|---|---|
+| T-8-01 | `scoreSet` event, projection, sync, `changeScores` | T-7-06 |
+| T-8-02 | Scores page, Settings link, e2e and accessibility | T-8-01 |

@@ -146,3 +146,11 @@ orders), and GSR counts a click on any of them as right. R30 said "one correct".
 - **Font**: keep it as it is. The user finds the fonts "perfect" on the PC and on the phone. No web font, nothing to install.
 - **Google sign-in on the phone**: works from the normal web page in Firefox. Opened from the "Add to home screen" shortcut,
   Google's window stays white after the login. The user connects from the web page and is fine with that; no change asked.
+
+## 2026-12-21 — Scores page (user request and answers)
+The user asked for "an admin page allowing me to manually change the scoring of the items (kanas, kanjis etc.)". Answers
+(AskUserQuestion), now R53:
+- **New items**: giving a score to an item not yet learned marks it as learned; an item can also be reset to not learned.
+- **Bulk change**: one item, or a selection with "select all", after a confirmation.
+- **Readings**: not on the page. They still unlock by themselves.
+- Also said: the Google sign-in limitation of the Firefox shortcut needs no change.

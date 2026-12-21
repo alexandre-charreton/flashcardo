@@ -93,7 +93,11 @@ one session (CLAUDE.md "How we work"); no architect/developer subagents.
   code: `KanjiItem.alsoRead` and pack schema v4 (ADR-012 §6), the scroll box of a grammar instruction (ADR-021 §5),
   `src/ui/reading/unlocks.ts`. Real pack rebuilt: id `46f19a88…`.
 
+- Phase 8 (scores set by hand, user request after the demo, R53): **in progress**. Design: architecture §17, ADR-022,
+  tickets T-8-01 and T-8-02.
+
 ## Next session: start here
+0. Phase 8: build T-8-01, then T-8-02, then the phase close (/code-review).
 1. The final demo with the user (list in `docs/reviews/R-final.md`, "For the final demo"). Tell them that the stats screen
    and the JSON backup were scoped out by their decision (2026-12-20) and that Home still says "Hello Flashcardo".
    Done so far (2026-12-21): Google Drive connects on the PC and on the phone; fonts are fine on both (Q-25 answered).
